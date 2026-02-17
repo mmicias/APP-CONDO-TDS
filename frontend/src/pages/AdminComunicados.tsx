@@ -1,0 +1,141 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import api from '../services/api';
+import { Megaphone, Trash2, Plus, X, ArrowLeft, Edit2 } from 'lucide-react';
+
+interface Comunicado {
+  id: string;
+  titulo: string;
+  conteudo: string;
+  tipo: string;
+  createdAt: string;
+}
+
+export const AdminComunicados = () => {
+  const navigate = useNavigate();
+  const [comunicados, setComunicados] = useState<Comunicado[]>([]);
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formData, setFormData] = useState({ 
+    titulo: '', 
+    conteudo: '', 
+    tipo: 'INFORMATIVO' // Inicializado em maiúsculo para bater com o Enum
+  });
+
+  const loadComunicados = async () => {
+    try {
+      const res = await api.get('/comunicados');
+      setComunicados(res.data);
+    } catch (err) {
+      console.error("Erro ao carregar avisos", err);
+    }
+  };
+
+  useEffect(() => { loadComunicados(); }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      // O Payload deve usar os campos exatos do Schema: titulo, conteudo, tipo
+      const payload = {
+        titulo: formData.titulo.trim(),
+        conteudo: formData.conteudo.trim(),
+        tipo: formData.tipo.toUpperCase() // Garante compatibilidade com o Enum
+      };
+
+      if (editingId) {
+        await api.patch(`/comunicados/${editingId}`, payload);
+        alert("Comunicado atualizado!");
+      } else {
+        await api.post('/comunicados', payload);
+        alert("Comunicado publicado!");
+      }
+      
+      closeModal();
+      loadComunicados();
+    } catch (err: any) {
+      alert("Erro 500: Verifique se o Backend está aceitando o ENUM em maiúsculas.");
+    }
+  };
+
+  const handleEdit = (comunicado: Comunicado) => {
+    setEditingId(comunicado.id);
+    setFormData({
+      titulo: comunicado.titulo,
+      conteudo: comunicado.conteudo,
+      tipo: comunicado.tipo.toUpperCase()
+    });
+    setShowModal(true);
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setEditingId(null);
+    setFormData({ titulo: '', conteudo: '', tipo: 'INFORMATIVO' });
+  };
+
+  return (
+    <div className="p-8 bg-slate-50 min-h-screen">
+      <div className="max-w-5xl mx-auto">
+        <button 
+          onClick={() => navigate('/dashboard')} // Corrigido para retornar ao Dashboard principal
+          className="mb-6 flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors"
+        >
+          <ArrowLeft size={20} /> Voltar ao Dashboard
+        </button>
+
+        <div className="flex justify-between items-center mb-8">
+          <h2 className="text-2xl font-bold flex items-center gap-2 text-slate-800">
+            <Megaphone className="text-blue-600" /> Gestão do Mural
+          </h2>
+          <button onClick={() => setShowModal(true)} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 hover:bg-blue-700 shadow-lg">
+            <Plus size={20} /> Novo Comunicado
+          </button>
+        </div>
+
+        <div className="grid gap-4">
+          {comunicados.map(c => (
+            <div key={c.id} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex justify-between items-center">
+              <div>
+                <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-md mb-2 inline-block ${
+                  c.tipo === 'URGENTE' ? 'bg-red-100 text-red-600' : 
+                  c.tipo === 'MANUTENCAO' ? 'bg-amber-100 text-amber-700' : 
+                  'bg-blue-100 text-blue-600'
+                }`}>
+                  {c.tipo}
+                </span>
+                <h3 className="font-bold text-slate-800 text-lg">{c.titulo}</h3>
+                <p className="text-slate-500 text-sm">{c.conteudo}</p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => handleEdit(c)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"><Edit2 size={18} /></button>
+                <button onClick={() => api.delete(`/comunicados/${c.id}`).then(loadComunicados)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={18} /></button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl p-8 w-full max-w-lg shadow-2xl">
+            <h3 className="text-xl font-bold mb-6">{editingId ? 'Editar Aviso' : 'Novo Aviso'}</h3>
+            <form onSubmit={handleSave} className="space-y-4">
+              <input required placeholder="Título" className="w-full p-4 bg-slate-50 rounded-2xl border" value={formData.titulo} onChange={e => setFormData({...formData, titulo: e.target.value})} />
+              <select className="w-full p-4 bg-slate-50 rounded-2xl border" value={formData.tipo} onChange={e => setFormData({...formData, tipo: e.target.value})}>
+                <option value="INFORMATIVO">Informativo</option>
+                <option value="MANUTENCAO">Manutenção</option>
+                <option value="URGENTE">Urgente</option>
+              </select>
+              <textarea required placeholder="Conteúdo" className="w-full p-4 bg-slate-50 rounded-2xl border h-32" value={formData.conteudo} onChange={e => setFormData({...formData, conteudo: e.target.value})} />
+              <div className="flex gap-3">
+                <button type="button" onClick={closeModal} className="flex-1 p-4 bg-slate-100 rounded-2xl">Cancelar</button>
+                <button type="submit" className="flex-1 p-4 bg-blue-600 text-white rounded-2xl">Publicar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
