@@ -1,11 +1,11 @@
 # app-condo-darly
 
-Aplicativo de gestão condominial com backend NestJS + Prisma + PostgreSQL e frontend React + Vite.
+Aplicativo de gestao condominial com backend NestJS + Prisma + PostgreSQL e frontend React + Vite.
 
 ## Ambientes
 
 - `docker-compose.dev.yml`: desenvolvimento local com hot reload
-- `docker-compose.yml`: produção (AWS/EC2)
+- `docker-compose.yml`: producao (AWS/EC2)
 
 ## Desenvolvimento com Docker (recomendado)
 
@@ -20,9 +20,23 @@ Aplicativo de gestão condominial com backend NestJS + Prisma + PostgreSQL e fro
    - Backend: `http://localhost:3001`
    - Swagger: `http://localhost:3001/docs`
 
-## QA Rápido
+## Comandos Rapidos (Makefile)
 
-Depois de subir o ambiente local, rode a validação funcional completa com um comando:
+```bash
+make dev-up
+make dev-migrate
+make qa
+```
+
+Outros atalhos:
+- `make dev-down`
+- `make dev-logs`
+- `make dev-seed`
+- `make docs-serve` (abre docs em `http://localhost:8090`)
+
+## QA Rapido
+
+Depois de subir o ambiente local, rode a validacao funcional completa com um comando:
 
 ```bash
 ./scripts/qa-local.sh
@@ -31,7 +45,19 @@ Depois de subir o ambiente local, rode a validação funcional completa com um c
 - Resultado esperado: `Resumo QA: PASS=34 FAIL=0`
 - Guia detalhado: `docs/qa-local.md`
 
-## Produção (AWS)
+## Documentacao Tecnica e Diagramas
+
+- Arquitetura consolidada: `docs/architecture.md`
+- Diagramas visuais: `docs/diagrams.html`
+
+Para visualizar os diagramas localmente:
+
+```bash
+make docs-serve
+# depois abra http://localhost:8090/diagrams.html
+```
+
+## Producao (AWS)
 
 ### Cenario 1: EC2 + Docker Compose + dominio unico
 
@@ -59,9 +85,9 @@ Arquivos:
 - `infra/terraform/aws-ecs-alb/`
 - `docs/aws-deploy.md`
 
-## Observações
+## Observacoes
 
-- CORS do backend: `CORS_ORIGIN` (aceita múltiplos separados por vírgula)
-- Swagger em produção: `ENABLE_SWAGGER=false`
-- `TRUST_PROXY=1` recomendado atrás de ALB/Nginx
+- CORS do backend: `CORS_ORIGIN` (aceita multiplos separados por virgula)
+- Swagger em producao: `ENABLE_SWAGGER=false`
+- `TRUST_PROXY=1` recomendado atras de ALB/Nginx
 - Nunca versionar segredos reais

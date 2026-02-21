@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Documentacao Visual - app-condo-darly</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #4b5563;
+      --line: #dbe2ea;
+      --accent: #0f766e;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      padding: 24px 20px;
+      background: linear-gradient(135deg, #0f766e, #155e75);
+      color: #fff;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    header p { margin: 0; opacity: 0.92; }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    h2 { margin: 0 0 10px; font-size: 1.05rem; color: #0f172a; }
+    .hint { color: var(--muted); font-size: 0.92rem; margin: 0 0 8px; }
+    code { background: #eef2f7; padding: 2px 6px; border-radius: 6px; }
+    .mermaid {
+      overflow-x: auto;
+      padding: 8px;
+      border: 1px dashed #d1d5db;
+      border-radius: 8px;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Diagramas do Projeto - app-condo-darly</h1>
+    <p>Arquitetura, fluxos funcionais, modelo de dados e cenarios de deploy.</p>
+  </header>
+
+  <main>
+    <section>
+      <p class="hint">
+        Se estiver abrindo por arquivo local e nao renderizar, use servidor local: <code>make docs-serve</code>
+        e acesse <code>http://localhost:8090/diagrams.html</code>.
+      </p>
+    </section>
+
+    <section>
+      <h2>1) Arquitetura de Aplicacao (Container View)</h2>
+      <pre class="mermaid">
+flowchart LR
+    U[Usuario: Web/App] --> FE[Frontend React + Vite]
+    FE <--> API[NestJS API]
+    API --> PR[Prisma ORM]
+    PR --> DB[(PostgreSQL)]
+    API --> UP[(Uploads locais /uploads)]
+    API -. eventos SSE .-> FE
+
+    subgraph MOD[Modulos Backend]
+      AUTH[auth]
+      USERS[users]
+      COM[comunicados]
+      OCC[ocorrencias]
+      OUV[ouvidoria]
+      ANU[anuncios]
+      ZEL[zeladoria]
+      MOR[morador]
+      ARE[areas]
+      TRA[transparencia]
+    end
+
+    API --> MOD
+      </pre>
+    </section>
+
+    <section>
+      <h2>2) Fluxograma - Aviso do Morador</h2>
+      <pre class="mermaid">
+flowchart TD
+    A[Morador autenticado] --> B[Preenche formulario: titulo, descricao, status, tipo]
+    B --> C[Anexa fotos Antes/Depois]
+    C --> D[POST /morador/avisos]
+    D --> E{JWT e DTO validos?}
+    E -- nao --> F[Retorna erro 401/400]
+    E -- sim --> G[Persistir MoradorAviso + MoradorAvisoFoto]
+    G --> H[Emitir evento em MoradorGateway]
+    H --> I[NotificacaoMoradorService]
+    H --> J[Clientes assinados SSE recebem atualizacao]
+    J --> K[Frontend atualiza lista em tempo real]
+      </pre>
+    </section>
+
+    <section>
+      <h2>3) Sequencia - Atualizacao de Status (Morador/Aviso)</h2>
+      <pre class="mermaid">
+sequenceDiagram
+    participant M as Morador/Admin
+    participant FE as Frontend
+    participant API as MoradorController
+    participant SVC as MoradorService
+    participant DB as PostgreSQL
+    participant GW as MoradorGateway (SSE)
+
+    M->>FE: altera status
+    FE->>API: PATCH /morador/avisos/:id/status
+    API->>SVC: updateStatus(user, avisoId, status)
+    SVC->>DB: update MoradorAviso.status
+    DB-->>SVC: registro atualizado
+    SVC->>GW: emitAvisoEvent(status_changed)
+    GW-->>FE: evento SSE
+    FE-->>M: tela sincronizada
+      </pre>
+    </section>
+
+    <section>
+      <h2>4) Modelo de Dados (Recorte Principal)</h2>
+      <pre class="mermaid">
+erDiagram
+    USER ||--o{ OCORRENCIA : "abre"
+    USER ||--o{ OUVIDORIA : "envia"
+    USER ||--o{ ANUNCIO : "admin cria"
+    USER ||--o{ MORADOR_AVISO : "publica"
+    MORADOR_AVISO ||--o{ MORADOR_AVISO_FOTO : "possui"
+
+    USER {
+      string id PK
+      string email
+      string role
+    }
+    MORADOR_AVISO {
+      string id PK
+      string moradorId FK
+      string titulo
+      string tipo
+      string status
+      datetime createdAt
+    }
+    MORADOR_AVISO_FOTO {
+      string id PK
+      string avisoId FK
+      string tipo
+      string url
+    }
+      </pre>
+    </section>
+
+    <section>
+      <h2>5) Deploy - Cenario 1 (EC2 + Docker Compose + Dominio Unico)</h2>
+      <pre class="mermaid">
+flowchart LR
+    INTERNET[Internet] --> DNS[Route53 / DNS]
+    DNS --> EC2[EC2]
+    EC2 --> NGINX[Nginx reverse proxy]
+    NGINX --> FE[Container Frontend]
+    NGINX --> BE[Container Backend]
+    BE --> PG[(Container Postgres)]
+    BE --> VOL[(Volume uploads)]
+      </pre>
+    </section>
+
+    <section>
+      <h2>6) Deploy - Cenario 2 (ALB + ECS + RDS + Subdominio API)</h2>
+      <pre class="mermaid">
+flowchart LR
+    U[Usuario] --> DNS[Route53]
+    DNS --> CF[CloudFront opcional]
+    CF --> S3[S3 static frontend]
+    DNS --> ALB[Application Load Balancer]
+    ALB --> ECSB[ECS Service Backend]
+    ECSB --> RDS[(RDS PostgreSQL)]
+    ECSB --> SSM[SSM/Secrets Manager]
+    ECSB --> S3UP[S3 uploads opcional]
+      </pre>
+    </section>
+
+    <section>
+      <h2>7) Fluxo de QA Local</h2>
+      <pre class="mermaid">
+flowchart TD
+    A[make dev-up] --> B[make dev-migrate]
+    B --> C[make qa]
+    C --> D{PASS=34 FAIL=0?}
+    D -- sim --> E[Pronto para homologacao manual]
+    D -- nao --> F[Analisar logs e corrigir]
+      </pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'default',
+      securityLevel: 'loose'
+    });
+  </script>
+</body>
+</html>

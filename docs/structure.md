@@ -1,27 +1,39 @@
-condominio-app/
-├── docker-compose.yml           # Roda tudo com 'docker-compose up'
-├── .env                         # Variáveis sensíveis (DB_PASSWORD, JWT_SECRET)
+app-condo-darly/
+├── Makefile
+├── docker-compose.yml
+├── docker-compose.dev.yml
+├── .env.example
+├── .env.dev.example
 ├── backend/
 │   ├── Dockerfile
-│   ├── src/
-│   │   ├── main.ts              # Setup inicial (Healthcheck & Swagger)
-│   │   ├── modules/
-│   │   │   ├── auth/            # Módulo de Autenticação (JWT)
-│   │   │   │   ├── auth.service.ts
-│   │   │   │   ├── auth.controller.ts
-│   │   │   │   └── auth.module.ts
-│   │   │   └── users/           # Módulo de Usuários (Moradores/Admin)
-│   │   │       ├── user.entity.ts
-│   │   │       └── users.service.ts
+│   ├── Dockerfile.dev
+│   ├── .env.example
+│   ├── prisma/
+│   │   ├── schema.prisma
+│   │   └── migrations/
+│   └── src/
+│       ├── main.ts
+│       ├── app.module.ts
+│       ├── database/
+│       └── modules/
 ├── frontend/
-│   ├── src/
-│   │   ├── services/
-│   │   │   └── api.ts           # Configuração do Axios
-│   │   ├── context/
-│   │   │   └── AuthContext.tsx  # Estado Global do Login
-│   │   ├── pages/
-│   │   │   └── Login.tsx        # O formulário moderno
-│   │   └── App.tsx              # Gerenciador de rotas
+│   ├── Dockerfile
+│   ├── Dockerfile.dev
+│   ├── nginx.conf
+│   ├── .env.example
+│   └── src/
+│       ├── App.tsx
+│       ├── pages/
+│       ├── services/
+│       └── context/
+├── docs/
+│   ├── architecture.md
+│   ├── diagrams.html
+│   ├── qa-local.md
+│   ├── aws-deploy.md
+│   └── structure.md
+├── scripts/
+│   └── qa-local.sh
 └── infra/
+    ├── aws/
     └── terraform/
-        └── main.tf              # Script para subir na Hostinger
