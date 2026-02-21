@@ -3,79 +3,251 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Documentacao Visual - app-condo-darly</title>
+  <title>Diagramas - app-condo-darly</title>
   <style>
     :root {
-      --bg: #f5f7fb;
-      --card: #ffffff;
-      --ink: #1f2937;
-      --muted: #4b5563;
-      --line: #dbe2ea;
-      --accent: #0f766e;
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #d9e1ea;
+      --brand: #0f766e;
+      --brand-2: #155e75;
+      --chip: #eef6f6;
+      --chip-ink: #0f766e;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
     }
+
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: "Segoe UI", Roboto, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #eaf7f5 0%, var(--bg) 45%);
       color: var(--ink);
       line-height: 1.45;
     }
+
     header {
-      padding: 24px 20px;
-      background: linear-gradient(135deg, #0f766e, #155e75);
+      padding: 28px 20px 20px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
       color: #fff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
     }
-    header h1 { margin: 0 0 6px; font-size: 1.4rem; }
-    header p { margin: 0; opacity: 0.92; }
+
+    .head-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2vw, 1.7rem);
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: rgba(255, 255, 255, 0.9);
+      max-width: 840px;
+    }
+
+    .quick {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+
     main {
       max-width: 1200px;
       margin: 0 auto;
-      padding: 20px;
+      padding: 18px 20px 28px;
       display: grid;
-      gap: 16px;
+      gap: 14px;
     }
+
+    .top-note,
     section {
-      background: var(--card);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .top-note {
+      padding: 12px 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .top-note code {
+      background: #edf2f7;
+      border-radius: 7px;
+      padding: 2px 6px;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: rgba(246, 248, 251, 0.92);
+      backdrop-filter: blur(6px);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 14px;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-    }
-    h2 { margin: 0 0 10px; font-size: 1.05rem; color: #0f172a; }
-    .hint { color: var(--muted); font-size: 0.92rem; margin: 0 0 8px; }
-    code { background: #eef2f7; padding: 2px 6px; border-radius: 6px; }
-    .mermaid {
-      overflow-x: auto;
       padding: 8px;
-      border: 1px dashed #d1d5db;
-      border-radius: 8px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    nav a {
+      white-space: nowrap;
+      text-decoration: none;
+      color: var(--chip-ink);
+      background: var(--chip);
+      border: 1px solid #cfe5e2;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    section {
+      padding: 14px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .index {
+      background: #ecfeff;
+      color: #0f766e;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      padding: 3px 8px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.06rem;
+    }
+
+    .desc {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0 0 10px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .legend li {
+      background: #f8fafc;
+      border: 1px solid #dbe8f2;
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      color: #334155;
+    }
+
+    .mermaid {
+      border: 1px dashed #c7d5e1;
+      border-radius: 10px;
       background: #fff;
+      padding: 10px;
+      overflow-x: auto;
+      min-height: 80px;
+    }
+
+    .footer-note {
+      margin-top: 6px;
+      color: #64748b;
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 760px) {
+      header { padding-top: 22px; }
+      main { padding: 14px; }
+      .chip { font-size: 0.8rem; }
+      nav a { font-size: 0.8rem; }
+      section { padding: 12px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Diagramas do Projeto - app-condo-darly</h1>
-    <p>Arquitetura, fluxos funcionais, modelo de dados e cenarios de deploy.</p>
+    <div class="head-wrap">
+      <h1>Documentacao Visual do Projeto</h1>
+      <p class="subtitle">Arquitetura, fluxos de negocio, modelo de dados e cenarios de deploy do app-condo-darly.</p>
+      <div class="quick">
+        <a class="chip" href="#diagram-1">Arquitetura</a>
+        <a class="chip" href="#diagram-2">Fluxo Morador</a>
+        <a class="chip" href="#diagram-5">AWS EC2</a>
+        <a class="chip" href="#diagram-6">AWS ECS</a>
+      </div>
+    </div>
   </header>
 
   <main>
-    <section>
-      <p class="hint">
-        Se estiver abrindo por arquivo local e nao renderizar, use servidor local: <code>make docs-serve</code>
-        e acesse <code>http://localhost:8090/diagrams.html</code>.
-      </p>
-    </section>
+    <div class="top-note">
+      Se abrir localmente sem renderizar, rode <code>make docs-serve</code> e acesse
+      <code>http://localhost:8090/diagrams.html</code>.
+    </div>
 
-    <section>
-      <h2>1) Arquitetura de Aplicacao (Container View)</h2>
+    <nav aria-label="Navegacao dos diagramas">
+      <a href="#diagram-1">1. Aplicacao</a>
+      <a href="#diagram-2">2. Fluxo Morador</a>
+      <a href="#diagram-3">3. Sequencia Status</a>
+      <a href="#diagram-4">4. Modelo de Dados</a>
+      <a href="#diagram-5">5. Deploy EC2</a>
+      <a href="#diagram-6">6. Deploy ECS</a>
+      <a href="#diagram-7">7. QA Local</a>
+    </nav>
+
+    <section id="diagram-1">
+      <div class="title-row">
+        <span class="index">Diagrama 1</span>
+        <h2>Arquitetura da Aplicacao (Container View)</h2>
+      </div>
+      <p class="desc">Mostra como frontend, API, banco, uploads e modulos do backend se conectam.</p>
+      <ul class="legend">
+        <li>FE: React + Vite</li>
+        <li>API: NestJS</li>
+        <li>DB: PostgreSQL via Prisma</li>
+        <li>Realtime: SSE</li>
+      </ul>
       <pre class="mermaid">
 flowchart LR
-    U[Usuario: Web/App] --> FE[Frontend React + Vite]
+    U[Usuario Web/App] --> FE[Frontend React + Vite]
     FE <--> API[NestJS API]
     API --> PR[Prisma ORM]
     PR --> DB[(PostgreSQL)]
-    API --> UP[(Uploads locais /uploads)]
+    API --> UP[(Uploads /uploads)]
     API -. eventos SSE .-> FE
 
     subgraph MOD[Modulos Backend]
@@ -95,54 +267,71 @@ flowchart LR
       </pre>
     </section>
 
-    <section>
-      <h2>2) Fluxograma - Aviso do Morador</h2>
+    <section id="diagram-2">
+      <div class="title-row">
+        <span class="index">Diagrama 2</span>
+        <h2>Fluxograma - Aviso do Morador</h2>
+      </div>
+      <p class="desc">Fluxo de publicacao com fotos antes/depois, validacao e atualizacao em tempo real.</p>
+      <ul class="legend">
+        <li>Entrada: formulario + anexos</li>
+        <li>Validacao: JWT + DTO</li>
+        <li>Saida: persistencia + SSE</li>
+      </ul>
       <pre class="mermaid">
 flowchart TD
-    A[Morador autenticado] --> B[Preenche formulario: titulo, descricao, status, tipo]
+    A[Morador autenticado] --> B[Preenche formulario]
     B --> C[Anexa fotos Antes/Depois]
     C --> D[POST /morador/avisos]
     D --> E{JWT e DTO validos?}
-    E -- nao --> F[Retorna erro 401/400]
+    E -- nao --> F[Erro 401/400]
     E -- sim --> G[Persistir MoradorAviso + MoradorAvisoFoto]
     G --> H[Emitir evento em MoradorGateway]
     H --> I[NotificacaoMoradorService]
-    H --> J[Clientes assinados SSE recebem atualizacao]
-    J --> K[Frontend atualiza lista em tempo real]
+    H --> J[Clientes SSE recebem atualizacao]
+    J --> K[Frontend atualiza lista]
       </pre>
     </section>
 
-    <section>
-      <h2>3) Sequencia - Atualizacao de Status (Morador/Aviso)</h2>
+    <section id="diagram-3">
+      <div class="title-row">
+        <span class="index">Diagrama 3</span>
+        <h2>Sequencia - Atualizacao de Status do Aviso</h2>
+      </div>
+      <p class="desc">Interacao entre frontend, controller, service, banco e canal SSE.</p>
       <pre class="mermaid">
 sequenceDiagram
-    participant M as Morador/Admin
+    participant USR as Morador/Admin
     participant FE as Frontend
     participant API as MoradorController
     participant SVC as MoradorService
     participant DB as PostgreSQL
-    participant GW as MoradorGateway (SSE)
+    participant SSE as MoradorGateway
 
-    M->>FE: altera status
+    USR->>FE: altera status
     FE->>API: PATCH /morador/avisos/:id/status
     API->>SVC: updateStatus(user, avisoId, status)
-    SVC->>DB: update MoradorAviso.status
-    DB-->>SVC: registro atualizado
-    SVC->>GW: emitAvisoEvent(status_changed)
-    GW-->>FE: evento SSE
-    FE-->>M: tela sincronizada
+    SVC->>DB: update status
+    DB-->>SVC: ok
+    SVC->>SSE: emitAvisoEvent(status_changed)
+    SSE-->>FE: evento em tempo real
+    FE-->>USR: interface sincronizada
       </pre>
     </section>
 
-    <section>
-      <h2>4) Modelo de Dados (Recorte Principal)</h2>
+    <section id="diagram-4">
+      <div class="title-row">
+        <span class="index">Diagrama 4</span>
+        <h2>Modelo de Dados (Recorte Principal)</h2>
+      </div>
+      <p class="desc">Relacionamentos mais importantes para operacao do sistema.</p>
       <pre class="mermaid">
 erDiagram
-    USER ||--o{ OCORRENCIA : "abre"
-    USER ||--o{ OUVIDORIA : "envia"
-    USER ||--o{ ANUNCIO : "admin cria"
-    USER ||--o{ MORADOR_AVISO : "publica"
-    MORADOR_AVISO ||--o{ MORADOR_AVISO_FOTO : "possui"
+    USER ||--o{ OCORRENCIA : abre
+    USER ||--o{ OUVIDORIA : envia
+    USER ||--o{ ANUNCIO : admin_cria
+    USER ||--o{ MORADOR_AVISO : publica
+    MORADOR_AVISO ||--o{ MORADOR_AVISO_FOTO : possui
 
     USER {
       string id PK
@@ -166,13 +355,17 @@ erDiagram
       </pre>
     </section>
 
-    <section>
-      <h2>5) Deploy - Cenario 1 (EC2 + Docker Compose + Dominio Unico)</h2>
+    <section id="diagram-5">
+      <div class="title-row">
+        <span class="index">Diagrama 5</span>
+        <h2>Deploy - Cenario 1 (EC2 + Docker Compose)</h2>
+      </div>
+      <p class="desc">Cenario com dominio unico e proxy reverso no host EC2.</p>
       <pre class="mermaid">
 flowchart LR
-    INTERNET[Internet] --> DNS[Route53 / DNS]
+    NET[Internet] --> DNS[Route53 / DNS]
     DNS --> EC2[EC2]
-    EC2 --> NGINX[Nginx reverse proxy]
+    EC2 --> NGINX[Nginx Reverse Proxy]
     NGINX --> FE[Container Frontend]
     NGINX --> BE[Container Backend]
     BE --> PG[(Container Postgres)]
@@ -180,13 +373,17 @@ flowchart LR
       </pre>
     </section>
 
-    <section>
-      <h2>6) Deploy - Cenario 2 (ALB + ECS + RDS + Subdominio API)</h2>
+    <section id="diagram-6">
+      <div class="title-row">
+        <span class="index">Diagrama 6</span>
+        <h2>Deploy - Cenario 2 (ALB + ECS + RDS)</h2>
+      </div>
+      <p class="desc">Cenario escalavel para producao, com API em subdominio dedicado.</p>
       <pre class="mermaid">
 flowchart LR
     U[Usuario] --> DNS[Route53]
     DNS --> CF[CloudFront opcional]
-    CF --> S3[S3 static frontend]
+    CF --> S3[S3 Frontend]
     DNS --> ALB[Application Load Balancer]
     ALB --> ECSB[ECS Service Backend]
     ECSB --> RDS[(RDS PostgreSQL)]
@@ -195,25 +392,42 @@ flowchart LR
       </pre>
     </section>
 
-    <section>
-      <h2>7) Fluxo de QA Local</h2>
+    <section id="diagram-7">
+      <div class="title-row">
+        <span class="index">Diagrama 7</span>
+        <h2>Fluxo de QA Local</h2>
+      </div>
+      <p class="desc">Roteiro recomendado para validar ambiente e funcionalidades em uma passada.</p>
       <pre class="mermaid">
 flowchart TD
     A[make dev-up] --> B[make dev-migrate]
     B --> C[make qa]
-    C --> D{PASS=34 FAIL=0?}
+    C --> D{PASS=34 e FAIL=0?}
     D -- sim --> E[Pronto para homologacao manual]
     D -- nao --> F[Analisar logs e corrigir]
       </pre>
+      <p class="footer-note">Arquivo complementar: <code>docs/architecture.md</code></p>
     </section>
   </main>
 
   <script type="module">
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+
     mermaid.initialize({
       startOnLoad: true,
-      theme: 'default',
-      securityLevel: 'loose'
+      securityLevel: 'loose',
+      theme: 'base',
+      themeVariables: {
+        primaryColor: '#e7f4f2',
+        primaryTextColor: '#0f172a',
+        primaryBorderColor: '#8dbcb6',
+        lineColor: '#4f8f88',
+        secondaryColor: '#eef7fb',
+        tertiaryColor: '#f8fafc',
+        actorBkg: '#e6f5f2',
+        actorBorder: '#4f8f88',
+        actorTextColor: '#0f172a'
+      }
     });
   </script>
 </body>
