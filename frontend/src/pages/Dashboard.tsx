@@ -6,7 +6,7 @@ import {
   LayoutDashboard, AlertCircle, CheckCircle, 
   Users, Megaphone, ArrowRight, Clock, LogOut,
   Phone, MessageCircle, ShieldCheck, FileText,
-  BarChart3, LifeBuoy, Settings, Image as ImageIcon
+  BarChart3, LifeBuoy, Settings, Image as ImageIcon, Wrench, BellRing
 } from 'lucide-react';
 
 export const Dashboard = () => {
@@ -210,6 +210,20 @@ export const Dashboard = () => {
                     <ImageIcon size={20} />
                   </div>
                   <span className="text-[10px] font-bold text-slate-500 uppercase">Classificados</span>
+                </Link>
+
+                <Link to="/zeladoria" className="flex flex-col items-center gap-2 group">
+                  <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:bg-blue-600 group-hover:text-white transition-all">
+                    <Wrench size={20} />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Zeladoria</span>
+                </Link>
+
+                <Link to="/morador/avisos" className="flex flex-col items-center gap-2 group">
+                  <div className="w-12 h-12 bg-teal-50 border border-teal-100 rounded-2xl flex items-center justify-center text-teal-600 shadow-sm group-hover:bg-teal-600 group-hover:text-white transition-all">
+                    <BellRing size={20} />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Avisos Morador</span>
                 </Link>
 
                 <a href="https://cliente.llzgarantidora.com.br/" target="_blank" rel="noreferrer" className="flex flex-col items-center gap-2 group">

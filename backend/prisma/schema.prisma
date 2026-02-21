@@ -24,6 +24,24 @@ enum StatusOcorrencia {
   RESOLVIDO
 }
 
+enum TipoMoradorAviso {
+  OBRA
+  VAZAMENTO
+  INFORME
+  OUTROS
+}
+
+enum StatusMoradorAviso {
+  INICIADO
+  EM_ANDAMENTO
+  CONCLUIDO
+}
+
+enum TipoFotoAviso {
+  ANTES
+  DEPOIS
+}
+
 model User {
   id            String          @id @default(uuid())
   email         String          @unique
@@ -41,7 +59,26 @@ model User {
   ocorrencias   Ocorrencia[]
   ouvidorias    Ouvidoria[]
   anuncios      Anuncio[]
+  moradorAvisos MoradorAviso[]
   createdAt     DateTime         @default(now())
+}
+
+model Area {
+  id          String   @id @default(uuid())
+  nome        String   @unique
+  descricao   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Transparencia {
+  id          String   @id @default(uuid())
+  titulo      String
+  categoria   String
+  descricao   String?
+  referencia  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model Comunicado {
@@ -51,7 +88,7 @@ model Comunicado {
   tipo          TipoComunicado   @default(INFORMATIVO)
   prioridade    String?          @default("NORMAL")
   createdAt     DateTime         @default(now())
-}  
+}
 
 model Ocorrencia {
   id            String           @id @default(uuid())
@@ -70,14 +107,13 @@ model Ouvidoria {
   id            String           @id @default(uuid())
   assunto       String
   mensagem      String
-  tipo          String   
-  respostaAdmin String?  
-  status        String           @default("PENDENTE") 
+  tipo          String
+  respostaAdmin String?
+  status        String           @default("PENDENTE")
   createdAt     DateTime         @default(now())
-  
+
   moradorId     String
-  morador       User              @relation(fields: [moradorId], references: [id])
-  
+  morador       User             @relation(fields: [moradorId], references: [id])
 }
 
 model Anuncio {
@@ -93,4 +129,41 @@ model Anuncio {
 
   adminId     String
   admin       User     @relation(fields: [adminId], references: [id])
+}
+
+model ZeladoriaTarefa {
+  id              String   @id @default(uuid())
+  titulo          String
+  descricao       String
+  local           String?
+  status          String   @default("PENDENTE")
+  funcionarioId   String?
+  observacaoFinal String?
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model MoradorAviso {
+  id          String            @id @default(uuid())
+  titulo      String
+  descricao   String
+  detalhes    String?
+  tipo        TipoMoradorAviso  @default(INFORME)
+  status      StatusMoradorAviso @default(INICIADO)
+  moradorId   String
+  morador     User              @relation(fields: [moradorId], references: [id], onDelete: Cascade)
+  fotos       MoradorAvisoFoto[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model MoradorAvisoFoto {
+  id          String        @id @default(uuid())
+  avisoId     String
+  aviso       MoradorAviso  @relation(fields: [avisoId], references: [id], onDelete: Cascade)
+  tipo        TipoFotoAviso
+  url         String
+  createdAt   DateTime      @default(now())
 }
