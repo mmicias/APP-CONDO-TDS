@@ -50,7 +50,7 @@
     .subtitle {
       margin: 8px 0 0;
       color: rgba(255, 255, 255, 0.9);
-      max-width: 840px;
+      max-width: 860px;
     }
 
     .quick {
@@ -203,12 +203,13 @@
   <header>
     <div class="head-wrap">
       <h1>Documentacao Visual do Projeto</h1>
-      <p class="subtitle">Arquitetura, fluxos de negocio, modelo de dados e cenarios de deploy do app-condo-darly.</p>
+      <p class="subtitle">Arquitetura geral, fluxos por modulo e cenarios de deploy do app-condo-darly.</p>
       <div class="quick">
         <a class="chip" href="#diagram-1">Arquitetura</a>
-        <a class="chip" href="#diagram-2">Fluxo Morador</a>
-        <a class="chip" href="#diagram-5">AWS EC2</a>
-        <a class="chip" href="#diagram-6">AWS ECS</a>
+        <a class="chip" href="#diagram-8">Auth</a>
+        <a class="chip" href="#diagram-12">Ouvidoria</a>
+        <a class="chip" href="#diagram-15">Morador</a>
+        <a class="chip" href="#diagram-17">Transparencia</a>
       </div>
     </div>
   </header>
@@ -219,14 +220,27 @@
       <code>http://localhost:8090/diagrams.html</code>.
     </div>
 
-    <nav aria-label="Navegacao dos diagramas">
+    <nav aria-label="Navegacao dos diagramas gerais">
       <a href="#diagram-1">1. Aplicacao</a>
       <a href="#diagram-2">2. Fluxo Morador</a>
       <a href="#diagram-3">3. Sequencia Status</a>
-      <a href="#diagram-4">4. Modelo de Dados</a>
+      <a href="#diagram-4">4. Modelo Dados</a>
       <a href="#diagram-5">5. Deploy EC2</a>
       <a href="#diagram-6">6. Deploy ECS</a>
       <a href="#diagram-7">7. QA Local</a>
+    </nav>
+
+    <nav aria-label="Navegacao dos fluxos por modulo">
+      <a href="#diagram-8">8. auth</a>
+      <a href="#diagram-9">9. users</a>
+      <a href="#diagram-10">10. comunicados</a>
+      <a href="#diagram-11">11. ocorrencias</a>
+      <a href="#diagram-12">12. ouvidoria</a>
+      <a href="#diagram-13">13. anuncios</a>
+      <a href="#diagram-14">14. zeladoria</a>
+      <a href="#diagram-15">15. morador</a>
+      <a href="#diagram-16">16. areas</a>
+      <a href="#diagram-17">17. transparencia</a>
     </nav>
 
     <section id="diagram-1">
@@ -273,11 +287,6 @@ flowchart LR
         <h2>Fluxograma - Aviso do Morador</h2>
       </div>
       <p class="desc">Fluxo de publicacao com fotos antes/depois, validacao e atualizacao em tempo real.</p>
-      <ul class="legend">
-        <li>Entrada: formulario + anexos</li>
-        <li>Validacao: JWT + DTO</li>
-        <li>Saida: persistencia + SSE</li>
-      </ul>
       <pre class="mermaid">
 flowchart TD
     A[Morador autenticado] --> B[Preenche formulario]
@@ -405,6 +414,228 @@ flowchart TD
     C --> D{PASS=34 e FAIL=0?}
     D -- sim --> E[Pronto para homologacao manual]
     D -- nao --> F[Analisar logs e corrigir]
+      </pre>
+    </section>
+
+    <section id="diagram-8">
+      <div class="title-row">
+        <span class="index">Diagrama 8</span>
+        <h2>Modulo auth - Login, cadastro e sessao</h2>
+      </div>
+      <p class="desc">Fluxo de autenticacao JWT, cadastro de morador e acesso ao perfil autenticado.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Usuario] --> B{Acao}
+    B -->|Cadastro| C[POST /auth/register]
+    C --> D{Dados validos e unicos?}
+    D -- nao --> E[Erro 400/409]
+    D -- sim --> F[Cria usuario MORADOR]
+
+    B -->|Login| G[POST /auth/login]
+    G --> H{Credenciais validas?}
+    H -- nao --> I[Erro 401]
+    H -- sim --> J[Gera JWT]
+    J --> K[Retorna access_token e user]
+
+    K --> L[GET /auth/profile com Bearer]
+    L --> M[Retorna payload autenticado]
+      </pre>
+    </section>
+
+    <section id="diagram-9">
+      <div class="title-row">
+        <span class="index">Diagrama 9</span>
+        <h2>Modulo users - Gestao administrativa</h2>
+      </div>
+      <p class="desc">CRUD de usuarios restrito ao perfil ADMIN com validacao por RolesGuard.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Admin autenticado] --> B{Operacao users}
+    B --> C[GET /users]
+    B --> D[POST /users]
+    B --> E[PATCH /users/:id]
+    B --> F[DELETE /users/:id]
+
+    C --> G[Listagem usuarios]
+    D --> H[Cria usuario]
+    E --> I[Atualiza dados]
+    F --> J[Remove usuario]
+
+    K[Morador autenticado] --> L[Tenta acessar /users]
+    L --> M[Bloqueado 403]
+      </pre>
+    </section>
+
+    <section id="diagram-10">
+      <div class="title-row">
+        <span class="index">Diagrama 10</span>
+        <h2>Modulo comunicados - Mural interno</h2>
+      </div>
+      <p class="desc">ADMIN cria/edita/remove comunicados e usuarios autenticados consultam o mural.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Admin] --> B[POST /comunicados]
+    B --> C[Cria comunicado]
+
+    D[Admin] --> E[PATCH /comunicados/:id]
+    E --> F[Atualiza comunicado]
+
+    G[Admin] --> H[DELETE /comunicados/:id]
+    H --> I[Remove comunicado]
+
+    J[Morador/Admin] --> K[GET /comunicados]
+    K --> L[Retorna mural]
+      </pre>
+    </section>
+
+    <section id="diagram-11">
+      <div class="title-row">
+        <span class="index">Diagrama 11</span>
+        <h2>Modulo ocorrencias - Registro e tratamento</h2>
+      </div>
+      <p class="desc">Morador abre ocorrencia com anexo e ADMIN realiza tratamento/status.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Morador] --> B[POST /ocorrencias + file]
+    B --> C[Valida arquivo e campos]
+    C --> D[Cria ocorrencia ABERTO]
+
+    E[Morador/Admin] --> F[GET /ocorrencias]
+    F --> G{Perfil}
+    G -->|ADMIN| H[Lista todas]
+    G -->|MORADOR| I[Lista proprias]
+
+    J[Admin] --> K[PATCH /ocorrencias/:id/status]
+    K --> L[Atualiza status ex: RESOLVIDO]
+      </pre>
+    </section>
+
+    <section id="diagram-12">
+      <div class="title-row">
+        <span class="index">Diagrama 12</span>
+        <h2>Modulo ouvidoria - Solicita e responde</h2>
+      </div>
+      <p class="desc">Morador registra sugestao/reclamacao e ADMIN responde.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Morador/Admin] --> B[POST /ouvidoria]
+    B --> C[Cria pedido PENDENTE]
+
+    D[Morador/Admin] --> E[GET /ouvidoria]
+    E --> F{Perfil}
+    F -->|ADMIN| G[Lista todos pedidos]
+    F -->|MORADOR| H[Lista pedidos proprios]
+
+    I[Admin] --> J[PATCH /ouvidoria/:id/responder]
+    J --> K[Grava resposta + status]
+      </pre>
+    </section>
+
+    <section id="diagram-13">
+      <div class="title-row">
+        <span class="index">Diagrama 13</span>
+        <h2>Modulo anuncios - Classificados</h2>
+      </div>
+      <p class="desc">ADMIN publica anuncios com imagem e moradores consultam anuncios ativos.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Admin] --> B[POST /anuncios + file]
+    B --> C[Salva imagem em /uploads]
+    C --> D[Cria anuncio ATIVO]
+
+    E[Morador/Admin] --> F[GET /anuncios]
+    F --> G[Retorna anuncios ativos]
+
+    H[Admin] --> I[PATCH /anuncios/:id]
+    I --> J[Atualiza anuncio]
+
+    K[Admin] --> L[DELETE /anuncios/:id]
+    L --> M[Remove anuncio]
+      </pre>
+    </section>
+
+    <section id="diagram-14">
+      <div class="title-row">
+        <span class="index">Diagrama 14</span>
+        <h2>Modulo zeladoria - Tarefas operacionais</h2>
+      </div>
+      <p class="desc">ADMIN gerencia ciclo de tarefas e clientes recebem eventos em tempo real via SSE.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Admin] --> B[POST /zeladoria/tarefas]
+    B --> C[Tarefa PENDENTE]
+
+    D[Admin] --> E[PATCH /zeladoria/tarefas/:id/iniciar]
+    E --> F[Status EM_ANDAMENTO]
+
+    G[Admin] --> H[PATCH /zeladoria/tarefas/:id/finalizar]
+    H --> I[Status FINALIZADA]
+
+    J[Morador/Admin] --> K[GET /zeladoria/tarefas]
+    K --> L[Listagem paginada]
+
+    M[Clientes] --> N[GET /zeladoria/tarefas/stream?token=...]
+    N --> O[Recebe eventos SSE de atualizacao]
+      </pre>
+    </section>
+
+    <section id="diagram-15">
+      <div class="title-row">
+        <span class="index">Diagrama 15</span>
+        <h2>Modulo morador - Avisos de obra/vazamento</h2>
+      </div>
+      <p class="desc">Morador publica aviso com status e fotos, admin acompanha e pode atualizar.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Morador/Admin] --> B[POST /morador/avisos + fotosAntes/fotosDepois]
+    B --> C[Cria aviso INICIADO]
+
+    D[Morador/Admin] --> E[GET /morador/avisos]
+    E --> F{Perfil}
+    F -->|ADMIN| G[Lista todos avisos]
+    F -->|MORADOR| H[Lista proprios avisos]
+
+    I[Morador dono/Admin] --> J[PATCH /morador/avisos/:id/status]
+    J --> K[Atualiza status]
+    K --> L[Emite evento SSE]
+
+    M[Clientes] --> N[GET /morador/avisos/stream?token=...]
+    N --> O[Recebe atualizacao em tempo real]
+      </pre>
+    </section>
+
+    <section id="diagram-16">
+      <div class="title-row">
+        <span class="index">Diagrama 16</span>
+        <h2>Modulo areas - Cadastro de areas comuns</h2>
+      </div>
+      <p class="desc">ADMIN gerencia cadastro e moradores consultam a lista.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Admin] --> B[POST /areas]
+    B --> C[Cria area]
+
+    D[Morador/Admin] --> E[GET /areas]
+    E --> F[Retorna areas cadastradas]
+
+    G[Admin] --> H[DELETE /areas/:id]
+    H --> I[Remove area]
+      </pre>
+    </section>
+
+    <section id="diagram-17">
+      <div class="title-row">
+        <span class="index">Diagrama 17</span>
+        <h2>Modulo transparencia - Publicacoes oficiais</h2>
+      </div>
+      <p class="desc">ADMIN publica registros e moradores acompanham a transparencia do condominio.</p>
+      <pre class="mermaid">
+flowchart TD
+    A[Admin] --> B[POST /transparencia]
+    B --> C[Cria registro de transparencia]
+
+    D[Morador/Admin] --> E[GET /transparencia]
+    E --> F[Lista registros]
       </pre>
       <p class="footer-note">Arquivo complementar: <code>docs/architecture.md</code></p>
     </section>
