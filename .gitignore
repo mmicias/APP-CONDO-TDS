@@ -1,0 +1,35 @@
+# Dependencies and builds
+node_modules/
+dist/
+coverage/
+backend/node_modules/
+backend/dist/
+frontend/node_modules/
+frontend/dist/
+
+# Logs and temp files
+*.log
+*.tmp
+*.swp
+.DS_Store
+
+# Environment files (commit only templates)
+.env
+.env.*
+!.env.example
+!.env.dev.example
+!backend/.env.example
+!frontend/.env.example
+
+# Backend runtime/generated files
+backend/aws/
+backend/awscliv2.zip
+backend/src/**/*.js
+backend/src/**/*.d.ts
+backend/src/**/*.js.map
+backend/src/modules/ocorrencias/file_ocorrencia/
+backend/uploads/
+backend/prisma/dev.db*
+
+# Local archives
+*.zip
