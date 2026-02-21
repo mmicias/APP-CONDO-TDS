@@ -21,6 +21,8 @@
 
     * { box-sizing: border-box; }
 
+    html { scroll-behavior: smooth; }
+
     body {
       margin: 0;
       font-family: "Segoe UI", Roboto, -apple-system, sans-serif;
@@ -79,7 +81,8 @@
     }
 
     .top-note,
-    section {
+    section,
+    .menu-shell {
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: var(--radius);
@@ -98,21 +101,61 @@
       padding: 2px 6px;
     }
 
-    nav {
+    .menu-shell {
       position: sticky;
       top: 0;
-      z-index: 4;
-      background: rgba(246, 248, 251, 0.92);
-      backdrop-filter: blur(6px);
-      border: 1px solid var(--line);
-      border-radius: 12px;
+      z-index: 5;
       padding: 8px;
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(6px);
     }
 
-    nav a {
+    .menu-tabs {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .menu-tab,
+    .go-top {
+      border: 1px solid #cfe5e2;
+      background: #f5fbfa;
+      color: #0f766e;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .menu-tab.active {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #fff;
+    }
+
+    .menu-content {
+      border: 1px solid #e6edf5;
+      border-radius: 10px;
+      padding: 8px;
+      background: #fbfdff;
+    }
+
+    .menu-group {
+      display: none;
+      gap: 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .menu-group.active {
+      display: flex;
+    }
+
+    .menu-link {
       white-space: nowrap;
       text-decoration: none;
       color: var(--chip-ink);
@@ -120,12 +163,19 @@
       border: 1px solid #cfe5e2;
       border-radius: 999px;
       padding: 6px 10px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
+    }
+
+    .menu-link.active {
+      color: #fff;
+      background: #155e75;
+      border-color: #155e75;
     }
 
     section {
       padding: 14px;
+      scroll-margin-top: 130px;
     }
 
     .title-row {
@@ -194,12 +244,16 @@
       header { padding-top: 22px; }
       main { padding: 14px; }
       .chip { font-size: 0.8rem; }
-      nav a { font-size: 0.8rem; }
       section { padding: 12px; }
+      .menu-shell { top: 0; }
+      .menu-tab,
+      .go-top,
+      .menu-link { font-size: 0.78rem; }
+      section { scroll-margin-top: 170px; }
     }
   </style>
 </head>
-<body>
+<body id="top">
   <header>
     <div class="head-wrap">
       <h1>Documentacao Visual do Projeto</h1>
@@ -220,28 +274,38 @@
       <code>http://localhost:8090/diagrams.html</code>.
     </div>
 
-    <nav aria-label="Navegacao dos diagramas gerais">
-      <a href="#diagram-1">1. Aplicacao</a>
-      <a href="#diagram-2">2. Fluxo Morador</a>
-      <a href="#diagram-3">3. Sequencia Status</a>
-      <a href="#diagram-4">4. Modelo Dados</a>
-      <a href="#diagram-5">5. Deploy EC2</a>
-      <a href="#diagram-6">6. Deploy ECS</a>
-      <a href="#diagram-7">7. QA Local</a>
-    </nav>
+    <div class="menu-shell" aria-label="Menu de diagramas e fluxogramas">
+      <div class="menu-tabs">
+        <button class="menu-tab active" data-target="menu-geral" type="button">Diagramas Gerais</button>
+        <button class="menu-tab" data-target="menu-modulos" type="button">Fluxos por Modulo</button>
+        <a class="go-top" href="#top">Voltar ao topo</a>
+      </div>
 
-    <nav aria-label="Navegacao dos fluxos por modulo">
-      <a href="#diagram-8">8. auth</a>
-      <a href="#diagram-9">9. users</a>
-      <a href="#diagram-10">10. comunicados</a>
-      <a href="#diagram-11">11. ocorrencias</a>
-      <a href="#diagram-12">12. ouvidoria</a>
-      <a href="#diagram-13">13. anuncios</a>
-      <a href="#diagram-14">14. zeladoria</a>
-      <a href="#diagram-15">15. morador</a>
-      <a href="#diagram-16">16. areas</a>
-      <a href="#diagram-17">17. transparencia</a>
-    </nav>
+      <div class="menu-content">
+        <div id="menu-geral" class="menu-group active" data-group="geral">
+          <a class="menu-link" data-group="geral" href="#diagram-1">1. Aplicacao</a>
+          <a class="menu-link" data-group="geral" href="#diagram-2">2. Fluxo Morador</a>
+          <a class="menu-link" data-group="geral" href="#diagram-3">3. Sequencia Status</a>
+          <a class="menu-link" data-group="geral" href="#diagram-4">4. Modelo Dados</a>
+          <a class="menu-link" data-group="geral" href="#diagram-5">5. Deploy EC2</a>
+          <a class="menu-link" data-group="geral" href="#diagram-6">6. Deploy ECS</a>
+          <a class="menu-link" data-group="geral" href="#diagram-7">7. QA Local</a>
+        </div>
+
+        <div id="menu-modulos" class="menu-group" data-group="modulos">
+          <a class="menu-link" data-group="modulos" href="#diagram-8">8. auth</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-9">9. users</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-10">10. comunicados</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-11">11. ocorrencias</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-12">12. ouvidoria</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-13">13. anuncios</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-14">14. zeladoria</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-15">15. morador</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-16">16. areas</a>
+          <a class="menu-link" data-group="modulos" href="#diagram-17">17. transparencia</a>
+        </div>
+      </div>
+    </div>
 
     <section id="diagram-1">
       <div class="title-row">
@@ -660,6 +724,67 @@ flowchart TD
         actorTextColor: '#0f172a'
       }
     });
+
+    const tabs = Array.from(document.querySelectorAll('.menu-tab'));
+    const groups = Array.from(document.querySelectorAll('.menu-group'));
+    const links = Array.from(document.querySelectorAll('.menu-link'));
+    const sections = Array.from(document.querySelectorAll('section[id^="diagram-"]'));
+
+    function activateTab(targetId) {
+      tabs.forEach((tab) => {
+        tab.classList.toggle('active', tab.dataset.target === targetId);
+      });
+
+      groups.forEach((group) => {
+        group.classList.toggle('active', group.id === targetId);
+      });
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => activateTab(tab.dataset.target));
+    });
+
+    function activateLinkById(id) {
+      links.forEach((link) => {
+        const isActive = link.getAttribute('href') === `#${id}`;
+        link.classList.toggle('active', isActive);
+
+        if (isActive) {
+          const group = link.dataset.group === 'modulos' ? 'menu-modulos' : 'menu-geral';
+          activateTab(group);
+        }
+      });
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+
+        if (visible?.target?.id) {
+          activateLinkById(visible.target.id);
+        }
+      },
+      {
+        root: null,
+        rootMargin: '-35% 0px -55% 0px',
+        threshold: [0.1, 0.25, 0.5],
+      }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    links.forEach((link) => {
+      link.addEventListener('click', () => {
+        links.forEach((item) => item.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+
+    if (sections[0]) {
+      activateLinkById(sections[0].id);
+    }
   </script>
 </body>
 </html>
