@@ -91,3 +91,20 @@ Arquivos:
 - Swagger em producao: `ENABLE_SWAGGER=false`
 - `TRUST_PROXY=1` recomendado atras de ALB/Nginx
 - Nunca versionar segredos reais
+
+## CI (GitHub Actions)
+
+Pipeline adicionada em `.github/workflows/ci-qa.yml`.
+
+Executa automaticamente em:
+- `push` para `main`, `master`, `develop` e `feature/**`
+- `pull_request` para `main`, `master` e `develop`
+- execução manual via `workflow_dispatch`
+
+Fluxo da pipeline:
+1. Sobe ambiente dev com Docker Compose
+2. Aguarda backend responder (`/docs`)
+3. Aplica migrations
+4. Executa seed do admin
+5. Roda `make qa-full` (usuário sistêmico + QA completo)
+6. Em falha, publica logs do Docker como artifact

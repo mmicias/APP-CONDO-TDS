@@ -1,0 +1,78 @@
+name: CI QA
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: ci-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa-full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare env
+        run: cp .env.dev.example .env.dev
+
+      - name: Start dev stack
+        run: docker compose --env-file .env.dev -f docker-compose.dev.yml up -d --build
+
+      - name: Wait backend health
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..60}; do
+            if curl -fsS http://localhost:3001/docs >/dev/null; then
+              echo "Backend pronto";
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend nao respondeu no tempo esperado"
+          exit 1
+
+      - name: Run migrations
+        run: docker compose --env-file .env.dev -f docker-compose.dev.yml exec -T backend npx prisma migrate deploy
+
+      - name: Seed base user
+        run: docker compose --env-file .env.dev -f docker-compose.dev.yml exec -T backend npx ts-node prisma/seed.ts
+
+      - name: Run full QA
+        run: make qa-full
+
+      - name: Docker compose ps
+        if: always()
+        run: docker compose --env-file .env.dev -f docker-compose.dev.yml ps
+
+      - name: Collect logs on failure
+        if: failure()
+        run: |
+          mkdir -p artifacts
+          docker compose --env-file .env.dev -f docker-compose.dev.yml logs --no-color > artifacts/docker-compose.log
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-compose-logs
+          path: artifacts/docker-compose.log
+
+      - name: Teardown
+        if: always()
+        run: docker compose --env-file .env.dev -f docker-compose.dev.yml down -v
