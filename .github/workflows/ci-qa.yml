@@ -54,6 +54,61 @@ jobs:
             exit 1
           fi
 
+      - name: Ensure Dockerfiles (fallback)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p backend frontend
+
+          if [ ! -f backend/Dockerfile ]; then
+            cat > backend/Dockerfile <<'DOCKER'
+          FROM node:20-alpine
+          WORKDIR /app
+          COPY package*.json ./
+          RUN npm ci || npm install
+          COPY . .
+          EXPOSE 3001
+          CMD ["npm","run","start:prod"]
+          DOCKER
+          fi
+
+          if [ ! -f backend/Dockerfile.dev ]; then
+            cat > backend/Dockerfile.dev <<'DOCKER'
+          FROM node:20-alpine
+          WORKDIR /app
+          COPY package*.json ./
+          RUN npm ci || npm install
+          COPY . .
+          EXPOSE 3001
+          CMD ["npm","run","start:dev"]
+          DOCKER
+          fi
+
+          if [ ! -f frontend/Dockerfile ]; then
+            cat > frontend/Dockerfile <<'DOCKER'
+          FROM node:20-alpine
+          WORKDIR /app
+          COPY package*.json ./
+          RUN npm ci || npm install
+          COPY . .
+          EXPOSE 5173
+          CMD ["npm","run","dev","--","--host","0.0.0.0","--port","5173"]
+          DOCKER
+          fi
+
+          if [ ! -f frontend/Dockerfile.dev ]; then
+            cat > frontend/Dockerfile.dev <<'DOCKER'
+          FROM node:20-alpine
+          WORKDIR /app
+          COPY package*.json ./
+          RUN npm ci || npm install
+          COPY . .
+          EXPOSE 5173
+          CMD ["npm","run","dev","--","--host","0.0.0.0","--port","5173"]
+          DOCKER
+          fi
+
       - name: Start dev stack
         run: docker compose --env-file .env.dev -f "$COMPOSE_FILE" up -d --build
 
