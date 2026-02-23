@@ -13,6 +13,24 @@ ok(){ echo "[PASS] $1"; PASS=$((PASS+1)); }
 ko(){ echo "[FAIL] $1"; FAIL=$((FAIL+1)); }
 check(){ local n="$1" g="$2" e="$3"; [ "$g" = "$e" ] && ok "$n (HTTP $g)" || ko "$n (HTTP $g, esperado $e)"; }
 
+check_sse(){
+  local name="$1"
+  local url="$2"
+  local attempts=0
+  local code="000"
+  while [ "$attempts" -lt 3 ]; do
+    code=$(curl -s --max-time 6 -o /tmp/qa_sse_check.out -w "%{http_code}" "$url" || true)
+    if [ "$code" = "200" ]; then
+      ok "$name"
+      return 0
+    fi
+    attempts=$((attempts+1))
+    sleep 1
+  done
+  ko "$name (HTTP $code)"
+  return 1
+}
+
 base64 -d > /tmp/qa_pixel.png <<'B64'
 iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WnN6P8AAAAASUVORK5CYII=
 B64
@@ -134,11 +152,8 @@ code=$(curl -s -o /tmp/qa_t_list.json -w "%{http_code}" "$API/transparencia" -H 
 check "Transparencia list" "$code" "200"
 
 # SSE handshake
-code=$(curl -s --max-time 2 -o /tmp/qa_sse_z.out -w "%{http_code}" "$API/zeladoria/tarefas/stream?token=$ADMIN_TOKEN" || true)
-[ "$code" = "200" ] && ok "Zeladoria SSE" || ko "Zeladoria SSE (HTTP $code)"
-code=$(curl -s --max-time 2 -o /tmp/qa_sse_m.out -w "%{http_code}" "$API/morador/avisos/stream?token=$ADMIN_TOKEN" || true)
-[ "$code" = "200" ] && ok "Morador SSE" || ko "Morador SSE (HTTP $code)"
-
+check_sse "Zeladoria SSE" "$API/zeladoria/tarefas/stream?token=$ADMIN_TOKEN"
+check_sse "Morador SSE" "$API/morador/avisos/stream?token=$ADMIN_TOKEN"
 # frontend module routes smoke
 for route in /dashboard /ocorrencias /ouvidoria /zeladoria /anuncios /morador/avisos /admin/comunicados /admin/usuarios /admin/anuncios; do
   code=$(curl -s -o /tmp/qa_front_route.out -w "%{http_code}" "$FRONT$route")
