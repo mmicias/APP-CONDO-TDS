@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apresentacao Sindica - APP CONDO DARLY</title>
+  <style>
+    :root {
+      --ink: #10213a;
+      --muted: #4f637f;
+      --line: #d6e4f2;
+      --panel: #ffffff;
+      --soft: #f4f8fd;
+      --brand: #0f766e;
+      --brand-soft: #dff7f3;
+      --accent: #0b76c8;
+      --accent-soft: #e3f2ff;
+      --ok: #12804b;
+      --warn: #c46a05;
+      --shadow: 0 14px 34px rgba(16, 33, 58, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Roboto, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, #dff6ff 0%, transparent 36%),
+        radial-gradient(circle at 88% 8%, #dbfce9 0%, transparent 30%),
+        linear-gradient(180deg, #f9fbff 0%, #edf5fb 100%);
+      overflow: hidden;
+    }
+
+    .top-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      border-bottom: 1px solid #cfe0ef;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      padding: 10px 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .top-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      border: 1px solid #98ddd5;
+      background: #e7faf7;
+      color: #0f766e;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .top-head a {
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid #c6d9ec;
+      background: #f3f8fe;
+      color: #17375c;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: linear-gradient(135deg, #c7f9f2, #dbeefe);
+      border-color: #8fd9ff;
+      color: #0d3f65;
+    }
+
+    .deck {
+      display: flex;
+      width: 100vw;
+      height: 100dvh;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-top: 102px;
+      padding-bottom: 102px;
+    }
+    .deck::-webkit-scrollbar { display: none; }
+
+    .slide {
+      min-width: 100vw;
+      height: calc(100dvh - 204px);
+      scroll-snap-align: start;
+      padding: 12px;
+      display: grid;
+      align-content: start;
+    }
+
+    .slide-shell {
+      min-height: 100%;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .module {
+      display: inline-block;
+      border-radius: 999px;
+      border: 1px solid #bfe3de;
+      background: #ecfcf8;
+      color: #0f766e;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 9px;
+      width: fit-content;
+    }
+
+    .step {
+      font-size: 0.78rem;
+      color: #6b7f99;
+      font-weight: 700;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      line-height: 1.18;
+      letter-spacing: 0.1px;
+    }
+    h1 { font-size: clamp(1.35rem, 6vw, 1.9rem); }
+    h2 { font-size: clamp(1.1rem, 4.9vw, 1.45rem); }
+    h3 { font-size: clamp(1rem, 4.2vw, 1.22rem); }
+
+    p { margin: 0; color: var(--muted); }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--soft);
+      padding: 11px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .grid.cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      width: fit-content;
+      border: 1px solid transparent;
+    }
+    .b-accent { background: var(--accent-soft); color: #0f4f83; border-color: #b8dfff; }
+    .b-ok { background: #e9f9ef; color: var(--ok); border-color: #b8ebca; }
+    .b-warn { background: #fff3e4; color: var(--warn); border-color: #ffd6a9; }
+
+    ul { margin: 0; padding-left: 17px; color: var(--muted); display: grid; gap: 4px; }
+
+    .media {
+      border: 1px solid #c8dff1;
+      border-radius: 14px;
+      background: #f7fbff;
+      padding: 10px;
+      display: grid;
+      gap: 7px;
+      justify-items: center;
+    }
+    .media img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #d8e7f3;
+      aspect-ratio: 9 / 16;
+      object-fit: cover;
+      background: #e2e8f0;
+    }
+    .phone-frame {
+      width: min(100%, 330px);
+      border-radius: 34px;
+      border: 8px solid #0f172a;
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.22);
+      background: #0f172a;
+      padding: 12px 8px 10px;
+      position: relative;
+    }
+    .phone-notch {
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34%;
+      height: 11px;
+      border-radius: 999px;
+      background: #020617;
+      z-index: 2;
+    }
+    .phone-frame img {
+      width: 100%;
+      border-radius: 24px;
+      border: 1px solid #1e293b;
+      aspect-ratio: 9 / 16;
+      object-fit: contain;
+      object-position: top;
+      background: #f8fafc;
+      display: block;
+    }
+    .media figcaption {
+      margin: 0;
+      color: #5f7694;
+      font-size: 0.76rem;
+    }
+
+    .kpi {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+    }
+    .kpi .n {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: #0e2d4f;
+      margin-bottom: 4px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      border-top: 1px solid #cfe0ef;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      border: 1px solid #bfd6e8;
+      border-radius: 10px;
+      background: #f1f8ff;
+      color: #123354;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #cff8f1, #d8ebff);
+      border-color: #9ed0ef;
+    }
+
+    .mid { display: grid; gap: 7px; }
+
+    .progress {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #dbe8f5;
+      overflow: hidden;
+    }
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #0f766e, #0b76c8);
+      transition: width 0.25s ease;
+    }
+
+    .dots { display: flex; justify-content: center; gap: 6px; }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      background: #c8d4e2;
+      cursor: pointer;
+      padding: 0;
+    }
+    .dot.active { width: 20px; background: #0b76c8; }
+
+    @media (min-width: 920px) {
+      .deck { padding-top: 110px; }
+      .slide { padding: 18px; height: calc(100dvh - 214px); }
+      .slide-shell { max-width: 920px; margin: 0 auto; padding: 16px; }
+      .phone-frame { width: min(100%, 360px); }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="top-head">
+      <span class="brand">APP CONDO DARLY | APRESENTACAO SINDICA</span>
+      <a href="index.html">Voltar ao indice</a>
+    </div>
+    <div id="chipRow" class="chip-row" aria-label="Menu de modulos"></div>
+  </header>
+
+  <div id="deck" class="deck" aria-label="Apresentacao Sindica">
+    <section class="slide" data-title="Visao Geral"><div class="slide-shell">
+      <div class="meta"><span class="module">Visao Executiva</span><span class="step"></span></div>
+      <h1>Plano de transformacao operacional do condominio</h1>
+      <p>Esta apresentacao mostra, modulo por modulo, como o APP CONDO DARLY eleva governanca, reduz risco operacional e fortalece a valorizacao do patrimonio.</p>
+      <div class="panel">
+        <span class="badge b-accent">Objetivo comercial</span>
+        <p>Convencer pela evidencia: fluxo funcional validado em testes locais, com telas reais do sistema em execucao.</p>
+      </div>
+    </div></section>
+
+    <section class="slide" data-title="Dashboard"><div class="slide-shell">
+      <div class="meta"><span class="module">Modulo Dashboard</span><span class="step"></span></div>
+      <h2>Painel de comando da sindica</h2>
+      <figure class="media">
+        <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/admin-dashboard.png" alt="Dashboard administrativo" loading="lazy" /></div>
+        <figcaption>Painel consolidado: indicadores, atalhos de acao e leitura rapida da operacao.</figcaption>
+      </figure>
+      <div class="grid cols2">
+        <div class="panel"><span class="badge b-ok">Funcionalidade</span><p>Centraliza ocorrencias, avisos, contatos e servicos em um fluxo unico.</p></div>
+        <div class="panel"><span class="badge b-accent">Ganho</span><p>Decisao mais rapida com dados visiveis no inicio de cada ciclo diario.</p></div>
+      </div>
+    </div></section>
+
+    <section class="slide" data-title="Moradores"><div class="slide-shell">
+      <div class="meta"><span class="module">Modulo Gestao de Moradores</span><span class="step"></span></div>
+      <h2>Cadastro, organizacao e historico de unidades</h2>
+      <figure class="media">
+        <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/admin-usuarios.png" alt="Gestao de moradores" loading="lazy" /></div>
+        <figcaption>Controle de usuarios para manter base atualizada e comunicacao assertiva por unidade.</figcaption>
+      </figure>
+      <div class="panel">
+        <ul>
+          <li>Cadastro e atualizacao de moradores em poucos cliques.</li>
+          <li>Rastreabilidade por apto/bloco para toda a jornada de atendimento.</li>
+          <li>Base confiavel para reduzir ruido e retrabalho da administracao.</li>
+        </ul>
+      </div>
+    </div></section>
+
+    <section class="slide" data-title="Comunicados"><div class="slide-shell">
+      <div class="meta"><span class="module">Modulo Comunicados</span><span class="step"></span></div>
+      <h2>Mural oficial com prioridade de mensagem</h2>
+      <figure class="media">
+        <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/admin-comunicados.png" alt="Gestao de comunicados" loading="lazy" /></div>
+        <figcaption>Publicacao padronizada por tipo: informativo, manutencao e urgente.</figcaption>
+      </figure>
+      <div class="grid cols2">
+        <div class="panel"><span class="badge b-warn">Risco atual resolvido</span><p>Fim de informacoes dispersas em canais nao oficiais.</p></div>
+        <div class="panel"><span class="badge b-ok">Impacto direto</span><p>Maior confianca dos moradores na comunicacao da gestao.</p></div>
+      </div>
+    </div></section>
+
+    <section class="slide" data-title="Ocorrencias"><div class="slide-shell">
+      <div class="meta"><span class="module">Modulo Ocorrencias</span><span class="step"></span></div>
+      <h2>Chamados com contexto, evidencia e status</h2>
+      <figure class="media">
+        <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/admin-ocorrencias.png" alt="Modulo ocorrencias" loading="lazy" /></div>
+        <figcaption>Fluxo operacional com status e informacoes do morador para priorizacao objetiva.</figcaption>
+      </figure>
+      <div class="panel">
+        <ul>
+          <li>Abertura padronizada (titulo, local, descricao e midia).</li>
+          <li>Triagem e resolucao com registro formal da administracao.</li>
+          <li>Historico consultavel para auditoria e prestacao de contas.</li>
+        </ul>
+      </div>
+    </div></section>
+
+    <section class="slide" data-title="Ouvidoria"><div class="slide-shell">
+      <div class="meta"><span class="module">Modulo Ouvidoria</span><span class="step"></span></div>
+      <h2>Canal institucional de sugestoes e reclamacoes</h2>
+      <figure class="media">
+        <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/admin-ouvidoria.png" alt="Modulo ouvidoria" loading="lazy" /></div>
+        <figcaption>Interacoes com status, autor identificado e espaco de resposta oficial da gestao.</figcaption>
+      </figure>
+      <div class="grid cols2">
+        <div class="panel"><span class="badge b-accent">Governanca</span><p>Cada demanda recebe retorno formal com data e autoria.</p></div>
+        <div class="panel"><span class="badge b-ok">Transparencia</span><p>Menos conflito subjetivo, mais clareza de encaminhamento.</p></div>
+      </div>
+    </div></section>
+
+    <section class="slide" data-title="Zeladoria"><div class="slide-shell">
+      <div class="meta"><span class="module">Modulo Zeladoria</span><span class="step"></span></div>
+      <h2>Gestao de tarefas operacionais em tempo real</h2>
+      <figure class="media">
+        <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/admin-zeladoria.png" alt="Modulo zeladoria" loading="lazy" /></div>
+        <figcaption>Tarefas com filtros, status, responsavel e timeline de execucao.</figcaption>
+      </figure>
+      <div class="panel">
+        <ul>
+          <li>Cria, inicia e finaliza atividades com trilha operacional.</li>
+          <li>Conecta equipe e administracao no mesmo fluxo de visibilidade.</li>
+          <li>Base para reducao de SLA e melhoria continua da manutencao.</li>
+        </ul>
+      </div>
+    </div></section>
+
+    <section class="slide" data-title="Anuncios"><div class="slide-shell">
+      <div class="meta"><span class="module">Modulo Classificados</span><span class="step"></span></div>
+      <h2>Publicidade interna organizada e segura</h2>
+      <div class="grid cols2">
+        <figure class="media">
+          <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/admin-anuncios.png" alt="Cadastro de anuncios" loading="lazy" /></div>
+          <figcaption>Painel admin para publicacao controlada de banners.</figcaption>
+        </figure>
+        <figure class="media">
+          <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/admin-mural-anuncios.png" alt="Mural de anuncios" loading="lazy" /></div>
+          <figcaption>Visualizacao no mural pelos moradores com contato direto.</figcaption>
+        </figure>
+      </div>
+      <div class="panel"><p>Monetiza relacionamento interno, gera conveniencia e reforca o ecossistema digital do condominio.</p></div>
+    </div></section>
+
+    <section class="slide" data-title="Avisos Morador"><div class="slide-shell">
+      <div class="meta"><span class="module">Modulo Avisos do Morador</span><span class="step"></span></div>
+      <h2>Obras, vazamentos e status com foto antes/depois</h2>
+      <figure class="media">
+        <div class="phone-frame"><div class="phone-notch"></div><img src="assets/screenshots-android/morador-avisos.png" alt="Avisos do morador" loading="lazy" /></div>
+        <figcaption>Comunicao preventiva de obras e incidentes, com transparencia para toda a comunidade.</figcaption>
+      </figure>
+      <div class="panel">
+        <span class="badge b-accent">Valor para a sindica</span>
+        <p>Antecipacao de ruido operacional, melhor gestao de risco e evidencias visuais para mediacao de conflitos.</p>
+      </div>
+    </div></section>
+
+    <section class="slide" data-title="Testes"><div class="slide-shell">
+      <div class="meta"><span class="module">Simulacao de Testes</span><span class="step"></span></div>
+      <h2>Evidencia de validacao funcional realizada</h2>
+      <div class="panel">
+        <span class="badge b-ok">Fluxo automatizado executado</span>
+        <ul>
+          <li>Login admin e morador, com navegacao em todos os modulos principais.</li>
+          <li>Criacao de dados reais: comunicados, tarefas, ocorrencias, ouvidoria, avisos e anuncios.</li>
+          <li>Captura de 14 telas mobile durante execucao para uso comercial.</li>
+        </ul>
+      </div>
+      <div class="panel"><p>Resultado: prova concreta de uso ponta a ponta, reduzindo percepcao de risco para decisao da cliente.</p></div>
+    </div></section>
+
+    <section class="slide" data-title="Valorizacao"><div class="slide-shell">
+      <div class="meta"><span class="module">Impacto no Patrimonio</span><span class="step"></span></div>
+      <h2>Porque esta solucao valoriza o condominio</h2>
+      <div class="grid cols2">
+        <div class="kpi"><div class="n">+Credibilidade</div><p>Gestao profissional com historico e indicadores.</p></div>
+        <div class="kpi"><div class="n">+Percepcao de ordem</div><p>Processos claros e comunicacao padronizada.</p></div>
+        <div class="kpi"><div class="n">-Atrito interno</div><p>Menos conflito por falta de informacao.</p></div>
+        <div class="kpi"><div class="n">+Atratividade</div><p>Condominio mais moderno para moradores e visitantes.</p></div>
+      </div>
+      <div class="panel"><p>A soma destes fatores aumenta a confianca na administracao e fortalece a valorizacao do patrimonio ao longo do tempo.</p></div>
+    </div></section>
+
+    <section class="slide" data-title="Proximo Passo"><div class="slide-shell">
+      <div class="meta"><span class="module">Decisao Recomendada</span><span class="step"></span></div>
+      <h2>Piloto de 30 dias com metas objetivas</h2>
+      <div class="panel">
+        <ul>
+          <li>Semana 1: onboarding de moradores e treinamento operacional.</li>
+          <li>Semana 2: uso assistido dos modulos criticos e ajustes finos.</li>
+          <li>Semana 3: medicao de tempo de resposta e engajamento.</li>
+          <li>Semana 4: apresentacao de resultado e plano de escala.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <span class="badge b-accent">Mensagem final para a cliente</span>
+        <p>APP CONDO DARLY entrega evolucao real de gestao, transparencia diaria e base concreta para valorizacao do condominio.</p>
+      </div>
+    </div></section>
+  </div>
+
+  <footer class="bottom-nav" aria-label="Navegacao">
+    <button id="prev" class="btn" type="button">Anterior</button>
+    <div class="mid">
+      <div class="progress"><span id="progressBar"></span></div>
+      <div id="dots" class="dots"></div>
+    </div>
+    <button id="next" class="btn primary" type="button">Proximo</button>
+  </footer>
+
+  <script>
+    const deck = document.getElementById('deck');
+    const slides = Array.from(deck.querySelectorAll('.slide'));
+    const chipRow = document.getElementById('chipRow');
+    const dotsWrap = document.getElementById('dots');
+    const prev = document.getElementById('prev');
+    const next = document.getElementById('next');
+    const progressBar = document.getElementById('progressBar');
+    let current = 0;
+
+    slides.forEach((slide, idx) => {
+      const step = slide.querySelector('.step');
+      if (step) step.textContent = `Slide ${idx + 1}/${slides.length}`;
+    });
+
+    const chips = slides.map((slide, idx) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.textContent = slide.dataset.title || `Slide ${idx + 1}`;
+      chip.addEventListener('click', () => goTo(idx));
+      chipRow.appendChild(chip);
+      return chip;
+    });
+
+    const dots = slides.map((_, idx) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'dot';
+      dot.addEventListener('click', () => goTo(idx));
+      dotsWrap.appendChild(dot);
+      return dot;
+    });
+
+    function sync() {
+      chips.forEach((chip, idx) => chip.classList.toggle('active', idx === current));
+      dots.forEach((dot, idx) => dot.classList.toggle('active', idx === current));
+      prev.disabled = current === 0;
+      next.disabled = current === slides.length - 1;
+      progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+
+      const activeChip = chips[current];
+      if (activeChip) {
+        const left = activeChip.offsetLeft - chipRow.clientWidth / 2 + activeChip.clientWidth / 2;
+        chipRow.scrollTo({ left, behavior: 'smooth' });
+      }
+    }
+
+    function goTo(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      deck.scrollTo({ left: current * deck.clientWidth, behavior: 'smooth' });
+      sync();
+    }
+
+    prev.addEventListener('click', () => goTo(current - 1));
+    next.addEventListener('click', () => goTo(current + 1));
+
+    deck.addEventListener('scroll', () => {
+      const idx = Math.round(deck.scrollLeft / deck.clientWidth);
+      if (idx !== current) {
+        current = idx;
+        sync();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') goTo(current - 1);
+      if (event.key === 'ArrowRight') goTo(current + 1);
+    });
+
+    sync();
+  </script>
+</body>
+</html>

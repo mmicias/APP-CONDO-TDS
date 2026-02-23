@@ -33,3 +33,9 @@ backend/prisma/dev.db*
 
 # Local archives
 *.zip
+
+# local artifacts
+*.bkp
+backend/src/**/*.js
+backend/src/**/*.js.map
+backend/src/**/*.d.ts

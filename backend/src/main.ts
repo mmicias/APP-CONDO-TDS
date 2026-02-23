@@ -8,55 +8,60 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const port = Number(process.env.PORT) || 3001;
 
-  // 1. Configuração para suportar Proxy (importante para deploy em VPS/Docker)
   const expressApp = app.getHttpAdapter().getInstance();
-  expressApp.set('trust proxy', 1);
+  expressApp.set('trust proxy', Number(process.env.TRUST_PROXY || 1));
 
-  // 2. Servir arquivos de Ocorrências (Configuração existente)
-  app.useStaticAssets(join(process.cwd(), 'src/modules/ocorrencias/file_ocorrencia'), {
+  const ocorrenciasDir = process.env.OCCORRENCIAS_UPLOAD_DIR || 'src/modules/ocorrencias/file_ocorrencia';
+  app.useStaticAssets(join(process.cwd(), ocorrenciasDir), {
     prefix: '/ocorrencias/file_ocorrencia/',
     setHeaders: (res) => {
       res.set('Accept-Ranges', 'bytes');
-      res.set('Access-Control-Allow-Origin', '*');
-    }
+    },
   });
 
-  // 3. Servir arquivos da pasta Uploads (Para os Banners dos Anúncios)
-  // Como a pasta já existe, esta configuração apenas mapeia o acesso via URL
-  app.useStaticAssets(join(process.cwd(), 'uploads'), {
+  const uploadsDir = process.env.UPLOADS_DIR || 'uploads';
+  app.useStaticAssets(join(process.cwd(), uploadsDir), {
     prefix: '/uploads/',
-    setHeaders: (res) => {
-      res.set('Access-Control-Allow-Origin', '*'); // Permite que o React carregue as imagens
-    }
   });
 
-  // 4. Ajuste de limites para payloads (Imagens e Vídeos pesados)
   app.use(json({ limit: '50MB' }));
   app.use(urlencoded({ extended: true, limit: '50MB' }));
 
-  // 5. CORS - Permite que o Frontend (api.ts) se comunique com o Backend
-  app.enableCors();
+  const corsOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
-  // 6. Swagger - Documentação da API
-  const config = new DocumentBuilder()
-    .setTitle('CondoApp API')
-    .setDescription('API do sistema de gestão de condomínios')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document);
+  app.enableCors({
+    origin: corsOrigins,
+    credentials: true,
+  });
 
-  // 7. Validação Global (Garante que os DTOs funcionem)
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    transform: true,
-  }));
+  const enableSwagger = process.env.ENABLE_SWAGGER === 'true' || process.env.NODE_ENV !== 'production';
+  if (enableSwagger) {
+    const config = new DocumentBuilder()
+      .setTitle('CondoApp API')
+      .setDescription('API do sistema de gestão de condomínios')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('docs', app, document);
+  }
 
-  // 8. Porta de execução (Coerente com o seu api.ts)
-  await app.listen(3001);
-  console.log(`Servidor rodando em: http://localhost:3001`);
-  console.log(`Documentação disponível em: http://localhost:3001/docs`);
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+    }),
+  );
+
+  await app.listen(port);
+  console.log(`Servidor rodando em: http://localhost:${port}`);
+  if (enableSwagger) {
+    console.log(`Documentação disponível em: http://localhost:${port}/docs`);
+  }
 }
 bootstrap();

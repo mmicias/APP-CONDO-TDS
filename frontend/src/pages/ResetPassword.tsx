@@ -23,7 +23,7 @@ export const ResetPassword = () => {
     try {
       await api.post('/auth/reset-password', { token, novaSenha: form.password });
       setStatus('success');
-      setTimeout(() => navigate('/login'), 3000);
+      setTimeout(() => navigate('/'), 3000);
     } catch (err) {
       setStatus('error');
       alert("Erro ao redefinir. O link pode ter expirado.");

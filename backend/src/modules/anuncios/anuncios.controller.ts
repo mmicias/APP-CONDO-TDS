@@ -1,6 +1,6 @@
 import { 
   Controller, Post, Body, UploadedFile, UseInterceptors, 
-  UseGuards, Req 
+  UseGuards, Req, Get, Patch, Delete, Param
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AnunciosService } from './anuncios.service';
@@ -13,6 +13,13 @@ import { extname } from 'path';
 @Controller('anuncios')
 export class AnunciosController {
   constructor(private readonly anunciosService: AnunciosService) {}
+
+  @Get()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ADMIN', 'MORADOR')
+  findAll() {
+    return this.anunciosService.findAll();
+  }
 
   @Post()
   @UseGuards(AuthGuard, RolesGuard)
@@ -45,5 +52,33 @@ export class AnunciosController {
     };
 
     return this.anunciosService.create(dto, adminId, fileUrl);
+  }
+
+  @Patch(':id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @UseInterceptors(FileInterceptor('file', {
+    storage: diskStorage({
+      destination: './uploads',
+      filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        cb(null, `${uniqueSuffix}${extname(file.originalname)}`);
+      },
+    }),
+  }))
+  async update(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: any,
+  ) {
+    const fileUrl = file ? `/uploads/${file.filename}` : undefined;
+    return this.anunciosService.update(id, body, fileUrl);
+  }
+
+  @Delete(':id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  remove(@Param('id') id: string) {
+    return this.anunciosService.remove(id);
   }
 }

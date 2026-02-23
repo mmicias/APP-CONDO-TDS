@@ -2,6 +2,7 @@ import { Body, Controller, Post, HttpCode, HttpStatus, Get, UseGuards, Request }
 import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -12,6 +13,11 @@ export class AuthController {
   async signIn(@Body() loginDto: LoginDto) {
     // Agora o email não será mais 'undefined'
     return this.authService.signIn(loginDto.email, loginDto.password);
+  }
+
+  @Post('register')
+  async register(@Body() registerDto: RegisterDto) {
+    return this.authService.register(registerDto);
   }
 
   // Rotas de Reset de Senha (Mantidas e protegidas)

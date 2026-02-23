@@ -25,4 +25,24 @@ export class AnunciosService {
       orderBy: { createdAt: 'desc' },
     });
   }
+
+  async update(id: string, data: any, fileUrl?: string) {
+    return this.prisma.anuncio.update({
+      where: { id },
+      data: {
+        titulo: data.titulo,
+        descricao: data.descricao,
+        whatsapp: data.whatsapp,
+        categoria: data.categoria,
+        status: data.status,
+        ...(fileUrl ? { imagemUrl: fileUrl } : {}),
+      },
+    });
+  }
+
+  async remove(id: string) {
+    return this.prisma.anuncio.delete({
+      where: { id },
+    });
+  }
 }

@@ -46,7 +46,7 @@ export class OuvidoriaService {
       where: { id },
       data: {
         respostaAdmin,
-        status: 'RESOLVIDO'
+        status: 'RESPONDIDO'
       },
     });
   }

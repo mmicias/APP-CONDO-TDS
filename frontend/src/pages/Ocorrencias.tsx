@@ -19,8 +19,8 @@ export const Ocorrencias = () => {
   const [form, setForm] = useState({ titulo: '', descricao: '', local: '' });
   const [loading, setLoading] = useState(true);
 
-  // URL base para a API
-  const API_URL = "http://localhost:3001";
+  // URL base para renderizar anexos da API no mesmo ambiente do frontend
+  const API_URL = (import.meta as any).env.VITE_API_URL || 'http://localhost:3001';
 
   const loadData = async () => {
     try {

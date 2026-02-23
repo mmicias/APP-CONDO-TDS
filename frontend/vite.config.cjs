@@ -6,19 +6,15 @@ import autoprefixer from 'autoprefixer'
 export default defineConfig({
   plugins: [react()],
   css: {
-    postcss:{
-      plugins: [
-        tailwindcss(),
-        autoprefixer(),
-      ],
+    postcss: {
+      plugins: [tailwindcss(), autoprefixer()],
     },
   },
-
   server: {
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: 'http://localhost:3001',
         changeOrigin: true,
       },
     },

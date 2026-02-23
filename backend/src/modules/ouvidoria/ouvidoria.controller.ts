@@ -26,7 +26,7 @@ export class OuvidoriaController {
     if (req.user.role === 'ADMIN') {
       return this.ouvidoriaService.findAll();
   }
-  return this.ouvidoriaService.findByMorador(req.user.id);
+  return this.ouvidoriaService.findByMorador(userId);
 }
 
   @Get('meus-pedidos')
@@ -37,7 +37,12 @@ export class OuvidoriaController {
 
   @Patch(':id/responder')
   @Roles('ADMIN')
-  async responder(@Param('id') id: string, @Body('resposta') resposta: string) {
-    return this.ouvidoriaService.responder(id, resposta);
+  async responder(
+    @Param('id') id: string,
+    @Body('respostaAdmin') respostaAdmin?: string,
+    @Body('resposta') resposta?: string,
+  ) {
+    const textoResposta = respostaAdmin || resposta || '';
+    return this.ouvidoriaService.responder(id, textoResposta);
   }
 }

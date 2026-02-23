@@ -42,24 +42,14 @@ export const Ouvidoria = () => {
 
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
-  
-  // Verifica se o usuário está carregado para evitar enviar 'undefined'
-  if (!user?.id) {
-    alert("Erro: Sessão do usuário não encontrada. Tente refazer o login.");
-    return;
-  }
 
   try {
-    // Montamos o objeto exatamente como o Prisma espera
     const payload = {
       assunto: form.assunto.trim(),
       mensagem: form.mensagem.trim(),
-      tipo: form.tipo, 
-      moradorId: user.id, // O CAMPO CHAVE: vincula a mensagem ao morador logado
-      status: 'PENDENTE'  // Valor padrão para novas interações
+      tipo: form.tipo,
     };
 
-    // Enviamos o payload completo em vez de apenas o 'form'
     await api.post('/ouvidoria', payload);
     
     setForm({ assunto: '', mensagem: '', tipo: 'SUGESTAO' });

@@ -1,0 +1,71 @@
+{
+  "family": "app-condo-darly-backend",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/app-condo-darly-backend-task-role",
+  "containerDefinitions": [
+    {
+      "name": "backend",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/app-condo-darly-backend:<TAG>",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 3001,
+          "hostPort": 3001,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "3001" },
+        { "name": "TRUST_PROXY", "value": "1" },
+        { "name": "ENABLE_SWAGGER", "value": "false" },
+        { "name": "CORS_ORIGIN", "value": "https://app.seudominio.com" }
+      ],
+      "secrets": [
+        {
+          "name": "DATABASE_URL",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/app-condo-darly/prod/backend/DATABASE_URL"
+        },
+        {
+          "name": "JWT_SECRET",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/app-condo-darly/prod/backend/JWT_SECRET"
+        },
+        {
+          "name": "MAIL_HOST",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/app-condo-darly/prod/backend/MAIL_HOST"
+        },
+        {
+          "name": "MAIL_PORT",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/app-condo-darly/prod/backend/MAIL_PORT"
+        },
+        {
+          "name": "MAIL_USER",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/app-condo-darly/prod/backend/MAIL_USER"
+        },
+        {
+          "name": "MAIL_PASS",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/app-condo-darly/prod/backend/MAIL_PASS"
+        }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3001/docs', (r) => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1));\""] ,
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 30
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/app-condo-darly/backend",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

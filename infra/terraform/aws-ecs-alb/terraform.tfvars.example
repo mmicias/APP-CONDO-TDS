@@ -1,0 +1,26 @@
+aws_region = "sa-east-1"
+name       = "app-condo-darly"
+environment = "prod"
+
+vpc_id = "vpc-xxxxxxxx"
+private_subnet_ids = [
+  "subnet-aaaaaaa",
+  "subnet-bbbbbbb"
+]
+
+backend_container_image  = "123456789012.dkr.ecr.sa-east-1.amazonaws.com/app-condo-darly-backend:latest"
+frontend_container_image = "123456789012.dkr.ecr.sa-east-1.amazonaws.com/app-condo-darly-frontend:latest"
+
+backend_desired_count  = 2
+frontend_desired_count = 2
+
+cors_origin = "https://app.seudominio.com"
+
+backend_secret_arns = {
+  database_url = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/DATABASE_URL"
+  jwt_secret   = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/JWT_SECRET"
+  mail_host    = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/MAIL_HOST"
+  mail_port    = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/MAIL_PORT"
+  mail_user    = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/MAIL_USER"
+  mail_pass    = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/MAIL_PASS"
+}

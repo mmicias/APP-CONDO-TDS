@@ -4,6 +4,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { MailService } from './mail.service';
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
+import { RegisterDto } from './dto/register.dto';
 
 @Injectable()
 export class AuthService {
@@ -27,6 +28,35 @@ export class AuthService {
       access_token: await this.jwtService.signAsync(payload),
       user: { id: user.id, nome: user.nome, role: user.role },
     };
+  }
+
+  async register(data: RegisterDto) {
+    try {
+      const hashedPassword = await bcrypt.hash(data.password, 10);
+      const user = await this.prisma.user.create({
+        data: {
+          nome: data.nome,
+          email: data.email,
+          cpf: data.cpf,
+          apto: data.apto,
+          bloco: data.bloco,
+          password: hashedPassword,
+          role: 'MORADOR',
+        },
+      });
+
+      return {
+        id: user.id,
+        nome: user.nome,
+        email: user.email,
+        role: user.role,
+      };
+    } catch (error) {
+      if (error.code === 'P2002') {
+        throw new ConflictException('E-mail ou CPF já existe.');
+      }
+      throw error;
+    }
   }
 
   // RESET DE SENHA: Lógica original preservada
