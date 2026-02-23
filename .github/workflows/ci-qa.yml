@@ -27,11 +27,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Detect compose file
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f docker-compose.dev.yml ]; then
+            echo "COMPOSE_FILE=docker-compose.dev.yml" >> "$GITHUB_ENV"
+          elif [ -f docker-compose.yml ]; then
+            echo "COMPOSE_FILE=docker-compose.yml" >> "$GITHUB_ENV"
+          else
+            echo "Nenhum arquivo docker-compose encontrado na raiz do repo"
+            ls -la
+            exit 1
+          fi
+
       - name: Prepare env
-        run: cp .env.dev.example .env.dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.dev.example ]; then
+            cp .env.dev.example .env.dev
+          elif [ -f .env.example ]; then
+            cp .env.example .env.dev
+          else
+            echo "Nenhum arquivo .env de exemplo encontrado"
+            exit 1
+          fi
 
       - name: Start dev stack
-        run: docker compose --env-file .env.dev -f docker-compose.dev.yml up -d --build
+        run: docker compose --env-file .env.dev -f "$COMPOSE_FILE" up -d --build
 
       - name: Wait backend health
         shell: bash
@@ -39,7 +63,7 @@ jobs:
           set -euo pipefail
           for i in {1..60}; do
             if curl -fsS http://localhost:3001/docs >/dev/null; then
-              echo "Backend pronto";
+              echo "Backend pronto"
               exit 0
             fi
             sleep 2
@@ -48,10 +72,10 @@ jobs:
           exit 1
 
       - name: Run migrations
-        run: docker compose --env-file .env.dev -f docker-compose.dev.yml exec -T backend npx prisma migrate deploy
+        run: docker compose --env-file .env.dev -f "$COMPOSE_FILE" exec -T backend npx prisma migrate deploy
 
       - name: Seed base user
-        run: docker compose --env-file .env.dev -f docker-compose.dev.yml exec -T backend npx ts-node prisma/seed.ts
+        run: docker compose --env-file .env.dev -f "$COMPOSE_FILE" exec -T backend npx ts-node prisma/seed.ts
 
       - name: Run base QA (system user + full functional)
         run: make qa-full
@@ -61,13 +85,13 @@ jobs:
 
       - name: Docker compose ps
         if: always()
-        run: docker compose --env-file .env.dev -f docker-compose.dev.yml ps
+        run: docker compose --env-file .env.dev -f "$COMPOSE_FILE" ps
 
       - name: Collect logs on failure
         if: failure()
         run: |
           mkdir -p artifacts
-          docker compose --env-file .env.dev -f docker-compose.dev.yml logs --no-color > artifacts/docker-compose.log
+          docker compose --env-file .env.dev -f "$COMPOSE_FILE" logs --no-color > artifacts/docker-compose.log
 
       - name: Upload failure logs
         if: failure()
@@ -78,4 +102,4 @@ jobs:
 
       - name: Teardown
         if: always()
-        run: docker compose --env-file .env.dev -f docker-compose.dev.yml down -v
+        run: docker compose --env-file .env.dev -f "$COMPOSE_FILE" down -v
