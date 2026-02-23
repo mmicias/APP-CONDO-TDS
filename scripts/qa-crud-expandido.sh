@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+set -u
+
+API="${API_URL:-http://localhost:3001}"
+FRONT="${FRONT_URL:-http://localhost:5173}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@condo.com}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin123}"
+
+PASS=0
+FAIL=0
+
+ok(){ echo "[PASS] $1"; PASS=$((PASS+1)); }
+ko(){ echo "[FAIL] $1"; FAIL=$((FAIL+1)); }
+check(){ local n="$1" g="$2" e="$3"; [ "$g" = "$e" ] && ok "$n (HTTP $g)" || ko "$n (HTTP $g, esperado $e)"; }
+
+base64 -d > /tmp/qa_pixel.png <<'B64'
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WnN6P8AAAAASUVORK5CYII=
+B64
+
+# base checks
+code=$(curl -s -o /tmp/qa_docs.out -w "%{http_code}" "$API/docs"); check "API docs" "$code" "200"
+code=$(curl -s -o /tmp/qa_front.out -w "%{http_code}" "$FRONT"); check "Frontend root" "$code" "200"
+
+# login admin
+code=$(curl -s -o /tmp/qa_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}")
+check "Auth login admin" "$code" "200"
+ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
+[ -n "$ADMIN_TOKEN" ] && ok "Token admin presente" || { ko "Token admin ausente"; echo "Resumo: PASS=$PASS FAIL=$FAIL"; exit 1; }
+
+# register/login morador de teste
+TS=$(date +%s)
+M_EMAIL="qa.full.$TS@condo.com"
+M_CPF="8$TS"
+code=$(curl -s -o /tmp/qa_m_reg.json -w "%{http_code}" -X POST "$API/auth/register" -H 'Content-Type: application/json' -d "{\"nome\":\"QA Full Morador\",\"email\":\"$M_EMAIL\",\"cpf\":\"$M_CPF\",\"apto\":\"101\",\"bloco\":\"A\",\"password\":\"123456\"}")
+check "Auth register morador" "$code" "201"
+code=$(curl -s -o /tmp/qa_m_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$M_EMAIL\",\"password\":\"123456\"}")
+check "Auth login morador" "$code" "200"
+M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_m_login.json','utf8'));process.stdout.write(j.access_token||'')")
+[ -n "$M_TOKEN" ] && ok "Token morador presente" || ko "Token morador ausente"
+
+# USERS CRUD (admin)
+U_EMAIL="crud.user.$TS@condo.com"
+U_CPF="7$TS"
+code=$(curl -s -o /tmp/qa_u_create.json -w "%{http_code}" -X POST "$API/users" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d "{\"nome\":\"CRUD User\",\"email\":\"$U_EMAIL\",\"cpf\":\"$U_CPF\",\"password\":\"123456\",\"apto\":\"202\",\"bloco\":\"B\",\"role\":\"MORADOR\"}")
+check "Users create" "$code" "201"
+U_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_u_create.json','utf8'));process.stdout.write(j.id||'')")
+code=$(curl -s -o /tmp/qa_u_list.json -w "%{http_code}" "$API/users" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Users list" "$code" "200"
+code=$(curl -s -o /tmp/qa_u_patch.json -w "%{http_code}" -X PATCH "$API/users/$U_ID" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"nome":"CRUD User Atualizado"}')
+check "Users update" "$code" "200"
+code=$(curl -s -o /tmp/qa_u_del.json -w "%{http_code}" -X DELETE "$API/users/$U_ID" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Users delete" "$code" "200"
+
+# COMUNICADOS CRUD
+code=$(curl -s -o /tmp/qa_c_create.json -w "%{http_code}" -X POST "$API/comunicados" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"titulo":"CRUD Comunicado","conteudo":"Conteudo QA","tipo":"INFORMATIVO"}')
+check "Comunicados create" "$code" "201"
+C_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_c_create.json','utf8'));process.stdout.write(j.id||'')")
+code=$(curl -s -o /tmp/qa_c_list.json -w "%{http_code}" "$API/comunicados" -H "Authorization: Bearer $M_TOKEN")
+check "Comunicados list" "$code" "200"
+code=$(curl -s -o /tmp/qa_c_patch.json -w "%{http_code}" -X PATCH "$API/comunicados/$C_ID" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"conteudo":"Atualizado"}')
+check "Comunicados update" "$code" "200"
+code=$(curl -s -o /tmp/qa_c_del.json -w "%{http_code}" -X DELETE "$API/comunicados/$C_ID" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Comunicados delete" "$code" "200"
+
+# OCORRENCIAS CRUD-like
+code=$(curl -s -o /tmp/qa_o_create.json -w "%{http_code}" -X POST "$API/ocorrencias" -H "Authorization: Bearer $M_TOKEN" -F "titulo=Ocorrencia CRUD" -F "descricao=Descricao teste" -F "local=Apto 101" -F "file=@/tmp/qa_pixel.png;type=image/png")
+check "Ocorrencias create" "$code" "201"
+O_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o_create.json','utf8'));process.stdout.write(j.id||'')")
+code=$(curl -s -o /tmp/qa_o_list.json -w "%{http_code}" "$API/ocorrencias" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Ocorrencias list" "$code" "200"
+code=$(curl -s -o /tmp/qa_o_patch.json -w "%{http_code}" -X PATCH "$API/ocorrencias/$O_ID/status" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"status":"RESOLVIDO"}')
+check "Ocorrencias update status" "$code" "200"
+code=$(curl -s -o /tmp/qa_o_del.json -w "%{http_code}" -X DELETE "$API/ocorrencias/$O_ID" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Ocorrencias delete" "$code" "200"
+
+# OUVIDORIA (C,R, responder)
+code=$(curl -s -o /tmp/qa_ou_create.json -w "%{http_code}" -X POST "$API/ouvidoria" -H "Authorization: Bearer $M_TOKEN" -H 'Content-Type: application/json' -d '{"assunto":"CRUD Ouvidoria","mensagem":"Mensagem QA","tipo":"SUGESTAO"}')
+check "Ouvidoria create" "$code" "201"
+OU_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_ou_create.json','utf8'));process.stdout.write(j.id||'')")
+code=$(curl -s -o /tmp/qa_ou_list.json -w "%{http_code}" "$API/ouvidoria" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Ouvidoria list" "$code" "200"
+code=$(curl -s -o /tmp/qa_ou_reply.json -w "%{http_code}" -X PATCH "$API/ouvidoria/$OU_ID/responder" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"respostaAdmin":"Resposta QA"}')
+check "Ouvidoria responder" "$code" "200"
+
+# ANUNCIOS CRUD
+code=$(curl -s -o /tmp/qa_a_create.json -w "%{http_code}" -X POST "$API/anuncios" -H "Authorization: Bearer $ADMIN_TOKEN" -F "whatsapp=55999999999" -F "file=@/tmp/qa_pixel.png;type=image/png")
+check "Anuncios create" "$code" "201"
+A_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_a_create.json','utf8'));process.stdout.write(j.id||'')")
+code=$(curl -s -o /tmp/qa_a_list.json -w "%{http_code}" "$API/anuncios" -H "Authorization: Bearer $M_TOKEN")
+check "Anuncios list" "$code" "200"
+code=$(curl -s -o /tmp/qa_a_patch.json -w "%{http_code}" -X PATCH "$API/anuncios/$A_ID" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"titulo":"Atualizado","descricao":"ok","categoria":"GERAL","status":"ATIVO"}')
+check "Anuncios update" "$code" "200"
+code=$(curl -s -o /tmp/qa_a_del.json -w "%{http_code}" -X DELETE "$API/anuncios/$A_ID" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Anuncios delete" "$code" "200"
+
+# ZELADORIA (C,R,U,start,finish)
+code=$(curl -s -o /tmp/qa_z_create.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"titulo":"Tarefa CRUD","descricao":"Desc","local":"Hall"}')
+check "Zeladoria create" "$code" "201"
+Z_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_z_create.json','utf8'));process.stdout.write(j.id||'')")
+code=$(curl -s -o /tmp/qa_z_list.json -w "%{http_code}" "$API/zeladoria/tarefas?page=1&limit=10" -H "Authorization: Bearer $M_TOKEN")
+check "Zeladoria list" "$code" "200"
+code=$(curl -s -o /tmp/qa_z_patch.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"descricao":"Desc atualizada"}')
+check "Zeladoria update" "$code" "200"
+code=$(curl -s -o /tmp/qa_z_start.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/iniciar" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"funcionarioId":"FUNC-CRUD"}')
+check "Zeladoria iniciar" "$code" "200"
+code=$(curl -s -o /tmp/qa_z_finish.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/finalizar" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"observacaoFinal":"ok"}')
+check "Zeladoria finalizar" "$code" "200"
+
+# MORADOR AVISOS (C,R,U,status)
+code=$(curl -s -o /tmp/qa_mav_create.json -w "%{http_code}" -X POST "$API/morador/avisos" -H "Authorization: Bearer $M_TOKEN" -F "titulo=Aviso CRUD" -F "descricao=Descricao" -F "detalhes=Detalhes" -F "tipo=OBRA" -F "status=INICIADO" -F "fotosAntes=@/tmp/qa_pixel.png;type=image/png" -F "fotosDepois=@/tmp/qa_pixel.png;type=image/png")
+check "Morador avisos create" "$code" "201"
+MAV_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_mav_create.json','utf8'));process.stdout.write(j.id||'')")
+code=$(curl -s -o /tmp/qa_mav_list.json -w "%{http_code}" "$API/morador/avisos?page=1&limit=10" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Morador avisos list" "$code" "200"
+code=$(curl -s -o /tmp/qa_mav_patch.json -w "%{http_code}" -X PATCH "$API/morador/avisos/$MAV_ID" -H "Authorization: Bearer $M_TOKEN" -F "detalhes=Detalhes atualizados")
+check "Morador avisos update" "$code" "200"
+code=$(curl -s -o /tmp/qa_mav_status.json -w "%{http_code}" -X PATCH "$API/morador/avisos/$MAV_ID/status" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"status":"EM_ANDAMENTO"}')
+check "Morador avisos update status" "$code" "200"
+
+# AREAS CRUD
+A_NAME="Area CRUD $TS"
+code=$(curl -s -o /tmp/qa_ar_create.json -w "%{http_code}" -X POST "$API/areas" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d "{\"nome\":\"$A_NAME\",\"descricao\":\"Teste\"}")
+check "Areas create" "$code" "201"
+AR_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_ar_create.json','utf8'));process.stdout.write(j.id||'')")
+code=$(curl -s -o /tmp/qa_ar_list.json -w "%{http_code}" "$API/areas" -H "Authorization: Bearer $M_TOKEN")
+check "Areas list" "$code" "200"
+code=$(curl -s -o /tmp/qa_ar_del.json -w "%{http_code}" -X DELETE "$API/areas/$AR_ID" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Areas delete" "$code" "200"
+
+# TRANSPARENCIA (C,R)
+code=$(curl -s -o /tmp/qa_t_create.json -w "%{http_code}" -X POST "$API/transparencia" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"titulo":"Transparencia CRUD","categoria":"Financeiro","descricao":"Desc","referencia":"2026-02"}')
+check "Transparencia create" "$code" "201"
+code=$(curl -s -o /tmp/qa_t_list.json -w "%{http_code}" "$API/transparencia" -H "Authorization: Bearer $M_TOKEN")
+check "Transparencia list" "$code" "200"
+
+# SSE handshake
+code=$(curl -s --max-time 2 -o /tmp/qa_sse_z.out -w "%{http_code}" "$API/zeladoria/tarefas/stream?token=$ADMIN_TOKEN" || true)
+[ "$code" = "200" ] && ok "Zeladoria SSE" || ko "Zeladoria SSE (HTTP $code)"
+code=$(curl -s --max-time 2 -o /tmp/qa_sse_m.out -w "%{http_code}" "$API/morador/avisos/stream?token=$ADMIN_TOKEN" || true)
+[ "$code" = "200" ] && ok "Morador SSE" || ko "Morador SSE (HTTP $code)"
+
+# frontend module routes smoke
+for route in /dashboard /ocorrencias /ouvidoria /zeladoria /anuncios /morador/avisos /admin/comunicados /admin/usuarios /admin/anuncios; do
+  code=$(curl -s -o /tmp/qa_front_route.out -w "%{http_code}" "$FRONT$route")
+  check "Frontend route $route" "$code" "200"
+done
+
+echo ""
+echo "Resumo CRUD expandido: PASS=$PASS FAIL=$FAIL"
+[ "$FAIL" -gt 0 ] && exit 1 || exit 0

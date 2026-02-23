@@ -108,3 +108,17 @@ Fluxo da pipeline:
 4. Executa seed do admin
 5. Roda `make qa-full` (usuário sistêmico + QA completo)
 6. Em falha, publica logs do Docker como artifact
+
+## QA CRUD Expandido
+
+Para validar o fluxo funcional com CRUD expandido em todos os módulos:
+
+```bash
+make qa-crud
+```
+
+Para executar QA base + CRUD expandido:
+
+```bash
+make qa-all
+```
