@@ -106,8 +106,9 @@ Fluxo da pipeline:
 2. Aguarda backend responder (`/docs`)
 3. Aplica migrations
 4. Executa seed do admin
-5. Roda `make qa-full` (usuário sistêmico + QA completo)
-6. Em falha, publica logs do Docker como artifact
+5. Roda `make qa-full` (usuário sistêmico + QA funcional base)
+6. Roda `make qa-crud` (CRUD expandido em todos os módulos)
+7. Em falha, publica logs do Docker como artifact
 
 ## QA CRUD Expandido
 

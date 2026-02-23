@@ -21,7 +21,7 @@ concurrency:
 jobs:
   qa-full:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
 
     steps:
       - name: Checkout
@@ -53,8 +53,11 @@ jobs:
       - name: Seed base user
         run: docker compose --env-file .env.dev -f docker-compose.dev.yml exec -T backend npx ts-node prisma/seed.ts
 
-      - name: Run full QA
+      - name: Run base QA (system user + full functional)
         run: make qa-full
+
+      - name: Run CRUD expanded QA
+        run: make qa-crud
 
       - name: Docker compose ps
         if: always()
