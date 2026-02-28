@@ -181,6 +181,8 @@ Backend (`.env`):
 - `TWILIO_WHATSAPP_FROM` (ex: `whatsapp:+14155238886`)
 - `TWILIO_FROM_SMS`
 - `OTP_ALLOWED_CHANNELS=SMS,WHATSAPP`
+- `OTP_CODE_PEPPER=<secret>`
+- `OTP_DEV_EXPOSE_CODE=false` (apenas dev/qa com provider mock)
 - `OTP_TTL_SECONDS=300`
 - `OTP_RESEND_COOLDOWN_SECONDS=30`
 - `OTP_MAX_ATTEMPTS=5`

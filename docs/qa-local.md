@@ -7,6 +7,15 @@ Script único para validar funcionalidades principais do projeto localmente.
 - `docker compose` rodando backend, frontend e banco
 - usuário admin válido no banco (padrão atual: `admin@condo.com` / `admin123`)
 
+Para isolar QA de desenvolvimento, use o ambiente de teste:
+
+```bash
+cp .env.test.example .env.test
+make test-up
+make test-migrate
+make test-seed
+```
+
 ## Execução
 
 ```bash
@@ -36,3 +45,20 @@ ADMIN_PASSWORD=admin123 \
 - Áreas
 - Transparência
 - Frontend (root + rota do módulo morador)
+
+## Fluxo OTP Morador (telefone)
+
+Script dedicado para validar o fluxo de login OTP (registro -> request -> verify):
+
+```bash
+OTP_PROVIDER=mock \
+OTP_DEV_EXPOSE_CODE=true \
+ENABLE_MORADOR_PHONE_OTP=true \
+./scripts/qa-otp-login.sh
+```
+
+Variável opcional:
+
+```bash
+API_BASE=http://localhost:3001 ./scripts/qa-otp-login.sh
+```

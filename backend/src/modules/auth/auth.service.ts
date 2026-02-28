@@ -90,6 +90,7 @@ export class AuthService {
 
     const normalizedPhone = this.normalizePhoneE164(phone);
     const normalizedChannel = this.normalizeOtpChannel(channel || 'WHATSAPP');
+    const otpProvider = this.getOtpProvider();
     const tenantId = this.getDefaultTenantId();
 
     const requestIp = this.normalizeRequestIp(context.ip);
@@ -160,6 +161,7 @@ export class AuthService {
       challengeId,
       expiresInSec,
       retryAfterSec,
+      ...(otpProvider === 'mock' && this.shouldExposeDevOtpCode() ? { devCode: code } : {}),
     };
   }
 
@@ -284,6 +286,7 @@ export class AuthService {
 
   async register(data: RegisterDto) {
     const normalizedEmail = this.normalizeEmail(data.email);
+    const normalizedPhone = data.phone ? this.normalizePhoneE164(data.phone) : undefined;
     const normalizedCpf = this.normalizeCpf(data.cpf);
 
     if (normalizedCpf.length !== 11) {
@@ -299,6 +302,7 @@ export class AuthService {
           cpf: normalizedCpf,
           apto: data.apto,
           bloco: data.bloco,
+          phoneE164: normalizedPhone,
           password: hashedPassword,
           role: 'MORADOR',
           tenantId: this.getDefaultTenantId(),
@@ -311,10 +315,11 @@ export class AuthService {
         email: user.email,
         role: user.role,
         tenantId: user.tenantId,
+        phoneE164: user.phoneE164,
       };
     } catch (error) {
       if (error?.code === 'P2002') {
-        throw new ConflictException('E-mail ou CPF já existe.');
+        throw new ConflictException('E-mail, CPF ou telefone já existe.');
       }
       throw error;
     }
@@ -551,7 +556,7 @@ export class AuthService {
     channel: OtpChannel;
     code: string;
   }): Promise<string | undefined> {
-    const provider = (this.configService.get<string>('OTP_PROVIDER') || 'mock').trim().toLowerCase();
+    const provider = this.getOtpProvider();
 
     if (provider === 'mock') {
       return this.sendOtpCodeMock(payload);
@@ -616,6 +621,17 @@ export class AuthService {
       const detail = (error as any)?.response?.data?.message || (error as Error)?.message || 'erro desconhecido';
       throw new Error(`Falha no envio OTP via Twilio (status=${status ?? 'n/a'}): ${detail}`);
     }
+  }
+
+  private getOtpProvider(): string {
+    return (this.configService.get<string>('OTP_PROVIDER') || 'mock').trim().toLowerCase();
+  }
+
+  private shouldExposeDevOtpCode(): boolean {
+    const isProd = (this.configService.get<string>('NODE_ENV') || 'development').toLowerCase() === 'production';
+    if (isProd) return false;
+
+    return this.configService.get<string>('OTP_DEV_EXPOSE_CODE') === 'true';
   }
 
   private requireConfig(key: string): string {
