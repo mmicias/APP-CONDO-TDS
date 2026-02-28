@@ -1,15 +1,17 @@
 import {
-  Injectable,
-  UnauthorizedException,
-  ConflictException,
   BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
   Logger,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../database/prisma.service';
 import { MailService } from './mail.service';
 import * as bcrypt from 'bcrypt';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'crypto';
 import { RegisterDto } from './dto/register.dto';
 import { ConfigService } from '@nestjs/config';
 
@@ -24,6 +26,14 @@ type SsePayload = AuthPayload & {
   typ: 'sse';
 };
 
+type AppPortal = 'MORADOR' | 'ZELADOR' | 'ADMIN';
+type OtpChannel = 'SMS' | 'WHATSAPP';
+
+type OtpRequestContext = {
+  ip?: string;
+  userAgent?: string;
+};
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -35,7 +45,7 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  async signIn(email: string, password: string, portal?: 'MORADOR' | 'ZELADOR' | 'ADMIN') {
+  async signIn(email: string, password: string, portal?: AppPortal) {
     const normalizedEmail = this.normalizeEmail(email);
     const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
 
@@ -43,16 +53,187 @@ export class AuthService {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
+    const userRole = this.normalizePortal(user.role);
+    const requestedPortal = portal ? this.normalizePortal(portal) : undefined;
+
     const moradorModuleEnabled = this.configService.get<string>('ENABLE_MORADOR_MODULE') !== 'false';
-    if (!moradorModuleEnabled && String(user.role).toUpperCase() === 'MORADOR') {
+    if (!moradorModuleEnabled && userRole === 'MORADOR') {
       throw new UnauthorizedException('Portal do morador temporariamente indisponível');
     }
 
-    if (portal && String(user.role).toUpperCase() !== String(portal).toUpperCase()) {
+    if (requestedPortal && userRole !== requestedPortal) {
       throw new UnauthorizedException('Credenciais inválidas para o portal selecionado');
     }
 
     const tenantId = user.tenantId || this.getDefaultTenantId();
+    const payload: AuthPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      tenantId,
+    };
+
+    return {
+      access_token: await this.jwtService.signAsync(payload),
+      user: { id: user.id, nome: user.nome, role: user.role, tenantId },
+    };
+  }
+
+  async requestLoginOtp(phone: string, channel?: OtpChannel, portal?: 'MORADOR', context: OtpRequestContext = {}) {
+    this.assertPhoneOtpEnabled();
+
+    const normalizedPortal = this.normalizePortal(portal || 'MORADOR');
+    if (normalizedPortal !== 'MORADOR') {
+      throw new BadRequestException('Portal inválido para login por telefone');
+    }
+
+    const normalizedPhone = this.normalizePhoneE164(phone);
+    const normalizedChannel = this.normalizeOtpChannel(channel || 'WHATSAPP');
+    const tenantId = this.getDefaultTenantId();
+
+    const requestIp = this.normalizeRequestIp(context.ip);
+    const requestUa = this.truncateText(context.userAgent, 300);
+
+    await this.assertOtpRateLimit({ tenantId, phoneE164: normalizedPhone, requestIp });
+
+    const expiresInSec = this.getOtpTtlSeconds();
+    const retryAfterSec = this.getOtpResendCooldownSeconds();
+    const maxAttempts = this.getOtpMaxAttempts();
+
+    const challengeId = randomUUID();
+    const code = this.generateOtpCode();
+    const codeHash = this.hashOtpCode(challengeId, code);
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        tenantId,
+        phoneE164: normalizedPhone,
+        role: 'MORADOR',
+      },
+      select: { id: true },
+    });
+
+    await this.prisma.authOtpChallenge.create({
+      data: {
+        id: challengeId,
+        tenantId,
+        userId: user?.id,
+        portal: normalizedPortal,
+        phoneE164: normalizedPhone,
+        channel: normalizedChannel,
+        codeHash,
+        expiresAt: new Date(Date.now() + expiresInSec * 1000),
+        maxAttempts,
+        nextResendAt: new Date(Date.now() + retryAfterSec * 1000),
+        requestIp,
+        requestUa,
+      },
+    });
+
+    if (user) {
+      try {
+        const providerMessageId = await this.sendOtpCode({
+          challengeId,
+          channel: normalizedChannel,
+          phoneE164: normalizedPhone,
+          code,
+        });
+
+        if (providerMessageId) {
+          await this.prisma.authOtpChallenge.update({
+            where: { id: challengeId },
+            data: { providerMessageId },
+          });
+        }
+      } catch (error) {
+        this.logger.error(
+          `Falha no envio OTP para ${this.maskPhone(normalizedPhone)}`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
+    } else {
+      this.logger.log(`Solicitação OTP para telefone não cadastrado: ${this.maskPhone(normalizedPhone)}`);
+    }
+
+    return {
+      challengeId,
+      expiresInSec,
+      retryAfterSec,
+    };
+  }
+
+  async verifyLoginOtp(challengeId: string, code: string, portal?: 'MORADOR') {
+    this.assertPhoneOtpEnabled();
+
+    const normalizedPortal = this.normalizePortal(portal || 'MORADOR');
+    if (normalizedPortal !== 'MORADOR') {
+      throw new UnauthorizedException('Código inválido ou expirado');
+    }
+
+    const challenge = await this.prisma.authOtpChallenge.findUnique({ where: { id: challengeId } });
+    const now = new Date();
+
+    if (
+      !challenge ||
+      challenge.portal !== normalizedPortal ||
+      challenge.consumedAt ||
+      challenge.expiresAt <= now ||
+      challenge.attempts >= challenge.maxAttempts
+    ) {
+      throw new UnauthorizedException('Código inválido ou expirado');
+    }
+
+    const receivedCodeHash = this.hashOtpCode(challengeId, code);
+    const validCode = this.safeHashEquals(receivedCodeHash, challenge.codeHash);
+
+    if (!validCode) {
+      const nextAttempts = challenge.attempts + 1;
+
+      await this.prisma.authOtpChallenge.update({
+        where: { id: challenge.id },
+        data: {
+          attempts: nextAttempts,
+          consumedAt: nextAttempts >= challenge.maxAttempts ? now : null,
+        },
+      });
+
+      throw new UnauthorizedException('Código inválido ou expirado');
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        tenantId: challenge.tenantId,
+        phoneE164: challenge.phoneE164,
+        role: normalizedPortal,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Código inválido ou expirado');
+    }
+
+    const moradorModuleEnabled = this.configService.get<string>('ENABLE_MORADOR_MODULE') !== 'false';
+    if (!moradorModuleEnabled && normalizedPortal === 'MORADOR') {
+      throw new UnauthorizedException('Portal do morador temporariamente indisponível');
+    }
+
+    const tenantId = user.tenantId || this.getDefaultTenantId();
+    const verifiedAt = user.phoneVerifiedAt || now;
+
+    await this.prisma.$transaction([
+      this.prisma.authOtpChallenge.update({
+        where: { id: challenge.id },
+        data: { consumedAt: now },
+      }),
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          phoneE164: challenge.phoneE164,
+          phoneVerifiedAt: verifiedAt,
+        },
+      }),
+    ]);
+
     const payload: AuthPayload = {
       sub: user.id,
       email: user.email,
@@ -208,6 +389,203 @@ export class AuthService {
 
   private normalizeCpf(cpf: string): string {
     return (cpf || '').replace(/\D/g, '');
+  }
+
+  private normalizePortal(portal: unknown): AppPortal {
+    const normalized = String(portal || '').trim().toUpperCase();
+    if (normalized === 'MORADOR' || normalized === 'ZELADOR' || normalized === 'ADMIN') {
+      return normalized;
+    }
+    throw new BadRequestException('Portal inválido');
+  }
+
+  private normalizeOtpChannel(channel: unknown): OtpChannel {
+    const normalized = String(channel || '').trim().toUpperCase();
+    if (normalized !== 'SMS' && normalized !== 'WHATSAPP') {
+      throw new BadRequestException('Canal OTP inválido');
+    }
+
+    const allowedChannels = this.getAllowedOtpChannels();
+    if (!allowedChannels.includes(normalized as OtpChannel)) {
+      throw new BadRequestException('Canal OTP indisponível no momento');
+    }
+
+    return normalized as OtpChannel;
+  }
+
+  private getAllowedOtpChannels(): OtpChannel[] {
+    const raw = (this.configService.get<string>('OTP_ALLOWED_CHANNELS') || 'SMS,WHATSAPP')
+      .split(',')
+      .map((item) => item.trim().toUpperCase())
+      .filter(Boolean);
+
+    const filtered = raw.filter((item): item is OtpChannel => item === 'SMS' || item === 'WHATSAPP');
+    return filtered.length ? filtered : ['SMS', 'WHATSAPP'];
+  }
+
+  private normalizePhoneE164(phone: string): string {
+    const input = (phone || '').trim();
+    if (!input) {
+      throw new BadRequestException('Telefone inválido');
+    }
+
+    let digits = input.replace(/\D/g, '');
+    let hasInternationalPrefix = input.startsWith('+');
+
+    if (digits.startsWith('00')) {
+      digits = digits.slice(2);
+      hasInternationalPrefix = true;
+    }
+
+    if (!hasInternationalPrefix && (digits.length === 10 || digits.length === 11)) {
+      digits = `55${digits}`;
+    }
+
+    const normalized = `+${digits}`;
+    if (!/^\+\d{10,15}$/.test(normalized)) {
+      throw new BadRequestException('Telefone inválido');
+    }
+
+    return normalized;
+  }
+
+  private normalizeRequestIp(ip?: string): string | undefined {
+    if (!ip) return undefined;
+    const normalized = ip.split(',')[0]?.trim() || '';
+    return this.truncateText(normalized, 80);
+  }
+
+  private truncateText(value?: string, max = 255): string | undefined {
+    if (!value) return undefined;
+    const normalized = value.trim();
+    if (!normalized) return undefined;
+    return normalized.length > max ? normalized.slice(0, max) : normalized;
+  }
+
+  private assertPhoneOtpEnabled() {
+    const enabled = this.configService.get<string>('ENABLE_MORADOR_PHONE_OTP') !== 'false';
+    if (!enabled) {
+      throw new UnauthorizedException('Login por telefone temporariamente indisponível');
+    }
+  }
+
+  private getOtpTtlSeconds(): number {
+    return this.getEnvInt('OTP_TTL_SECONDS', 300, 60, 900);
+  }
+
+  private getOtpResendCooldownSeconds(): number {
+    return this.getEnvInt('OTP_RESEND_COOLDOWN_SECONDS', 30, 10, 300);
+  }
+
+  private getOtpMaxAttempts(): number {
+    return this.getEnvInt('OTP_MAX_ATTEMPTS', 5, 3, 10);
+  }
+
+  private getEnvInt(key: string, fallback: number, min: number, max: number): number {
+    const raw = this.configService.get<string>(key);
+    const parsed = Number(raw);
+
+    if (!Number.isFinite(parsed)) {
+      return fallback;
+    }
+
+    const bounded = Math.floor(parsed);
+    return Math.max(min, Math.min(max, bounded));
+  }
+
+  private async assertOtpRateLimit(params: { tenantId: string; phoneE164: string; requestIp?: string }) {
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const perPhoneLimit = this.getEnvInt('OTP_MAX_REQUESTS_PER_PHONE_PER_HOUR', 10, 1, 500);
+    const perIpLimit = this.getEnvInt('OTP_MAX_REQUESTS_PER_IP_PER_HOUR', 30, 1, 1000);
+
+    const countByPhone = await this.prisma.authOtpChallenge.count({
+      where: {
+        tenantId: params.tenantId,
+        phoneE164: params.phoneE164,
+        createdAt: { gte: oneHourAgo },
+      },
+    });
+
+    if (countByPhone >= perPhoneLimit) {
+      throw new HttpException('Muitas tentativas. Tente novamente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    if (params.requestIp) {
+      const countByIp = await this.prisma.authOtpChallenge.count({
+        where: {
+          tenantId: params.tenantId,
+          requestIp: params.requestIp,
+          createdAt: { gte: oneHourAgo },
+        },
+      });
+
+      if (countByIp >= perIpLimit) {
+        throw new HttpException('Muitas tentativas. Tente novamente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
+      }
+    }
+  }
+
+  private generateOtpCode(): string {
+    return randomInt(0, 1_000_000).toString().padStart(6, '0');
+  }
+
+  private hashOtpCode(challengeId: string, code: string): string {
+    const pepper = this.configService.get<string>('OTP_CODE_PEPPER') || this.configService.get<string>('JWT_SECRET') || '';
+    return createHash('sha256').update(`${challengeId}:${(code || '').trim()}:${pepper}`).digest('hex');
+  }
+
+  private safeHashEquals(left: string, right: string): boolean {
+    const leftBuffer = Buffer.from(left || '', 'hex');
+    const rightBuffer = Buffer.from(right || '', 'hex');
+
+    if (!leftBuffer.length || !rightBuffer.length || leftBuffer.length !== rightBuffer.length) {
+      return false;
+    }
+
+    return timingSafeEqual(leftBuffer, rightBuffer);
+  }
+
+  private async sendOtpCode(payload: {
+    challengeId: string;
+    phoneE164: string;
+    channel: OtpChannel;
+    code: string;
+  }): Promise<string | undefined> {
+    const provider = (this.configService.get<string>('OTP_PROVIDER') || 'mock').trim().toLowerCase();
+
+    if (provider !== 'mock') {
+      this.logger.warn(`Provider OTP "${provider}" não configurado, usando fallback mock.`);
+    }
+
+    return this.sendOtpCodeMock(payload);
+  }
+
+  private async sendOtpCodeMock(payload: {
+    challengeId: string;
+    phoneE164: string;
+    channel: OtpChannel;
+    code: string;
+  }): Promise<string> {
+    const nodeEnv = (this.configService.get<string>('NODE_ENV') || 'development').toLowerCase();
+    const target = this.maskPhone(payload.phoneE164);
+
+    if (nodeEnv === 'production') {
+      this.logger.log(`[OTP-MOCK] challenge=${payload.challengeId} channel=${payload.channel} phone=${target}`);
+    } else {
+      this.logger.log(
+        `[OTP-MOCK] challenge=${payload.challengeId} channel=${payload.channel} phone=${target} code=${payload.code}`,
+      );
+    }
+
+    return `mock-${payload.challengeId}`;
+  }
+
+  private maskPhone(phoneE164: string): string {
+    const digits = (phoneE164 || '').replace(/\D/g, '');
+    if (digits.length <= 4) return phoneE164;
+    const visibleTail = digits.slice(-4);
+    const maskedHead = '*'.repeat(Math.max(0, digits.length - 4));
+    return `+${maskedHead}${visibleTail}`;
   }
 
   private hashResetToken(token: string): string {

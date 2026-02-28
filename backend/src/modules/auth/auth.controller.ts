@@ -1,10 +1,12 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, Get, UseGuards, Request } from '@nestjs/common';
+import { Body, Controller, Post, HttpCode, HttpStatus, Get, UseGuards, Req } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { RequestLoginOtpDto } from './dto/request-login-otp.dto';
+import { VerifyLoginOtpDto } from './dto/verify-login-otp.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -14,6 +16,21 @@ export class AuthController {
   @Post('login')
   async signIn(@Body() loginDto: LoginDto) {
     return this.authService.signIn(loginDto.email, loginDto.password, loginDto.portal);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('login/otp/request')
+  async requestLoginOtp(@Body() dto: RequestLoginOtpDto, @Req() req: any) {
+    return this.authService.requestLoginOtp(dto.phone, dto.channel, dto.portal, {
+      ip: req.ip,
+      userAgent: req.headers?.['user-agent'] ?? '',
+    });
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('login/otp/verify')
+  async verifyLoginOtp(@Body() dto: VerifyLoginOtpDto) {
+    return this.authService.verifyLoginOtp(dto.challengeId, dto.code, dto.portal);
   }
 
   @Post('register')
@@ -33,14 +50,14 @@ export class AuthController {
 
   @UseGuards(AuthGuard)
   @Get('profile')
-  getProfile(@Request() req) {
+  getProfile(@Req() req: any) {
     return req.user;
   }
 
   @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('sse-token')
-  createSseToken(@Request() req) {
+  createSseToken(@Req() req: any) {
     return this.authService.createSseToken({
       sub: req.user.sub,
       email: req.user.email ?? '',

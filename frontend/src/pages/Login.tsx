@@ -1,12 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Lock, Mail, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { OtpChannel, useAuth } from '../context/AuthContext';
 import { AppRole, getHomeRouteForRole } from '../utils/access';
-import { FEATURE_MORADOR_MODULE, FEATURE_MORADOR_PORTAL } from '../utils/features';
+import {
+  FEATURE_LOGIN_PHONE_OTP,
+  FEATURE_LOGIN_PHONE_OTP_SMS,
+  FEATURE_LOGIN_PHONE_OTP_WHATSAPP,
+  FEATURE_MORADOR_MODULE,
+  FEATURE_MORADOR_PORTAL,
+} from '../utils/features';
 
 const loginSchema = z.object({
   email: z.string().email('Insira um e-mail válido'),
@@ -14,6 +20,8 @@ const loginSchema = z.object({
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
+type MoradorLoginMethod = 'PHONE_OTP' | 'EMAIL';
+type OtpStep = 'REQUEST' | 'VERIFY';
 
 const portalOptions: Array<{
   role: AppRole;
@@ -55,6 +63,27 @@ type PortalLoginCardProps = {
   onSuccess: (role: AppRole) => void;
 };
 
+function extractErrorMessage(error: unknown, fallback: string): string {
+  const responseMessage = (error as any)?.response?.data?.message;
+
+  if (Array.isArray(responseMessage) && responseMessage.length) {
+    return String(responseMessage[0]);
+  }
+
+  if (typeof responseMessage === 'string' && responseMessage.trim()) {
+    return responseMessage;
+  }
+
+  return fallback;
+}
+
+function formatTimer(seconds: number): string {
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(safeSeconds / 60);
+  const restSeconds = safeSeconds % 60;
+  return `${minutes}:${restSeconds.toString().padStart(2, '0')}`;
+}
+
 const PortalLoginCard = ({
   role,
   label,
@@ -64,11 +93,37 @@ const PortalLoginCard = ({
   onActivate,
   onSuccess,
 }: PortalLoginCardProps) => {
-  const { login } = useAuth();
+  const { login, requestLoginOtp, verifyLoginOtp } = useAuth();
+
+  const isMoradorPortal = role === 'MORADOR';
+  const phoneOtpAvailable =
+    isMoradorPortal && FEATURE_LOGIN_PHONE_OTP && (FEATURE_LOGIN_PHONE_OTP_SMS || FEATURE_LOGIN_PHONE_OTP_WHATSAPP);
+
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
+
+  const [moradorMethod, setMoradorMethod] = useState<MoradorLoginMethod>(
+    phoneOtpAvailable ? 'PHONE_OTP' : 'EMAIL',
+  );
+
+  const [otpStep, setOtpStep] = useState<OtpStep>('REQUEST');
+  const [phone, setPhone] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpChallengeId, setOtpChallengeId] = useState('');
+  const [otpInfo, setOtpInfo] = useState('');
+  const [otpExpiresInSec, setOtpExpiresInSec] = useState(0);
+  const [otpRetryAfterSec, setOtpRetryAfterSec] = useState(0);
+  const [isOtpRequestLoading, setIsOtpRequestLoading] = useState(false);
+  const [isOtpVerifyLoading, setIsOtpVerifyLoading] = useState(false);
+
+  const [otpChannel, setOtpChannel] = useState<OtpChannel>(
+    FEATURE_LOGIN_PHONE_OTP_WHATSAPP ? 'WHATSAPP' : 'SMS',
+  );
+
   const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const otpCodeInputRef = useRef<HTMLInputElement | null>(null);
 
   const portalKey = role.toLowerCase();
   const triggerId = `portal-trigger-${portalKey}`;
@@ -85,23 +140,150 @@ const PortalLoginCard = ({
   const emailRegister = register('email');
   const passwordRegister = register('password');
 
-  useEffect(() => {
-    if (active) {
-      emailInputRef.current?.focus();
-    }
-  }, [active]);
+  const otpChannels: OtpChannel[] = [
+    ...(FEATURE_LOGIN_PHONE_OTP_WHATSAPP ? (['WHATSAPP'] as OtpChannel[]) : []),
+    ...(FEATURE_LOGIN_PHONE_OTP_SMS ? (['SMS'] as OtpChannel[]) : []),
+  ];
 
-  const onSubmit = async (data: LoginForm) => {
+  useEffect(() => {
+    if (!phoneOtpAvailable && moradorMethod !== 'EMAIL') {
+      setMoradorMethod('EMAIL');
+    }
+  }, [moradorMethod, phoneOtpAvailable]);
+
+  useEffect(() => {
+    if (!active) return;
+
+    if (phoneOtpAvailable && moradorMethod === 'PHONE_OTP') {
+      if (otpStep === 'VERIFY') {
+        otpCodeInputRef.current?.focus();
+        return;
+      }
+      phoneInputRef.current?.focus();
+      return;
+    }
+
+    emailInputRef.current?.focus();
+  }, [active, moradorMethod, otpStep, phoneOtpAvailable]);
+
+  useEffect(() => {
+    if (otpStep !== 'VERIFY') return;
+
+    const timer = window.setInterval(() => {
+      setOtpExpiresInSec((value) => (value > 0 ? value - 1 : 0));
+      setOtpRetryAfterSec((value) => (value > 0 ? value - 1 : 0));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [otpStep]);
+
+  const resetOtpFlow = () => {
+    setOtpStep('REQUEST');
+    setOtpCode('');
+    setOtpChallengeId('');
+    setOtpInfo('');
+    setOtpExpiresInSec(0);
+    setOtpRetryAfterSec(0);
+  };
+
+  const onEmailSubmit = async (data: LoginForm) => {
     setIsLoading(true);
     setLoginError('');
+
     try {
       const loggedUser = await login(data.email, data.password, role);
       onSuccess(loggedUser.role);
-    } catch {
-      setLoginError(`Credenciais inválidas para o ${label}.`);
+    } catch (error) {
+      setLoginError(extractErrorMessage(error, `Credenciais inválidas para o ${label}.`));
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const submitOtpRequest = async () => {
+    if (!phone.trim()) {
+      setLoginError('Informe o telefone com DDD para continuar.');
+      return;
+    }
+
+    setIsOtpRequestLoading(true);
+    setLoginError('');
+
+    try {
+      const response = await requestLoginOtp(phone, otpChannel, 'MORADOR');
+
+      if (!response.challengeId) {
+        throw new Error('challengeId ausente na resposta OTP');
+      }
+
+      setOtpChallengeId(response.challengeId);
+      setOtpExpiresInSec(response.expiresInSec);
+      setOtpRetryAfterSec(response.retryAfterSec);
+      setOtpStep('VERIFY');
+      setOtpCode('');
+      setOtpInfo(
+        otpChannel === 'WHATSAPP'
+          ? 'Código enviado via WhatsApp. Digite para concluir o login.'
+          : 'Código enviado por SMS. Digite para concluir o login.',
+      );
+    } catch (error) {
+      setLoginError(extractErrorMessage(error, 'Não foi possível enviar o código de verificação.'));
+    } finally {
+      setIsOtpRequestLoading(false);
+    }
+  };
+
+  const onOtpRequestSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    await submitOtpRequest();
+  };
+
+  const onResendOtp = async () => {
+    if (otpRetryAfterSec > 0 || isOtpRequestLoading) return;
+    await submitOtpRequest();
+  };
+
+  const onOtpVerifySubmit = async (event: FormEvent) => {
+    event.preventDefault();
+
+    if (!otpChallengeId) {
+      setLoginError('Sessão de verificação inválida. Solicite um novo código.');
+      return;
+    }
+
+    if (!/^\d{6}$/.test(otpCode)) {
+      setLoginError('Informe o código de 6 dígitos.');
+      return;
+    }
+
+    if (otpExpiresInSec <= 0) {
+      setLoginError('Código expirado. Solicite um novo código.');
+      return;
+    }
+
+    setIsOtpVerifyLoading(true);
+    setLoginError('');
+
+    try {
+      const loggedUser = await verifyLoginOtp(otpChallengeId, otpCode, 'MORADOR');
+      onSuccess(loggedUser.role);
+    } catch (error) {
+      setLoginError(extractErrorMessage(error, 'Código inválido ou expirado.'));
+    } finally {
+      setIsOtpVerifyLoading(false);
+    }
+  };
+
+  const onChangeMoradorMethod = (method: MoradorLoginMethod) => {
+    setMoradorMethod(method);
+    setLoginError('');
+
+    if (method === 'PHONE_OTP') {
+      resetOtpFlow();
+      return;
+    }
+
+    setOtpInfo('');
   };
 
   return (
@@ -138,78 +320,231 @@ const PortalLoginCard = ({
         hidden={!active}
         className={active ? 'px-5 pb-5' : 'hidden'}
       >
+        {isMoradorPortal && phoneOtpAvailable && (
+          <div className="mb-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Método de Acesso</p>
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 p-1 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => onChangeMoradorMethod('PHONE_OTP')}
+                aria-pressed={moradorMethod === 'PHONE_OTP'}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                  moradorMethod === 'PHONE_OTP'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                Telefone + Código
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeMoradorMethod('EMAIL')}
+                aria-pressed={moradorMethod === 'EMAIL'}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                  moradorMethod === 'EMAIL'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                E-mail + Senha
+              </button>
+            </div>
+          </div>
+        )}
+
         {loginError && (
           <div className="mb-4 p-3 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm animate-pulse">
             {loginError}
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-3 text-slate-400" size={18} />
-              <input
-                {...emailRegister}
-                ref={(el) => {
-                  emailRegister.ref(el);
-                  emailInputRef.current = el;
-                }}
-                type="email"
-                placeholder="seu@email.com"
-                autoComplete="username"
-                inputMode="email"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
-                  errors.email
-                    ? 'border-red-500 focus:ring-red-200'
-                    : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
-                }`}
-              />
-            </div>
-            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
-          </div>
+        {phoneOtpAvailable && moradorMethod === 'PHONE_OTP' ? (
+          <>
+            {otpStep === 'REQUEST' && (
+              <form onSubmit={onOtpRequestSubmit} className="space-y-4">
+                {otpChannels.length > 1 && (
+                  <div>
+                    <p className="block text-sm font-medium text-slate-700 mb-1">Canal de envio</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {otpChannels.map((channel) => (
+                        <button
+                          key={channel}
+                          type="button"
+                          onClick={() => setOtpChannel(channel)}
+                          className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+                            otpChannel === channel
+                              ? 'border-blue-500 bg-blue-50 text-blue-700'
+                              : 'border-slate-200 text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          {channel === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Senha</label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-3 text-slate-400" size={18} />
-              <input
-                {...passwordRegister}
-                type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
-                autoComplete="current-password"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                className={`w-full pl-10 pr-12 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
-                  errors.password
-                    ? 'border-red-500 focus:ring-red-200'
-                    : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
-                }`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
-          </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Telefone</label>
+                  <input
+                    ref={phoneInputRef}
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    type="tel"
+                    placeholder="(11) 99999-9999"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </div>
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
-          >
-            {isLoading ? <Loader2 className="animate-spin" size={20} /> : `Entrar no ${label}`}
-          </button>
-        </form>
+                <button
+                  type="submit"
+                  disabled={isOtpRequestLoading}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                >
+                  {isOtpRequestLoading ? (
+                    <Loader2 className="animate-spin" size={20} />
+                  ) : otpChannel === 'WHATSAPP' ? (
+                    'Enviar Código por WhatsApp'
+                  ) : (
+                    'Enviar Código por SMS'
+                  )}
+                </button>
+              </form>
+            )}
+
+            {otpStep === 'VERIFY' && (
+              <form onSubmit={onOtpVerifySubmit} className="space-y-4">
+                <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
+                  <p className="font-medium">{otpInfo || 'Código enviado. Digite abaixo para entrar.'}</p>
+                  <p className="mt-1 text-xs">
+                    Expira em {formatTimer(otpExpiresInSec)}
+                    {otpRetryAfterSec > 0 ? ` • reenviar em ${formatTimer(otpRetryAfterSec)}` : ' • reenvio disponível'}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Código de verificação</label>
+                  <input
+                    ref={otpCodeInputRef}
+                    value={otpCode}
+                    onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                    type="text"
+                    placeholder="000000"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all tracking-[0.3em] text-center text-lg focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isOtpVerifyLoading}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                >
+                  {isOtpVerifyLoading ? <Loader2 className="animate-spin" size={20} /> : 'Validar Código e Entrar'}
+                </button>
+
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpStep('REQUEST');
+                      setOtpCode('');
+                      setLoginError('');
+                    }}
+                    className="text-sm font-semibold text-slate-600 hover:text-slate-800"
+                  >
+                    Alterar telefone
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={otpRetryAfterSec > 0 || isOtpRequestLoading}
+                    onClick={onResendOtp}
+                    className="text-sm font-semibold text-blue-600 hover:text-blue-700 disabled:text-slate-400"
+                  >
+                    Reenviar código
+                  </button>
+                </div>
+              </form>
+            )}
+          </>
+        ) : (
+          <form onSubmit={handleSubmit(onEmailSubmit)} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-3 text-slate-400" size={18} />
+                <input
+                  {...emailRegister}
+                  ref={(el) => {
+                    emailRegister.ref(el);
+                    emailInputRef.current = el;
+                  }}
+                  type="email"
+                  placeholder="seu@email.com"
+                  autoComplete="username"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
+                    errors.email
+                      ? 'border-red-500 focus:ring-red-200'
+                      : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
+                  }`}
+                />
+              </div>
+              {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Senha</label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-3 text-slate-400" size={18} />
+                <input
+                  {...passwordRegister}
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className={`w-full pl-10 pr-12 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
+                    errors.password
+                      ? 'border-red-500 focus:ring-red-200'
+                      : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+            >
+              {isLoading ? <Loader2 className="animate-spin" size={20} /> : `Entrar no ${label}`}
+            </button>
+          </form>
+        )}
 
         <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">
           {FEATURE_MORADOR_PORTAL && FEATURE_MORADOR_MODULE && role === 'MORADOR' && (

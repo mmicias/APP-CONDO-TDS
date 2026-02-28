@@ -13,6 +13,11 @@ enum Role {
   ZELADOR
 }
 
+enum AuthOtpChannel {
+  SMS
+  WHATSAPP
+}
+
 enum TipoComunicado {
   URGENTE
   INFORMATIVO
@@ -44,15 +49,17 @@ enum TipoFotoAviso {
 }
 
 model User {
-  id            String           @id @default(uuid())
-  tenantId      String           @default("tenant-default")
-  email         String           @unique
-  password      String
-  nome          String
-  apto          String
-  bloco         String
-  cpf           String           @unique
-  role          Role             @default(MORADOR)
+  id              String    @id @default(uuid())
+  tenantId        String    @default("tenant-default")
+  email           String    @unique
+  phoneE164       String?
+  phoneVerifiedAt DateTime?
+  password        String
+  nome            String
+  apto            String
+  bloco           String
+  cpf             String    @unique
+  role            Role      @default(MORADOR)
 
   // Campos adicionais de validação do usuário
 
@@ -63,31 +70,60 @@ model User {
   anuncios      Anuncio[]
   moradorAvisos MoradorAviso[]
   notificacoes  NotificacaoPush[]
-  createdAt     DateTime         @default(now())
+  otpChallenges AuthOtpChallenge[]
+  createdAt     DateTime           @default(now())
 
+  @@unique([tenantId, phoneE164])
   @@index([tenantId, role])
 }
 
+model AuthOtpChallenge {
+  id                String         @id @default(uuid())
+  tenantId          String
+  userId            String?
+  portal            Role
+  phoneE164         String
+  channel           AuthOtpChannel
+  codeHash          String
+  expiresAt         DateTime
+  consumedAt        DateTime?
+  attempts          Int            @default(0)
+  maxAttempts       Int            @default(5)
+  resendCount       Int            @default(0)
+  nextResendAt      DateTime?
+  requestIp         String?
+  requestUa         String?
+  providerMessageId String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, phoneE164, createdAt])
+  @@index([expiresAt])
+  @@index([consumedAt])
+}
+
 model Area {
-  id          String   @id @default(uuid())
-  tenantId    String   @default("tenant-default")
-  nome        String   @unique
-  descricao   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(uuid())
+  tenantId  String   @default("tenant-default")
+  nome      String   @unique
+  descricao String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([tenantId, createdAt])
 }
 
 model Transparencia {
-  id          String   @id @default(uuid())
-  tenantId    String   @default("tenant-default")
-  titulo      String
-  categoria   String
-  descricao   String?
-  referencia  String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(uuid())
+  tenantId   String   @default("tenant-default")
+  titulo     String
+  categoria  String
+  descricao  String?
+  referencia String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([tenantId, createdAt])
 }
@@ -130,8 +166,8 @@ model Ouvidoria {
   status        String   @default("PENDENTE")
   createdAt     DateTime @default(now())
 
-  moradorId     String
-  morador       User     @relation(fields: [moradorId], references: [id])
+  moradorId String
+  morador   User   @relation(fields: [moradorId], references: [id])
 
   @@index([tenantId, createdAt])
 }
@@ -148,27 +184,27 @@ model Anuncio {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  adminId   String
-  admin     User     @relation(fields: [adminId], references: [id])
+  adminId String
+  admin   User   @relation(fields: [adminId], references: [id])
 
   @@index([tenantId, createdAt])
 }
 
 model ZeladoriaTarefa {
-  id                  String   @id @default(uuid())
-  tenantId            String   @default("tenant-default")
+  id                  String    @id @default(uuid())
+  tenantId            String    @default("tenant-default")
   titulo              String
   descricao           String
   local               String?
-  tipo                String   @default("GERAL")
+  tipo                String    @default("GERAL")
   empresaNome         String?
   responsavelNome     String?
   servicoNome         String?
   previstoInicioAt    DateTime?
   previstoFimAt       DateTime?
-  anexosAntes         String[] @default([])
-  anexosDepois        String[] @default([])
-  status              String   @default("CRIADA")
+  anexosAntes         String[]  @default([])
+  anexosDepois        String[]  @default([])
+  status              String    @default("CRIADA")
   funcionarioId       String?
   observacaoFinal     String?
   avaliacaoNota       String?
@@ -176,8 +212,8 @@ model ZeladoriaTarefa {
   avaliadoAt          DateTime?
   startedAt           DateTime?
   finishedAt          DateTime?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   @@index([tenantId, status, createdAt])
 }
@@ -225,8 +261,8 @@ model TelefoneUtil {
 }
 
 model NotificacaoPush {
-  id        String   @id @default(uuid())
-  tenantId  String   @default("tenant-default")
+  id        String    @id @default(uuid())
+  tenantId  String    @default("tenant-default")
   userId    String
   modulo    String
   evento    String
@@ -234,9 +270,9 @@ model NotificacaoPush {
   mensagem  String
   payload   Json?
   lidaAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, createdAt])
   @@index([tenantId, userId, lidaAt, createdAt])

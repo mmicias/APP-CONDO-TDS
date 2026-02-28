@@ -1,87 +1,148 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
+import { AppRole, normalizeRole } from '../utils/access';
+import { FEATURE_MORADOR_MODULE } from '../utils/features';
 
+const TOKEN_STORAGE_KEY = '@CondoApp:token';
+const USER_STORAGE_KEY = '@CondoApp:user';
+
+export type OtpChannel = 'SMS' | 'WHATSAPP';
 
 interface User {
   id: string;
   nome: string;
-  role: 'ADMIN' | 'MORADOR';
-  apto?: string; 
+  role: AppRole;
+  tenantId?: string;
+  apto?: string;
+  bloco?: string;
+}
+
+interface OtpRequestResult {
+  challengeId: string;
+  expiresInSec: number;
+  retryAfterSec: number;
 }
 
 interface AuthContextData {
   signed: boolean;
   user: User | null;
-  login(email: string, pass: string): Promise<void>;
+  login(email: string, password: string, portal?: AppRole): Promise<User>;
+  requestLoginOtp(phone: string, channel?: OtpChannel, portal?: 'MORADOR'): Promise<OtpRequestResult>;
+  verifyLoginOtp(challengeId: string, code: string, portal?: 'MORADOR'): Promise<User>;
   logout(): void;
   loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
 
+function normalizeUser(userData: any): User {
+  return {
+    ...userData,
+    role: normalizeRole(userData?.role),
+  };
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Ao carregar o app, verifica se já existe um token e um utilizador guardados
-    const storagedUser = localStorage.getItem('@CondoApp:user');
-    const storagedToken = localStorage.getItem('@CondoApp:token');
+    const storagedUser = localStorage.getItem(USER_STORAGE_KEY);
+    const storagedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
 
     if (storagedUser && storagedToken) {
-      setUser(JSON.parse(storagedUser));
-      api.defaults.headers.Authorization = `Bearer ${storagedToken}`;
+      const parsedUser = JSON.parse(storagedUser);
+      const normalizedUser = normalizeUser(parsedUser);
+
+      if (!FEATURE_MORADOR_MODULE && normalizedUser.role === 'MORADOR') {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        localStorage.removeItem(USER_STORAGE_KEY);
+      } else {
+        setUser(normalizedUser);
+        api.defaults.headers.Authorization = `Bearer ${storagedToken}`;
+      }
     }
+
     setLoading(false);
   }, []);
 
-async function login(email: string, password: string) {
-  try {
-    const response = await api.post('/auth/login', { email, password });
-    
-    // Desestrutura o token e os dados do utilizador
-    const { access_token, user: userData } = response.data;
-
-    if (!userData) {
-      throw new Error("Dados do utilizador não encontrados na resposta");
+  const persistSession = (accessToken: string, userData: any): User => {
+    if (!accessToken || !userData) {
+      throw new Error('Resposta de autenticação inválida');
     }
 
-    // AJUSTE AQUI: O 403 ocorre porque o backend/token/storage divergem.
-    // Vamos garantir que o userData salvo seja exatamente o que o app espera.
-    const userToSave = {
-      ...userData,
-      role: userData.role.toUpperCase() // Força 'ADMIN' ou 'MORADOR' em maiúsculas
-    };
+    const userToSave = normalizeUser(userData);
 
-    // Guardar no Storage
-    localStorage.setItem('@CondoApp:token', access_token);
-    localStorage.setItem('@CondoApp:user', JSON.stringify(userToSave));
+    localStorage.setItem(TOKEN_STORAGE_KEY, accessToken);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userToSave));
+    api.defaults.headers.Authorization = `Bearer ${accessToken}`;
 
-    // Configurar o header para as próximas chamadas
-    api.defaults.headers.Authorization = `Bearer ${access_token}`;
-    
     setUser(userToSave);
-    
-  } catch (error) {
-    console.error("Erro no login:", error);
-    throw error;
+    return userToSave;
+  };
+
+  async function login(email: string, password: string, portal?: AppRole): Promise<User> {
+    const response = await api.post('/auth/login', { email, password, portal });
+    const { access_token, user: userData } = response.data;
+    return persistSession(access_token, userData);
   }
-}
+
+  async function requestLoginOtp(
+    phone: string,
+    channel: OtpChannel = 'WHATSAPP',
+    portal: 'MORADOR' = 'MORADOR',
+  ): Promise<OtpRequestResult> {
+    const response = await api.post('/auth/login/otp/request', {
+      phone,
+      channel,
+      portal,
+    });
+
+    return {
+      challengeId: String(response.data?.challengeId || ''),
+      expiresInSec: Number(response.data?.expiresInSec || 0),
+      retryAfterSec: Number(response.data?.retryAfterSec || 0),
+    };
+  }
+
+  async function verifyLoginOtp(
+    challengeId: string,
+    code: string,
+    portal: 'MORADOR' = 'MORADOR',
+  ): Promise<User> {
+    const response = await api.post('/auth/login/otp/verify', {
+      challengeId,
+      code,
+      portal,
+    });
+
+    const { access_token, user: userData } = response.data;
+    return persistSession(access_token, userData);
+  }
 
   function logout() {
-    // Limpa os dados do navegador ao sair
-    localStorage.removeItem('@CondoApp:token');
-    localStorage.removeItem('@CondoApp:user');
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
+    delete api.defaults.headers.Authorization;
     setUser(null);
     window.location.href = '/';
   }
 
   return (
-    <AuthContext.Provider value={{ signed: !!user, user, login, logout, loading }}>
+    <AuthContext.Provider
+      value={{
+        signed: !!user,
+        user,
+        login,
+        requestLoginOtp,
+        verifyLoginOtp,
+        logout,
+        loading,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 };
 
-// Hook personalizado para facilitar o uso nos componentes
 export const useAuth = () => useContext(AuthContext);
