@@ -3,6 +3,8 @@ import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -11,8 +13,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async signIn(@Body() loginDto: LoginDto) {
-    // Agora o email não será mais 'undefined'
-    return this.authService.signIn(loginDto.email, loginDto.password);
+    return this.authService.signIn(loginDto.email, loginDto.password, loginDto.portal);
   }
 
   @Post('register')
@@ -20,20 +21,31 @@ export class AuthController {
     return this.authService.register(registerDto);
   }
 
-  // Rotas de Reset de Senha (Mantidas e protegidas)
   @Post('forgot-password')
-  async forgotPassword(@Body('email') email: string) {
-    return this.authService.forgotPassword(email);
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto.email);
   }
 
   @Post('reset-password')
-  async resetPassword(@Body() data: { token: string; novaSenha: string }) {
-    return this.authService.resetPassword(data.token, data.novaSenha);
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto.token, dto.novaSenha);
   }
 
   @UseGuards(AuthGuard)
   @Get('profile')
   getProfile(@Request() req) {
     return req.user;
+  }
+
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('sse-token')
+  createSseToken(@Request() req) {
+    return this.authService.createSseToken({
+      sub: req.user.sub,
+      email: req.user.email ?? '',
+      role: req.user.role,
+      tenantId: req.user.tenantId,
+    });
   }
 }

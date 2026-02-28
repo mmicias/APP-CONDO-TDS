@@ -1,32 +1,38 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 
 @Injectable()
 export class AnunciosService {
   constructor(private prisma: PrismaService) {}
 
-  async create(dto: any, adminId: string, fileUrl: string) {
+  async create(dto: any, adminId: string, fileUrl: string, tenantId: string) {
     return this.prisma.anuncio.create({
       data: {
+        tenantId,
         titulo: dto.titulo,
         descricao: dto.descricao,
         whatsapp: dto.whatsapp,
         categoria: dto.categoria,
         status: dto.status,
-        imagemUrl: fileUrl, // Campo mapeado no seu Schema
-        adminId: adminId,   // Chave estrangeira obrigatória
+        imagemUrl: fileUrl,
+        adminId,
       },
     });
   }
 
-  async findAll() {
+  async findAll(tenantId: string) {
     return this.prisma.anuncio.findMany({
-      where: { status: 'ATIVO' },
+      where: { tenantId, status: 'ATIVO' },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async update(id: string, data: any, fileUrl?: string) {
+  async update(id: string, data: any, tenantId: string, fileUrl?: string) {
+    const existing = await this.prisma.anuncio.findFirst({ where: { id, tenantId } });
+    if (!existing) {
+      throw new NotFoundException('Anúncio não encontrado.');
+    }
+
     return this.prisma.anuncio.update({
       where: { id },
       data: {
@@ -40,7 +46,12 @@ export class AnunciosService {
     });
   }
 
-  async remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    const existing = await this.prisma.anuncio.findFirst({ where: { id, tenantId } });
+    if (!existing) {
+      throw new NotFoundException('Anúncio não encontrado.');
+    }
+
     return this.prisma.anuncio.delete({
       where: { id },
     });

@@ -9,7 +9,8 @@ import { NotificacaoMoradorService } from './services/notificacao-morador.servic
 
 type AuthUser = {
   sub: string;
-  role: 'ADMIN' | 'MORADOR';
+  role: 'ADMIN' | 'MORADOR' | 'ZELADOR';
+  tenantId: string;
 };
 
 type UploadGroups = {
@@ -26,11 +27,20 @@ export class MoradorService {
   ) {}
 
   async create(user: AuthUser, dto: CreateMoradorAvisoDto, uploads: UploadGroups) {
-    const beforePhotos = (uploads.fotosAntes || []).map((f) => ({ tipo: 'ANTES' as const, url: `/uploads/morador/${f.filename}` }));
-    const afterPhotos = (uploads.fotosDepois || []).map((f) => ({ tipo: 'DEPOIS' as const, url: `/uploads/morador/${f.filename}` }));
+    const beforePhotos = (uploads.fotosAntes || []).map((f) => ({
+      tipo: 'ANTES' as const,
+      url: `/uploads/morador/${f.filename}`,
+      tenantId: user.tenantId,
+    }));
+    const afterPhotos = (uploads.fotosDepois || []).map((f) => ({
+      tipo: 'DEPOIS' as const,
+      url: `/uploads/morador/${f.filename}`,
+      tenantId: user.tenantId,
+    }));
 
     const aviso = await this.prisma.moradorAviso.create({
       data: {
+        tenantId: user.tenantId,
         titulo: dto.titulo,
         descricao: dto.descricao,
         detalhes: dto.detalhes,
@@ -47,12 +57,14 @@ export class MoradorService {
       },
     });
 
-    await this.publicarAtualizacao('created', aviso.id, aviso.status);
+    await this.publicarAtualizacao('created', aviso.id, aviso.status, user.tenantId);
     return aviso;
   }
 
   async findAll(user: AuthUser, filters: ListMoradorAvisosDto) {
-    const where: Prisma.MoradorAvisoWhereInput = {};
+    const where: Prisma.MoradorAvisoWhereInput = {
+      tenantId: user.tenantId,
+    };
     const page = filters.page ?? 1;
     const limit = filters.limit ?? 20;
     const skip = (page - 1) * limit;
@@ -102,19 +114,28 @@ export class MoradorService {
   }
 
   async update(user: AuthUser, avisoId: string, dto: UpdateMoradorAvisoDto, uploads: UploadGroups) {
-    const avisoAtual = await this.getAvisoOrFail(avisoId);
+    const avisoAtual = await this.getAvisoOrFail(avisoId, user.tenantId);
     this.validatePermission(user, avisoAtual.moradorId);
 
-    const beforePhotos = (uploads.fotosAntes || []).map((f) => ({ tipo: 'ANTES' as const, url: `/uploads/morador/${f.filename}` }));
-    const afterPhotos = (uploads.fotosDepois || []).map((f) => ({ tipo: 'DEPOIS' as const, url: `/uploads/morador/${f.filename}` }));
+    const beforePhotos = (uploads.fotosAntes || []).map((f) => ({
+      tipo: 'ANTES' as const,
+      url: `/uploads/morador/${f.filename}`,
+      tenantId: user.tenantId,
+    }));
+    const afterPhotos = (uploads.fotosDepois || []).map((f) => ({
+      tipo: 'DEPOIS' as const,
+      url: `/uploads/morador/${f.filename}`,
+      tenantId: user.tenantId,
+    }));
 
     const aviso = await this.prisma.moradorAviso.update({
       where: { id: avisoId },
       data: {
         ...dto,
-        fotos: beforePhotos.length || afterPhotos.length
-          ? { create: [...beforePhotos, ...afterPhotos] }
-          : undefined,
+        fotos:
+          beforePhotos.length || afterPhotos.length
+            ? { create: [...beforePhotos, ...afterPhotos] }
+            : undefined,
       },
       include: {
         morador: { select: { id: true, nome: true, apto: true, bloco: true } },
@@ -122,12 +143,12 @@ export class MoradorService {
       },
     });
 
-    await this.publicarAtualizacao('updated', aviso.id, aviso.status);
+    await this.publicarAtualizacao('updated', aviso.id, aviso.status, user.tenantId);
     return aviso;
   }
 
   async updateStatus(user: AuthUser, avisoId: string, status: StatusMoradorAviso) {
-    const avisoAtual = await this.getAvisoOrFail(avisoId);
+    const avisoAtual = await this.getAvisoOrFail(avisoId, user.tenantId);
     this.validatePermission(user, avisoAtual.moradorId);
 
     const aviso = await this.prisma.moradorAviso.update({
@@ -139,12 +160,12 @@ export class MoradorService {
       },
     });
 
-    await this.publicarAtualizacao('status_changed', aviso.id, aviso.status);
+    await this.publicarAtualizacao('status_changed', aviso.id, aviso.status, user.tenantId);
     return aviso;
   }
 
-  private async getAvisoOrFail(avisoId: string) {
-    const aviso = await this.prisma.moradorAviso.findUnique({ where: { id: avisoId } });
+  private async getAvisoOrFail(avisoId: string, tenantId: string) {
+    const aviso = await this.prisma.moradorAviso.findFirst({ where: { id: avisoId, tenantId } });
     if (!aviso) throw new NotFoundException('Aviso não encontrado');
     return aviso;
   }
@@ -156,8 +177,13 @@ export class MoradorService {
     }
   }
 
-  private async publicarAtualizacao(action: 'created' | 'updated' | 'status_changed', avisoId: string, status: string) {
-    this.gateway.emitAvisoEvent({ action, avisoId, status });
-    await this.notificacaoService.notificarTodosUsuarios(avisoId, status);
+  private async publicarAtualizacao(
+    action: 'created' | 'updated' | 'status_changed',
+    avisoId: string,
+    status: string,
+    tenantId: string,
+  ) {
+    this.gateway.emitAvisoEvent({ action, avisoId, status, tenantId });
+    await this.notificacaoService.notificarTodosUsuarios(avisoId, status, tenantId);
   }
 }

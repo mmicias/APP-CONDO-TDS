@@ -1,0 +1,66 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell, ClipboardList, LogOut, Wrench } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+
+export const ZeladorDashboard = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-10">
+      <nav className="bg-white border-b px-6 py-4 flex justify-between items-center sticky top-0 z-20 shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="bg-blue-600 p-2 rounded-lg text-white shadow-lg shadow-blue-100">
+            <Wrench size={20} />
+          </div>
+          <span className="font-bold text-slate-800 text-xl tracking-tight">Portal Zelador</span>
+        </div>
+        <button
+          onClick={logout}
+          className="flex items-center gap-2 text-sm font-bold text-red-500 hover:bg-red-50 px-4 py-2 rounded-xl transition-all"
+        >
+          <LogOut size={18} /> Sair
+        </button>
+      </nav>
+
+      <main className="p-6 md:p-10 max-w-4xl mx-auto">
+        <header className="mb-8">
+          <h1 className="text-3xl font-black text-slate-800 tracking-tight">
+            Olá, {user?.nome?.split(' ')[0]}!
+          </h1>
+          <p className="text-slate-500 font-medium">
+            Painel principal para acompanhar e executar tarefas de zeladoria.
+          </p>
+        </header>
+
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button
+            onClick={() => navigate('/zeladoria')}
+            className="text-left bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
+          >
+            <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4">
+              <ClipboardList size={22} />
+            </div>
+            <h2 className="text-lg font-black text-slate-800">Minhas Tarefas</h2>
+            <p className="text-slate-500 text-sm mt-1">
+              Receber, iniciar e finalizar as tarefas enviadas pelo síndico/admin.
+            </p>
+          </button>
+
+          <Link
+            to="/zeladoria?status=CRIADA"
+            className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
+          >
+            <div className="w-12 h-12 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-center text-amber-600 mb-4">
+              <Bell size={22} />
+            </div>
+            <h2 className="text-lg font-black text-slate-800">Criadas</h2>
+            <p className="text-slate-500 text-sm mt-1">
+              Acesse rapidamente as tarefas recém-criadas para priorizar a execução.
+            </p>
+          </Link>
+        </section>
+      </main>
+    </div>
+  );
+};

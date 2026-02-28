@@ -6,14 +6,18 @@ import { CreateTransparenciaDto } from './dto/create-transparencia.dto';
 export class TransparenciasService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(dto: CreateTransparenciaDto) {
+  create(dto: CreateTransparenciaDto, tenantId: string) {
     return this.prisma.transparencia.create({
-      data: dto,
+      data: {
+        ...dto,
+        tenantId,
+      },
     });
   }
 
-  findAll() {
+  findAll(tenantId: string) {
     return this.prisma.transparencia.findMany({
+      where: { tenantId },
       orderBy: { createdAt: 'desc' },
     });
   }

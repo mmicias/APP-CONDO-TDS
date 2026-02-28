@@ -42,19 +42,38 @@ if [ -z "$ADMIN_TOKEN" ]; then
   exit 1
 fi
 
-# Register + login morador
+# Register + login zelador
 ts=$(date +%s)
+Z_EMAIL="qa.zelador.$ts@condo.com"
+Z_CPF="8${ts}"
+
+zelador_create_code=$(curl -s -o /tmp/qa_zelador_create.json -w "%{http_code}" -X POST "$API/users" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"nome\":\"QA Zelador\",\"email\":\"$Z_EMAIL\",\"cpf\":\"$Z_CPF\",\"apto\":\"00\",\"bloco\":\"ADM\",\"password\":\"12345678\",\"role\":\"ZELADOR\"}")
+check_code "Zelador create user" "$zelador_create_code" "201"
+
+zelador_login_code=$(curl -s -o /tmp/qa_zelador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$Z_EMAIL\",\"password\":\"12345678\",\"portal\":\"ZELADOR\"}")
+check_code "Zelador login" "$zelador_login_code" "200"
+
+Z_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_zelador_login.json','utf8'));process.stdout.write(j.access_token||'')")
+if [ -z "$Z_TOKEN" ]; then
+  ko "Zelador token vazio"
+fi
+
+# Register + login morador
 M_EMAIL="qa.morador.$ts@condo.com"
 M_CPF="9${ts}"
 
 morador_reg_code=$(curl -s -o /tmp/qa_morador_reg.json -w "%{http_code}" -X POST "$API/auth/register" \
   -H 'Content-Type: application/json' \
-  -d "{\"nome\":\"QA Morador\",\"email\":\"$M_EMAIL\",\"cpf\":\"$M_CPF\",\"apto\":\"101\",\"bloco\":\"A\",\"password\":\"123456\"}")
+  -d "{\"nome\":\"QA Morador\",\"email\":\"$M_EMAIL\",\"cpf\":\"$M_CPF\",\"apto\":\"101\",\"bloco\":\"A\",\"password\":\"12345678\"}")
 check_code "Morador register" "$morador_reg_code" "201"
 
 morador_login_code=$(curl -s -o /tmp/qa_morador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$M_EMAIL\",\"password\":\"123456\"}")
+  -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\"}")
 check_code "Morador login" "$morador_login_code" "200"
 
 M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")
@@ -147,18 +166,79 @@ zel_create_code=$(curl -s -o /tmp/qa_zel_create.json -w "%{http_code}" -X POST "
 check_code "Zeladoria create tarefa" "$zel_create_code" "201"
 ZEL_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_zel_create.json','utf8'));process.stdout.write(j.id||'')")
 
-zel_list_code=$(curl -s -o /tmp/qa_zel_list.json -w "%{http_code}" "$API/zeladoria/tarefas?page=1&limit=10" -H "Authorization: Bearer $M_TOKEN")
-check_code "Zeladoria list" "$zel_list_code" "200"
+zel_prestador_missing_code=$(curl -s -o /tmp/qa_zel_prestador_missing.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -F "titulo=Acompanhamento sem campos obrigatórios" \
+  -F "descricao=Teste validação" \
+  -F "local=Bloco A" \
+  -F "tipo=ACOMPANHAMENTO_PRESTADOR")
+check_code "Zeladoria prestador sem campos obrigatórios" "$zel_prestador_missing_code" "400"
+
+zel_prestador_create_code=$(curl -s -o /tmp/qa_zel_prestador_create.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"titulo":"Acompanhar prestador QA","descricao":"Supervisão de serviço terceirizado","local":"Bloco B","tipo":"ACOMPANHAMENTO_PRESTADOR","empresaNome":"Empresa QA","responsavelNome":"Responsável QA","servicoNome":"Manutenção preventiva","servicoAgendadoAt":"2026-03-01T09:00:00.000Z"}')
+check_code "Zeladoria prestador create" "$zel_prestador_create_code" "201"
+ZEL_PRESTADOR_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_zel_prestador_create.json','utf8'));process.stdout.write(j.id||'')")
+
+com_after_prestador_code=$(curl -s -o /tmp/qa_com_after_prestador.json -w "%{http_code}" "$API/comunicados" -H "Authorization: Bearer $M_TOKEN")
+check_code "Comunicados list após prestador" "$com_after_prestador_code" "200"
+
+auto_comunicado_check=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_com_after_prestador.json','utf8'));const id='$ZEL_PRESTADOR_ID';const found=(Array.isArray(list)?list:[]).find((c)=>String(c.conteudo||'').includes(id));if(found){process.stdout.write('1|'+(found.id||''));}else{process.stdout.write('0|');}")
+auto_comunicado_found=${auto_comunicado_check%%|*}
+AUTO_COM_ID=${auto_comunicado_check#*|}
+if [ "$auto_comunicado_found" = "1" ]; then
+  ok "Comunicado automático de prestador criado"
+else
+  ko "Comunicado automático de prestador não encontrado"
+fi
+
+zel_create_by_zelador_code=$(curl -s -o /tmp/qa_zel_create_zelador.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
+  -H "Authorization: Bearer $Z_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"titulo":"Tarefa indevida","descricao":"Nao deveria criar","local":"Hall"}')
+check_code "Zeladoria create por zelador bloqueado" "$zel_create_by_zelador_code" "403"
+
+zel_list_code=$(curl -s -o /tmp/qa_zel_list.json -w "%{http_code}" "$API/zeladoria/tarefas?page=1&limit=10" -H "Authorization: Bearer $Z_TOKEN")
+check_code "Zeladoria list (zelador)" "$zel_list_code" "200"
+
+zel_list_morador_code=$(curl -s -o /tmp/qa_zel_list_morador.json -w "%{http_code}" "$API/zeladoria/tarefas?page=1&limit=10" -H "Authorization: Bearer $M_TOKEN")
+if [ "$zel_list_morador_code" = "403" ] || [ "$zel_list_morador_code" = "401" ]; then
+  ok "Zeladoria list morador bloqueado (HTTP $zel_list_morador_code)"
+else
+  ko "Zeladoria list morador deveria bloquear (HTTP $zel_list_morador_code)"
+fi
+
+zel_receber_admin_code=$(curl -s -o /tmp/qa_zel_receber_admin.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/receber" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Zeladoria receber por admin bloqueado" "$zel_receber_admin_code" "403"
+
+zel_receber_code=$(curl -s -o /tmp/qa_zel_receber.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/receber" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Zeladoria receber" "$zel_receber_code" "200"
+
+zel_start_admin_code=$(curl -s -o /tmp/qa_zel_start_admin.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/iniciar" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Zeladoria iniciar por admin bloqueado" "$zel_start_admin_code" "403"
 
 zel_start_code=$(curl -s -o /tmp/qa_zel_start.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/iniciar" \
-  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"funcionarioId":"FUNC-QA"}')
+  -H "Authorization: Bearer $Z_TOKEN")
 check_code "Zeladoria iniciar" "$zel_start_code" "200"
 
-zel_finish_code=$(curl -s -o /tmp/qa_zel_finish.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/finalizar" \
+zel_finish_admin_code=$(curl -s -o /tmp/qa_zel_finish_admin.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/finalizar" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"observacaoFinal":"Finalizado no teste"}')
-check_code "Zeladoria finalizar" "$zel_finish_code" "200"
+  -d '{"observacaoFinal":"Admin não deve finalizar"}')
+check_code "Zeladoria finalizar por admin bloqueado" "$zel_finish_admin_code" "403"
+
+zel_finish_code=$(curl -s -o /tmp/qa_zel_finish.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/finalizar" \
+  -H "Authorization: Bearer $Z_TOKEN" \
+  -F "observacaoFinal=Finalizado no teste" \
+  -F "anexosAntes=@/tmp/qa_pixel.png;type=image/png" \
+  -F "anexosDepois=@/tmp/qa_pixel.png;type=image/png")
+check_code "Zeladoria finalizar com anexos (zelador)" "$zel_finish_code" "200"
+
+zel_avaliar_code=$(curl -s -o /tmp/qa_zel_avaliar.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/avaliar" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"nota":"BOM","comentario":"Avaliado no QA"}')
+check_code "Zeladoria avaliar tarefa" "$zel_avaliar_code" "200"
 
 # Morador avisos
 mor_create_code=$(curl -s -o /tmp/qa_mor_create.json -w "%{http_code}" -X POST "$API/morador/avisos" \
@@ -202,10 +282,15 @@ tr_list_code=$(curl -s -o /tmp/qa_tr_list.json -w "%{http_code}" "$API/transpare
 check_code "Transparencia list" "$tr_list_code" "200"
 
 # SSE checks
-zel_sse_code=$(curl -s --max-time 2 -o /tmp/qa_zel_sse.txt -w "%{http_code}" "$API/zeladoria/tarefas/stream?token=$ADMIN_TOKEN" || true)
+sse_token_code=$(curl -s -o /tmp/qa_sse_token.json -w "%{http_code}" -X POST "$API/auth/sse-token" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Auth SSE token" "$sse_token_code" "200"
+SSE_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_sse_token.json','utf8'));process.stdout.write(j.sse_token||'')")
+
+zel_sse_code=$(curl -s --max-time 2 -o /tmp/qa_zel_sse.txt -w "%{http_code}" "$API/zeladoria/tarefas/stream?token=$SSE_TOKEN" || true)
 if [ "$zel_sse_code" = "200" ]; then ok "Zeladoria SSE handshake (HTTP 200)"; else ko "Zeladoria SSE handshake (HTTP $zel_sse_code)"; fi
 
-mor_sse_code=$(curl -s --max-time 2 -o /tmp/qa_mor_sse.txt -w "%{http_code}" "$API/morador/avisos/stream?token=$ADMIN_TOKEN" || true)
+mor_sse_code=$(curl -s --max-time 2 -o /tmp/qa_mor_sse.txt -w "%{http_code}" "$API/morador/avisos/stream?token=$SSE_TOKEN" || true)
 if [ "$mor_sse_code" = "200" ]; then ok "Morador SSE handshake (HTTP 200)"; else ko "Morador SSE handshake (HTTP $mor_sse_code)"; fi
 
 # Frontend route smoke
@@ -214,6 +299,7 @@ check_code "Frontend route /morador/avisos" "$front_morador_route" "200"
 
 # cleanup (best effort)
 [ -n "${COM_ID:-}" ] && curl -s -o /tmp/qa_com_del.json -w "%{http_code}" -X DELETE "$API/comunicados/$COM_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
+[ -n "${AUTO_COM_ID:-}" ] && curl -s -o /tmp/qa_auto_com_del.json -w "%{http_code}" -X DELETE "$API/comunicados/$AUTO_COM_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 [ -n "${AN_ID:-}" ] && curl -s -o /tmp/qa_an_del.json -w "%{http_code}" -X DELETE "$API/anuncios/$AN_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 [ -n "${AREA_ID:-}" ] && curl -s -o /tmp/qa_area_del.json -w "%{http_code}" -X DELETE "$API/areas/$AREA_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 

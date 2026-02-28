@@ -1,35 +1,37 @@
-import { Controller, Get, Post, Body, Patch, Delete, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Delete, Param, UseGuards, Req } from '@nestjs/common';
 import { ComunicadosService } from './comunicado.service';
 import { CreateComunicadoDto } from './dto/create-comunicado.dto';
 import { Roles } from '../auth/roles.decorator';
 import { AuthGuard } from '../auth/auth.guard';
+import { MoradorModuleGuard } from '../auth/morador-module.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 @Controller('comunicados')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
 export class ComunicadosController {
   constructor(private readonly comunicadosService: ComunicadosService) {}
 
   @Get()
-  findAll() {
-    return this.comunicadosService.findAll();
+  @Roles('ADMIN', 'MORADOR')
+  findAll(@Req() req: any) {
+    return this.comunicadosService.findAll(req.user.tenantId);
   }
 
   @Post()
   @Roles('ADMIN')
-  create(@Body() createComunicadoDto: CreateComunicadoDto) {
-    return this.comunicadosService.create(createComunicadoDto);
+  create(@Body() createComunicadoDto: CreateComunicadoDto, @Req() req: any) {
+    return this.comunicadosService.create(createComunicadoDto, req.user.tenantId);
   }
 
   @Patch(':id')
   @Roles('ADMIN')
-  update(@Param('id') id: string, @Body() updateData: any) {
-    return this.comunicadosService.update(id, updateData);
+  update(@Param('id') id: string, @Body() updateData: any, @Req() req: any) {
+    return this.comunicadosService.update(id, updateData, req.user.tenantId);
   }
 
   @Delete(':id')
   @Roles('ADMIN')
-  remove(@Param('id') id: string) {
-    return this.comunicadosService.remove(id);
+  remove(@Param('id') id: string, @Req() req: any) {
+    return this.comunicadosService.remove(id, req.user.tenantId);
   }
 }

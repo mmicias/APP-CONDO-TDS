@@ -4,23 +4,40 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
-  const passwordHash = await bcrypt.hash('admin123', 10);
+  const nodeEnv = process.env.NODE_ENV ?? 'development';
+  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@condo.com';
+  const adminNome = process.env.SEED_ADMIN_NOME ?? 'Administrador Geral';
+  const adminCpf = process.env.SEED_ADMIN_CPF ?? '000.000.000-00';
+  const adminApto = process.env.SEED_ADMIN_APTO ?? '00';
+  const adminBloco = process.env.SEED_ADMIN_BLOCO ?? 'Adm';
+  const tenantId = process.env.SEED_TENANT_ID ?? process.env.TENANT_DEFAULT_ID ?? 'tenant-default';
+  const adminPassword =
+    process.env.SEED_ADMIN_PASSWORD ?? (nodeEnv === 'production' ? undefined : 'admin123');
+
+  if (!adminPassword) {
+    throw new Error('SEED_ADMIN_PASSWORD é obrigatório quando NODE_ENV=production.');
+  }
+
+  const passwordHash = await bcrypt.hash(adminPassword, 10);
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@condo.com' },
-    update: {},
+    where: { email: adminEmail },
+    update: {
+      tenantId,
+    },
     create: {
-      email: 'admin@condo.com',
-      nome: 'Administrador Geral',
-      password: passwordHash, // Nome conforme o erro na imagem
-      cpf: '000.000.000-00',   // CAMPO OBRIGATÓRIO
+      email: adminEmail,
+      nome: adminNome,
+      password: passwordHash,
+      cpf: adminCpf,
       role: 'ADMIN',
-      apto: '00',
-      bloco: 'Adm'
+      apto: adminApto,
+      bloco: adminBloco,
+      tenantId,
     },
   });
 
-  console.log('Usuário Admin criado com sucesso:', admin.email);
+  console.log('Usuário Admin criado com sucesso:', admin.email, 'tenant:', admin.tenantId);
 }
 
 main()

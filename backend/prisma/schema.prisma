@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   MORADOR
+  ZELADOR
 }
 
 enum TipoComunicado {
@@ -43,127 +44,200 @@ enum TipoFotoAviso {
 }
 
 model User {
-  id            String          @id @default(uuid())
-  email         String          @unique
+  id            String           @id @default(uuid())
+  tenantId      String           @default("tenant-default")
+  email         String           @unique
   password      String
   nome          String
   apto          String
   bloco         String
-  cpf           String          @unique
-  role          Role            @default(MORADOR)
+  cpf           String           @unique
+  role          Role             @default(MORADOR)
 
   // Campos adicionais de validação do usuário
 
-  resetToken    String?         
+  resetToken    String?
   resetTokenExp DateTime?
   ocorrencias   Ocorrencia[]
   ouvidorias    Ouvidoria[]
   anuncios      Anuncio[]
   moradorAvisos MoradorAviso[]
+  notificacoes  NotificacaoPush[]
   createdAt     DateTime         @default(now())
+
+  @@index([tenantId, role])
 }
 
 model Area {
   id          String   @id @default(uuid())
+  tenantId    String   @default("tenant-default")
   nome        String   @unique
   descricao   String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model Transparencia {
   id          String   @id @default(uuid())
+  tenantId    String   @default("tenant-default")
   titulo      String
   categoria   String
   descricao   String?
   referencia  String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model Comunicado {
-  id            String           @id @default(uuid())
-  titulo        String
-  conteudo      String
-  tipo          TipoComunicado   @default(INFORMATIVO)
-  prioridade    String?          @default("NORMAL")
-  createdAt     DateTime         @default(now())
+  id         String         @id @default(uuid())
+  tenantId   String         @default("tenant-default")
+  titulo     String
+  conteudo   String
+  tipo       TipoComunicado @default(INFORMATIVO)
+  prioridade String?        @default("NORMAL")
+  createdAt  DateTime       @default(now())
+
+  @@index([tenantId, createdAt])
 }
 
 model Ocorrencia {
-  id            String           @id @default(uuid())
-  titulo        String
-  descricao     String
-  local         String
-  fotoURL       String?          @default("")
-  status        String           @default("ABERTO")
-  moradorId     String
-  morador       User             @relation(fields: [moradorId], references: [id])
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  id        String   @id @default(uuid())
+  tenantId  String   @default("tenant-default")
+  titulo    String
+  descricao String
+  local     String
+  fotoURL   String?  @default("")
+  status    String   @default("ABERTO")
+  moradorId String
+  morador   User     @relation(fields: [moradorId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model Ouvidoria {
-  id            String           @id @default(uuid())
+  id            String   @id @default(uuid())
+  tenantId      String   @default("tenant-default")
   assunto       String
   mensagem      String
   tipo          String
   respostaAdmin String?
-  status        String           @default("PENDENTE")
-  createdAt     DateTime         @default(now())
+  status        String   @default("PENDENTE")
+  createdAt     DateTime @default(now())
 
   moradorId     String
-  morador       User             @relation(fields: [moradorId], references: [id])
+  morador       User     @relation(fields: [moradorId], references: [id])
+
+  @@index([tenantId, createdAt])
 }
 
 model Anuncio {
-  id          String   @id @default(uuid())
-  titulo      String
-  descricao   String
-  imagemUrl   String?
-  whatsapp    String?
-  categoria   String   @default("SERVIÇOS")
-  status      String   @default("ATIVO")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(uuid())
+  tenantId  String   @default("tenant-default")
+  titulo    String
+  descricao String
+  imagemUrl String?
+  whatsapp  String?
+  categoria String   @default("SERVIÇOS")
+  status    String   @default("ATIVO")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  adminId     String
-  admin       User     @relation(fields: [adminId], references: [id])
+  adminId   String
+  admin     User     @relation(fields: [adminId], references: [id])
+
+  @@index([tenantId, createdAt])
 }
 
 model ZeladoriaTarefa {
-  id              String   @id @default(uuid())
-  titulo          String
-  descricao       String
-  local           String?
-  status          String   @default("PENDENTE")
-  funcionarioId   String?
-  observacaoFinal String?
-  startedAt       DateTime?
-  finishedAt      DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                  String   @id @default(uuid())
+  tenantId            String   @default("tenant-default")
+  titulo              String
+  descricao           String
+  local               String?
+  tipo                String   @default("GERAL")
+  empresaNome         String?
+  responsavelNome     String?
+  servicoNome         String?
+  previstoInicioAt    DateTime?
+  previstoFimAt       DateTime?
+  anexosAntes         String[] @default([])
+  anexosDepois        String[] @default([])
+  status              String   @default("CRIADA")
+  funcionarioId       String?
+  observacaoFinal     String?
+  avaliacaoNota       String?
+  avaliacaoComentario String?
+  avaliadoAt          DateTime?
+  startedAt           DateTime?
+  finishedAt          DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([tenantId, status, createdAt])
 }
 
 model MoradorAviso {
-  id          String            @id @default(uuid())
-  titulo      String
-  descricao   String
-  detalhes    String?
-  tipo        TipoMoradorAviso  @default(INFORME)
-  status      StatusMoradorAviso @default(INICIADO)
-  moradorId   String
-  morador     User              @relation(fields: [moradorId], references: [id], onDelete: Cascade)
-  fotos       MoradorAvisoFoto[]
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id        String             @id @default(uuid())
+  tenantId  String             @default("tenant-default")
+  titulo    String
+  descricao String
+  detalhes  String?
+  tipo      TipoMoradorAviso   @default(INFORME)
+  status    StatusMoradorAviso @default(INICIADO)
+  moradorId String
+  morador   User               @relation(fields: [moradorId], references: [id], onDelete: Cascade)
+  fotos     MoradorAvisoFoto[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@index([tenantId, status, createdAt])
 }
 
 model MoradorAvisoFoto {
-  id          String        @id @default(uuid())
-  avisoId     String
-  aviso       MoradorAviso  @relation(fields: [avisoId], references: [id], onDelete: Cascade)
-  tipo        TipoFotoAviso
-  url         String
-  createdAt   DateTime      @default(now())
+  id        String        @id @default(uuid())
+  tenantId  String        @default("tenant-default")
+  avisoId   String
+  aviso     MoradorAviso  @relation(fields: [avisoId], references: [id], onDelete: Cascade)
+  tipo      TipoFotoAviso
+  url       String
+  createdAt DateTime      @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+model TelefoneUtil {
+  id        String   @id @default(uuid())
+  tenantId  String   @default("tenant-default")
+  categoria String
+  nome      String
+  profissao String
+  contato   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
+}
+
+model NotificacaoPush {
+  id        String   @id @default(uuid())
+  tenantId  String   @default("tenant-default")
+  userId    String
+  modulo    String
+  evento    String
+  titulo    String
+  mensagem  String
+  payload   Json?
+  lidaAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, userId, lidaAt, createdAt])
 }

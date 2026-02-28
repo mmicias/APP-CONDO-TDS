@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Subject } from 'rxjs';
+import { Subject, filter } from 'rxjs';
 
 export interface MoradorAvisoEvent {
   action: 'created' | 'updated' | 'status_changed';
   avisoId: string;
   status: string;
+  tenantId: string;
 }
 
 @Injectable()
@@ -17,7 +18,7 @@ export class MoradorGateway {
     this.updates$.next(payload);
   }
 
-  stream() {
-    return this.updates$.asObservable();
+  stream(tenantId: string) {
+    return this.updates$.asObservable().pipe(filter((event) => event.tenantId === tenantId));
   }
 }

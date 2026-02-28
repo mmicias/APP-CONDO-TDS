@@ -1,35 +1,37 @@
-import { Controller, Get, Post, Patch, Body, Delete, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Delete, Param, UseGuards, Req } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
-@Controller('users') // Aqui definimos a rota que o Frontend chama
-@UseGuards(AuthGuard, RolesGuard) // Proteção total
+@Controller('users')
+@UseGuards(AuthGuard, RolesGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  @Roles('ADMIN') // ROTA Apenas admin lista todos os moradores
-  findAll() {
-    return this.usersService.findAll();
+  @Roles('ADMIN')
+  findAll(@Req() req: any) {
+    return this.usersService.findAll(req.user.tenantId);
   }
 
   @Post()
-  @Roles('ADMIN') // ROTA Apenas admin cria novos moradores
-  create(@Body() data: any) {
-    return this.usersService.create(data);
+  @Roles('ADMIN')
+  create(@Body() data: CreateUserDto, @Req() req: any) {
+    return this.usersService.create(data, req.user.tenantId);
   }
 
   @Patch(':id')
-  @Roles('ADMIN')  // ROTA Apenas admin edita e atualiza dados
-  update(@Param('id') id: string, @Body() updateData: any) {
-    return this.usersService.update(id, updateData);
+  @Roles('ADMIN')
+  update(@Param('id') id: string, @Body() updateData: UpdateUserDto, @Req() req: any) {
+    return this.usersService.update(id, updateData, req.user.tenantId);
   }
 
   @Delete(':id')
-  @Roles('ADMIN') // ROTA Apenas admin remove moradores
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(id);
+  @Roles('ADMIN')
+  remove(@Param('id') id: string, @Req() req: any) {
+    return this.usersService.remove(id, req.user.tenantId);
   }
 }

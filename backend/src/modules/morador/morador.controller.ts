@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   MessageEvent,
   Param,
@@ -14,8 +16,6 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
@@ -23,6 +23,8 @@ import { map, Observable } from 'rxjs';
 import * as fs from 'fs';
 import * as path from 'path';
 import { AuthGuard } from '../auth/auth.guard';
+import { AuthService } from '../auth/auth.service';
+import { MoradorModuleGuard } from '../auth/morador-module.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateMoradorAvisoDto } from './dto/create-morador-aviso.dto';
@@ -33,6 +35,16 @@ import { MoradorGateway } from './gateways/morador.gateway';
 import { MoradorService } from './morador.service';
 
 const uploadDir = path.join(process.cwd(), 'uploads', 'morador');
+const allowedPhotoMimeTypes = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+]);
+const allowedPhotoExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']);
+const maxPhotoSizeInBytes = 15 * 1024 * 1024;
 
 const storage = diskStorage({
   destination: (_req, _file, cb) => {
@@ -45,34 +57,56 @@ const storage = diskStorage({
   },
 });
 
+const uploadOptions = {
+  storage,
+  limits: {
+    fileSize: maxPhotoSizeInBytes,
+    files: 20,
+  },
+  fileFilter: (_req: any, file: Express.Multer.File, cb: (error: Error | null, acceptFile: boolean) => void) => {
+    const mimetype = file.mimetype.toLowerCase();
+    const extension = extname(file.originalname).toLowerCase();
+    if (allowedPhotoMimeTypes.has(mimetype) && allowedPhotoExtensions.has(extension)) {
+      cb(null, true);
+      return;
+    }
+
+    cb(
+      new BadRequestException(
+        `Formato de imagem não suportado (${file.mimetype}). Use JPG, PNG, WEBP, HEIC ou HEIF.`,
+      ),
+      false,
+    );
+  },
+};
+
 @Controller('morador/avisos')
 export class MoradorController {
   constructor(
     private readonly moradorService: MoradorService,
     private readonly moradorGateway: MoradorGateway,
-    private readonly jwtService: JwtService,
-    private readonly configService: ConfigService,
+    private readonly authService: AuthService,
   ) {}
 
   @Sse('stream')
   async stream(@Query('token') token?: string): Promise<Observable<MessageEvent>> {
     if (!token) throw new UnauthorizedException('Token ausente');
 
-    try {
-      await this.jwtService.verifyAsync(token, {
-        secret: this.configService.get<string>('JWT_SECRET'),
-      });
-    } catch {
-      throw new UnauthorizedException('Token inválido');
+    const payload = await this.authService.verifySseToken(token);
+    if (!['ADMIN', 'MORADOR'].includes(payload.role.toUpperCase())) {
+      throw new ForbiddenException('Acesso restrito.');
     }
 
-    return this.moradorGateway.stream().pipe(
-      map((payload) => ({ data: payload })),
-    );
+    const moradorModuleEnabled = process.env.ENABLE_MORADOR_MODULE !== 'false';
+    if (!moradorModuleEnabled && payload.role.toUpperCase() === 'MORADOR') {
+      throw new ForbiddenException('Portal do morador temporariamente indisponível.');
+    }
+
+    return this.moradorGateway.stream(payload.tenantId).pipe(map((streamPayload) => ({ data: streamPayload })));
   }
 
   @Post()
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
   @Roles('ADMIN', 'MORADOR')
   @UseInterceptors(
     FileFieldsInterceptor(
@@ -80,7 +114,7 @@ export class MoradorController {
         { name: 'fotosAntes', maxCount: 10 },
         { name: 'fotosDepois', maxCount: 10 },
       ],
-      { storage },
+      uploadOptions,
     ),
   )
   create(
@@ -92,14 +126,14 @@ export class MoradorController {
   }
 
   @Get()
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
   @Roles('ADMIN', 'MORADOR')
   findAll(@Req() req: any, @Query() filters: ListMoradorAvisosDto) {
     return this.moradorService.findAll(req.user, filters);
   }
 
   @Patch(':id')
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
   @Roles('ADMIN', 'MORADOR')
   @UseInterceptors(
     FileFieldsInterceptor(
@@ -107,7 +141,7 @@ export class MoradorController {
         { name: 'fotosAntes', maxCount: 10 },
         { name: 'fotosDepois', maxCount: 10 },
       ],
-      { storage },
+      uploadOptions,
     ),
   )
   update(
@@ -120,13 +154,9 @@ export class MoradorController {
   }
 
   @Patch(':id/status')
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
   @Roles('ADMIN', 'MORADOR')
-  updateStatus(
-    @Req() req: any,
-    @Param('id') avisoId: string,
-    @Body() dto: UpdateMoradorAvisoStatusDto,
-  ) {
+  updateStatus(@Req() req: any, @Param('id') avisoId: string, @Body() dto: UpdateMoradorAvisoStatusDto) {
     return this.moradorService.updateStatus(req.user, avisoId, dto.status);
   }
 }

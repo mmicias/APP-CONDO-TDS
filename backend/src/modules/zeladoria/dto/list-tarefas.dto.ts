@@ -4,8 +4,8 @@ import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 export class ListTarefasDto {
   @IsOptional()
   @IsString()
-  @IsIn(['PENDENTE', 'EM_ANDAMENTO', 'FINALIZADA'])
-  status?: 'PENDENTE' | 'EM_ANDAMENTO' | 'FINALIZADA';
+  @IsIn(['CRIADA', 'RECEBIDA', 'TRABALHANDO', 'FINALIZADA', 'AVALIADA'])
+  status?: 'CRIADA' | 'RECEBIDA' | 'TRABALHANDO' | 'FINALIZADA' | 'AVALIADA';
 
   @IsOptional()
   @IsString()
@@ -30,8 +30,8 @@ export class ListTarefasDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['createdAt', 'updatedAt', 'titulo', 'status', 'startedAt', 'finishedAt'])
-  sortBy?: 'createdAt' | 'updatedAt' | 'titulo' | 'status' | 'startedAt' | 'finishedAt';
+  @IsIn(['createdAt', 'updatedAt', 'titulo', 'status', 'startedAt', 'finishedAt', 'avaliadoAt'])
+  sortBy?: 'createdAt' | 'updatedAt' | 'titulo' | 'status' | 'startedAt' | 'finishedAt' | 'avaliadoAt';
 
   @IsOptional()
   @IsString()

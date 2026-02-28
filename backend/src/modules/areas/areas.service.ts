@@ -6,10 +6,11 @@ import { PrismaService } from '../../database/prisma.service';
 export class AreasService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateAreaDto) {
+  async create(dto: CreateAreaDto, tenantId: string) {
     try {
       return await this.prisma.area.create({
         data: {
+          tenantId,
           nome: dto.nome,
           descricao: dto.descricao,
         },
@@ -22,19 +23,21 @@ export class AreasService {
     }
   }
 
-  async findAll() {
+  async findAll(tenantId: string) {
     return this.prisma.area.findMany({
+      where: { tenantId },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async remove(id: string) {
-    try {
-      return await this.prisma.area.delete({
-        where: { id },
-      });
-    } catch {
+  async remove(id: string, tenantId: string) {
+    const existing = await this.prisma.area.findFirst({ where: { id, tenantId } });
+    if (!existing) {
       throw new NotFoundException('Área não encontrada');
     }
+
+    return this.prisma.area.delete({
+      where: { id },
+    });
   }
 }

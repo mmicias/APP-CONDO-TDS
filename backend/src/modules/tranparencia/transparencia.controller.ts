@@ -1,24 +1,25 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards, Req } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
+import { MoradorModuleGuard } from '../auth/morador-module.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateTransparenciaDto } from './dto/create-transparencia.dto';
 import { TransparenciasService } from './transparencias.service';
 
 @Controller('transparencia')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
 export class TransparenciaController {
   constructor(private readonly transparenciasService: TransparenciasService) {}
 
   @Post()
   @Roles('ADMIN')
-  create(@Body() dto: CreateTransparenciaDto) {
-    return this.transparenciasService.create(dto);
+  create(@Body() dto: CreateTransparenciaDto, @Req() req: any) {
+    return this.transparenciasService.create(dto, req.user.tenantId);
   }
 
   @Get()
   @Roles('ADMIN', 'MORADOR')
-  findAll() {
-    return this.transparenciasService.findAll();
+  findAll(@Req() req: any) {
+    return this.transparenciasService.findAll(req.user.tenantId);
   }
 }

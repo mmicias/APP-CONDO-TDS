@@ -1,40 +1,117 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { CreateTarefaDto } from './dto/create-tarefa.dto';
+import * as fs from 'fs';
+import { join } from 'path';
+import { CreateTarefaDto, TipoTarefa } from './dto/create-tarefa.dto';
 import { FinalizarTarefaDto } from './dto/finalizar-tarefa.dto';
-import { IniciarTarefaDto } from './dto/iniciar-tarefa.dto';
 import { ListTarefasDto } from './dto/list-tarefas.dto';
 import { UpdateTarefaDto } from './dto/update-tarefa.dto';
-import { ZeladoriaGateway } from './gateways/zeladoria.gateway';
+import { AvaliarTarefaDto } from './dto/avaliar-tarefa.dto';
+import { ZeladoriaGateway, ZeladoriaStatus } from './gateways/zeladoria.gateway';
 import { NotificacaoService } from './services/notificacao.service';
 import { PrismaService } from '../../database/prisma.service';
 
-type StatusTarefa = 'PENDENTE' | 'EM_ANDAMENTO' | 'FINALIZADA';
+type UploadGroups = { anexosAntes?: Express.Multer.File[]; anexosDepois?: Express.Multer.File[] };
+type ZeladoriaEvento =
+  | 'TAREFA_CRIADA'
+  | 'TAREFA_RECEBIDA'
+  | 'TAREFA_TRABALHANDO'
+  | 'TAREFA_FINALIZADA'
+  | 'TAREFA_AVALIADA';
 
 @Injectable()
-export class ZeladoriaService {
+export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ZeladoriaService.name);
+  private retentionInterval: NodeJS.Timeout | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: ZeladoriaGateway,
     private readonly notificacaoService: NotificacaoService,
   ) {}
 
-  async create(dto: CreateTarefaDto) {
-    const tarefa = await this.prisma.zeladoriaTarefa.create({
-      data: {
-        titulo: dto.titulo,
-        descricao: dto.descricao,
-        local: dto.local,
-        status: 'PENDENTE',
-      },
+  onModuleInit() {
+    this.startRetentionWorker();
+    void this.cleanupExpiredData();
+  }
+
+  onModuleDestroy() {
+    if (this.retentionInterval) {
+      clearInterval(this.retentionInterval);
+      this.retentionInterval = null;
+    }
+  }
+
+  async create(dto: CreateTarefaDto, tenantId: string) {
+    if (!dto.local?.trim()) {
+      throw new BadRequestException('Local da tarefa é obrigatório.');
+    }
+
+    const tipo = (dto.tipo || 'GERAL') as TipoTarefa;
+    const isPrestador = tipo === 'ACOMPANHAMENTO_PRESTADOR';
+    const missingFields: string[] = [];
+    const servicoAgendadoAtRaw = dto.servicoAgendadoAt || dto.previstoInicioAt;
+
+    if (isPrestador) {
+      if (!dto.empresaNome?.trim()) missingFields.push('Nome da empresa');
+      if (!dto.responsavelNome?.trim()) missingFields.push('Nome do responsável');
+      if (!dto.servicoNome?.trim()) missingFields.push('Serviço');
+      if (!servicoAgendadoAtRaw) missingFields.push('Serviço Agendado');
+    }
+
+    if (missingFields.length > 0) {
+      throw new BadRequestException(
+        `Campos obrigatórios para acompanhamento de prestador: ${missingFields.join(', ')}.`,
+      );
+    }
+
+    const servicoAgendadoAt = this.parseOptionalDate(servicoAgendadoAtRaw, 'Serviço Agendado inválido.');
+
+    const tarefa = await this.prisma.$transaction(async (tx) => {
+      const createdTask = await tx.zeladoriaTarefa.create({
+        data: {
+          tenantId,
+          titulo: dto.titulo,
+          descricao: dto.descricao,
+          local: dto.local?.trim(),
+          tipo,
+          empresaNome: isPrestador ? dto.empresaNome?.trim() : null,
+          responsavelNome: isPrestador ? dto.responsavelNome?.trim() : null,
+          servicoNome: isPrestador ? dto.servicoNome?.trim() : null,
+          previstoInicioAt: isPrestador ? servicoAgendadoAt : null,
+          previstoFimAt: null,
+          anexosAntes: [],
+          anexosDepois: [],
+          status: 'CRIADA',
+        },
+      });
+
+      if (isPrestador) {
+        await tx.comunicado.create({
+          data: {
+            ...this.buildPrestadorComunicado(createdTask),
+            tenantId,
+          },
+        });
+      }
+
+      return createdTask;
     });
 
-    await this.publicarAtualizacao(tarefa.id, tarefa.status as StatusTarefa);
+    await this.publicarAtualizacao(tarefa, 'TAREFA_CRIADA', ['ZELADOR']);
     return tarefa;
   }
 
-  async findAll(filters: ListTarefasDto) {
-    const where: Prisma.ZeladoriaTarefaWhereInput = {};
+  async findAll(filters: ListTarefasDto, tenantId: string) {
+    const where: Prisma.ZeladoriaTarefaWhereInput = { tenantId };
     const page = filters.page ?? 1;
     const limit = filters.limit ?? 20;
     const skip = (page - 1) * limit;
@@ -54,6 +131,9 @@ export class ZeladoriaService {
         { titulo: { contains: filters.q, mode: 'insensitive' } },
         { descricao: { contains: filters.q, mode: 'insensitive' } },
         { local: { contains: filters.q, mode: 'insensitive' } },
+        { empresaNome: { contains: filters.q, mode: 'insensitive' } },
+        { responsavelNome: { contains: filters.q, mode: 'insensitive' } },
+        { servicoNome: { contains: filters.q, mode: 'insensitive' } },
       ];
     }
 
@@ -80,53 +160,158 @@ export class ZeladoriaService {
     };
   }
 
-  async update(tarefaId: string, dto: UpdateTarefaDto) {
-    const tarefaAtual = await this.getTarefaOrFail(tarefaId);
+  async update(tarefaId: string, dto: UpdateTarefaDto, tenantId: string) {
+    const tarefaAtual = await this.getTarefaOrFail(tarefaId, tenantId);
+
+    const data: Prisma.ZeladoriaTarefaUpdateInput = {};
+    if (typeof dto.titulo !== 'undefined') data.titulo = dto.titulo;
+    if (typeof dto.descricao !== 'undefined') data.descricao = dto.descricao;
+    if (typeof dto.local !== 'undefined') data.local = dto.local;
 
     const tarefa = await this.prisma.zeladoriaTarefa.update({
       where: { id: tarefaAtual.id },
-      data: dto,
+      data,
     });
 
-    await this.publicarAtualizacao(tarefa.id, tarefa.status as StatusTarefa);
+    await this.publicarAtualizacao(tarefa, 'TAREFA_CRIADA', ['ZELADOR']);
     return tarefa;
   }
 
-  async iniciar(tarefaId: string, dto: IniciarTarefaDto) {
-    const tarefaAtual = await this.getTarefaOrFail(tarefaId);
+  async receber(tarefaId: string, executorId: string, tenantId: string) {
+    const tarefaAtual = await this.getTarefaOrFail(tarefaId, tenantId);
+
+    if (tarefaAtual.status === 'RECEBIDA') {
+      if (tarefaAtual.funcionarioId && tarefaAtual.funcionarioId !== executorId) {
+        throw new ForbiddenException('Tarefa já está atribuída para outro zelador.');
+      }
+
+      if (!tarefaAtual.funcionarioId) {
+        const updated = await this.prisma.zeladoriaTarefa.update({
+          where: { id: tarefaAtual.id },
+          data: { funcionarioId: executorId },
+        });
+        await this.publicarAtualizacao(updated, 'TAREFA_RECEBIDA', ['ADMIN']);
+        return updated;
+      }
+
+      return tarefaAtual;
+    }
+
+    if (tarefaAtual.status !== 'CRIADA') {
+      throw new BadRequestException('A tarefa precisa estar em status CRIADA para ser recebida.');
+    }
 
     const tarefa = await this.prisma.zeladoriaTarefa.update({
       where: { id: tarefaAtual.id },
       data: {
-        status: 'EM_ANDAMENTO',
-        funcionarioId: dto.funcionarioId,
-        startedAt: new Date(),
+        status: 'RECEBIDA',
+        funcionarioId: executorId,
       },
     });
 
-    await this.publicarAtualizacao(tarefa.id, tarefa.status as StatusTarefa);
+    await this.publicarAtualizacao(tarefa, 'TAREFA_RECEBIDA', ['ADMIN']);
     return tarefa;
   }
 
-  async finalizar(tarefaId: string, dto: FinalizarTarefaDto) {
-    const tarefaAtual = await this.getTarefaOrFail(tarefaId);
+  async iniciar(tarefaId: string, executorId: string, tenantId: string) {
+    const tarefaAtual = await this.getTarefaOrFail(tarefaId, tenantId);
+
+    if (tarefaAtual.status === 'TRABALHANDO') {
+      if (tarefaAtual.funcionarioId === executorId) {
+        return tarefaAtual;
+      }
+      throw new ForbiddenException('Tarefa já está em execução por outro zelador.');
+    }
+
+    if (tarefaAtual.status !== 'RECEBIDA') {
+      throw new BadRequestException('A tarefa precisa estar em status RECEBIDA para iniciar.');
+    }
+
+    if (tarefaAtual.funcionarioId && tarefaAtual.funcionarioId !== executorId) {
+      throw new ForbiddenException('Somente o zelador que recebeu pode iniciar a tarefa.');
+    }
+
+    const tarefa = await this.prisma.zeladoriaTarefa.update({
+      where: { id: tarefaAtual.id },
+      data: {
+        status: 'TRABALHANDO',
+        funcionarioId: executorId,
+        startedAt: tarefaAtual.startedAt ?? new Date(),
+      },
+    });
+
+    await this.publicarAtualizacao(tarefa, 'TAREFA_TRABALHANDO', ['ADMIN']);
+    return tarefa;
+  }
+
+  async finalizar(tarefaId: string, dto: FinalizarTarefaDto, executorId: string, tenantId: string, uploads: UploadGroups = {}) {
+    const tarefaAtual = await this.getTarefaOrFail(tarefaId, tenantId);
+
+    if (tarefaAtual.status === 'FINALIZADA') {
+      return tarefaAtual;
+    }
+
+    if (tarefaAtual.status === 'AVALIADA') {
+      throw new BadRequestException('A tarefa já foi avaliada.');
+    }
+
+    if (tarefaAtual.status !== 'TRABALHANDO') {
+      throw new BadRequestException('A tarefa precisa estar em andamento para ser finalizada.');
+    }
+
+    if (tarefaAtual.funcionarioId && tarefaAtual.funcionarioId !== executorId) {
+      throw new ForbiddenException('Somente o zelador responsável pode finalizar a tarefa.');
+    }
+
+    const novosAnexosAntes = (uploads.anexosAntes || []).map((file) => `/uploads/zeladoria/${file.filename}`);
+    const novosAnexosDepois = (uploads.anexosDepois || []).map((file) => `/uploads/zeladoria/${file.filename}`);
 
     const tarefa = await this.prisma.zeladoriaTarefa.update({
       where: { id: tarefaAtual.id },
       data: {
         status: 'FINALIZADA',
+        funcionarioId: tarefaAtual.funcionarioId ?? executorId,
         observacaoFinal: dto.observacaoFinal,
+        anexosAntes: [...(tarefaAtual.anexosAntes || []), ...novosAnexosAntes],
+        anexosDepois: [...(tarefaAtual.anexosDepois || []), ...novosAnexosDepois],
+        startedAt: tarefaAtual.startedAt ?? new Date(),
         finishedAt: new Date(),
       },
     });
 
-    await this.publicarAtualizacao(tarefa.id, tarefa.status as StatusTarefa);
+    await this.publicarAtualizacao(tarefa, 'TAREFA_FINALIZADA', ['ADMIN']);
     return tarefa;
   }
 
-  private async getTarefaOrFail(tarefaId: string) {
-    const tarefa = await this.prisma.zeladoriaTarefa.findUnique({
-      where: { id: tarefaId },
+  async avaliar(tarefaId: string, dto: AvaliarTarefaDto, tenantId: string) {
+    const tarefaAtual = await this.getTarefaOrFail(tarefaId, tenantId);
+
+    if (tarefaAtual.status !== 'FINALIZADA') {
+      throw new BadRequestException('Somente tarefas FINALIZADAS podem ser avaliadas.');
+    }
+
+    const comentario = dto.comentario?.trim() || null;
+    if (dto.nota === 'BOM' && !comentario) {
+      throw new BadRequestException('Comentário é obrigatório quando a nota for BOM.');
+    }
+
+    const tarefa = await this.prisma.zeladoriaTarefa.update({
+      where: { id: tarefaAtual.id },
+      data: {
+        status: 'AVALIADA',
+        avaliacaoNota: dto.nota,
+        avaliacaoComentario: comentario,
+        avaliadoAt: new Date(),
+      },
+    });
+
+    await this.publicarAtualizacao(tarefa, 'TAREFA_AVALIADA', ['ZELADOR']);
+    return tarefa;
+  }
+
+  private async getTarefaOrFail(tarefaId: string, tenantId: string) {
+    const tarefa = await this.prisma.zeladoriaTarefa.findFirst({
+      where: { id: tarefaId, tenantId },
     });
 
     if (!tarefa) {
@@ -136,11 +321,142 @@ export class ZeladoriaService {
     return tarefa;
   }
 
-  private async publicarAtualizacao(tarefaId: string, status: StatusTarefa): Promise<void> {
+  private parseOptionalDate(value: string | undefined, invalidMessage: string): Date | null {
+    if (!value) return null;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new BadRequestException(invalidMessage);
+    }
+    return parsed;
+  }
+
+  private buildPrestadorComunicado(
+    tarefa: {
+      id: string;
+      titulo: string;
+      local: string | null;
+      empresaNome: string | null;
+      responsavelNome: string | null;
+      servicoNome: string | null;
+      previstoInicioAt: Date | null;
+    },
+  ) {
+    const servico = tarefa.servicoNome || tarefa.titulo;
+    const local = tarefa.local || 'Não informado';
+    const empresa = tarefa.empresaNome || 'Não informado';
+    const responsavel = tarefa.responsavelNome || 'Não informado';
+    const servicoAgendado = tarefa.previstoInicioAt
+      ? tarefa.previstoInicioAt.toLocaleString('pt-BR')
+      : 'Não informado';
+
+    const titulo = `Aviso de manutenção: ${servico}`;
+    const conteudo = [
+      'Comunicado automático de acompanhamento de prestador.',
+      `Serviço: ${servico}`,
+      `Empresa: ${empresa}`,
+      `Responsável: ${responsavel}`,
+      `Local da tarefa: ${local}`,
+      `Serviço agendado: ${servicoAgendado}`,
+      `Referência da tarefa: ${tarefa.id}`,
+    ].join('\n');
+
+    return {
+      titulo,
+      conteudo,
+      tipo: 'MANUTENCAO' as const,
+    };
+  }
+
+  private async publicarAtualizacao(
+    tarefa: { id: string; tenantId: string; status: string; local?: string | null },
+    evento: ZeladoriaEvento,
+    targetRoles: Array<'ADMIN' | 'ZELADOR'>,
+  ): Promise<void> {
+    const status = tarefa.status as ZeladoriaStatus;
+
     this.gateway.emitTarefaAtualizada({
-      id: tarefaId,
+      tenantId: tarefa.tenantId,
+      id: tarefa.id,
       status,
     });
-    await this.notificacaoService.notificarAtualizacaoTarefa(tarefaId, status);
+
+    await this.notificacaoService.notificarAtualizacaoTarefa({
+      tenantId: tarefa.tenantId,
+      tarefaId: tarefa.id,
+      status,
+      local: tarefa.local ?? null,
+      evento,
+      targetRoles,
+    });
+  }
+
+  private startRetentionWorker() {
+    const intervalMinutes = Number(process.env.ZELADORIA_RETENTION_SWEEP_INTERVAL_MINUTES || 360);
+    const intervalMs = Math.max(1, intervalMinutes) * 60 * 1000;
+
+    this.retentionInterval = setInterval(() => {
+      void this.cleanupExpiredData();
+    }, intervalMs);
+  }
+
+  private async cleanupExpiredData() {
+    const retentionDays = Number(process.env.ZELADORIA_RETENTION_DAYS || 30);
+    const cutoff = new Date(Date.now() - Math.max(1, retentionDays) * 24 * 60 * 60 * 1000);
+
+    const tarefasExpiradas = await this.prisma.zeladoriaTarefa.findMany({
+      where: {
+        status: { in: ['FINALIZADA', 'AVALIADA'] },
+        updatedAt: { lt: cutoff },
+      },
+      select: {
+        id: true,
+        anexosAntes: true,
+        anexosDepois: true,
+      },
+    });
+
+    for (const tarefa of tarefasExpiradas) {
+      const arquivos = [...(tarefa.anexosAntes || []), ...(tarefa.anexosDepois || [])];
+      for (const url of arquivos) {
+        const filePath = this.resolveUploadedFilePath(url);
+        if (filePath && fs.existsSync(filePath)) {
+          try {
+            fs.unlinkSync(filePath);
+          } catch (error) {
+            this.logger.warn(`Falha ao remover mídia expirada ${filePath}: ${String(error)}`);
+          }
+        }
+      }
+    }
+
+    const result = await this.prisma.$transaction([
+      this.prisma.notificacaoPush.deleteMany({
+        where: {
+          createdAt: { lt: cutoff },
+        },
+      }),
+      this.prisma.zeladoriaTarefa.deleteMany({
+        where: {
+          status: { in: ['FINALIZADA', 'AVALIADA'] },
+          updatedAt: { lt: cutoff },
+        },
+      }),
+    ]);
+
+    if (result[0].count > 0 || result[1].count > 0) {
+      this.logger.log(
+        `Retenção aplicada (${retentionDays} dias): notificações removidas=${result[0].count}, tarefas removidas=${result[1].count}`,
+      );
+    }
+  }
+
+  private resolveUploadedFilePath(url: string): string | null {
+    if (!url || !url.startsWith('/uploads/zeladoria/')) return null;
+
+    const fileName = url.replace('/uploads/zeladoria/', '');
+    if (!fileName) return null;
+
+    const uploadsDir = process.env.ZELADORIA_UPLOAD_DIR || 'uploads/zeladoria';
+    return join(process.cwd(), uploadsDir, fileName);
   }
 }

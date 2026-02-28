@@ -3,6 +3,13 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 
+type JwtAuthPayload = {
+  sub: string;
+  email?: string;
+  role: string;
+  tenantId: string;
+};
+
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -13,21 +20,26 @@ export class AuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const token = this.extractTokenFromHeader(request);
-    
+
     if (!token) throw new UnauthorizedException('Token não encontrado');
 
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
+      const payload = await this.jwtService.verifyAsync<Partial<JwtAuthPayload>>(token, {
         secret: this.configService.get<string>('JWT_SECRET'),
       });
-      
-      // LOG CRÍTICO: Veja se isso aparece no terminal do seu computador
-      console.log('PAYLOAD EXTRAÍDO DO TOKEN:', payload);
-      
-      request['user'] = payload; // Aqui deve conter { sub, email, role }
+
+      if (!payload?.sub || !payload?.role || !payload?.tenantId) {
+        throw new UnauthorizedException('Token inválido');
+      }
+
+      request['user'] = {
+        sub: payload.sub,
+        email: payload.email ?? '',
+        role: String(payload.role).toUpperCase(),
+        tenantId: String(payload.tenantId),
+      };
       return true;
-    } catch (err) {
-      console.error('ERRO NA VALIDAÇÃO DO TOKEN:', err.message);
+    } catch {
       throw new UnauthorizedException('Token inválido');
     }
   }

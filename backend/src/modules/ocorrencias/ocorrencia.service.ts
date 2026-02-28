@@ -8,12 +8,13 @@ import { join } from 'path';
 export class OcorrenciasService {
   constructor(private prisma: PrismaService) {}
 
-  async createOcorrencia(userId: string, dto: CreateOcorrenciaDto, file?: any) {
+  async createOcorrencia(userId: string, dto: CreateOcorrenciaDto, tenantId: string, file?: any) {
     return this.prisma.ocorrencia.create({
       data: {
+        tenantId,
         titulo: dto.titulo,
         descricao: dto.descricao,
-        local: dto.localizacao, // Verifique se no schema.prisma o campo é 'local' ou 'localizacao'
+        local: dto.local || dto.localizacao || '',
         status: 'ABERTO',
         fotoURL: file ? file.path : null,
         morador: { connect: { id: userId } },
@@ -24,47 +25,55 @@ export class OcorrenciasService {
   async create(data: any) {
     return this.prisma.ocorrencia.create({
       data: {
+        tenantId: data.tenantId,
         titulo: data.titulo,
         descricao: data.descricao,
         local: data.local,
         fotoURL: data.fotoURL,
-        moradorId: data.moradorId // Agora reconhecido após o db push
-      }
+        moradorId: data.moradorId,
+      },
     });
   }
 
-  async findAll() {
+  async findAll(tenantId: string) {
     return this.prisma.ocorrencia.findMany({
+      where: { tenantId },
       include: { morador: { select: { nome: true, apto: true } } },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
   }
 
-  async findByUser(moradorId: string) { 
+  async findByUser(tenantId: string, moradorId: string) {
     return this.prisma.ocorrencia.findMany({
-      where: { moradorId: moradorId },
-      orderBy: { createdAt: 'desc' }
+      where: { tenantId, moradorId },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
-  async updateStatus(id: string, status: string) { 
+  async updateStatus(id: string, status: string, tenantId: string) {
+    const existing = await this.prisma.ocorrencia.findFirst({ where: { id, tenantId } });
+    if (!existing) {
+      throw new NotFoundException('Ocorrência não encontrada');
+    }
+
     return this.prisma.ocorrencia.update({
       where: { id },
-      data: { status }
+      data: { status },
     });
   }
 
-  async remove(id: string) {
-    const ocorrencia = await this.prisma.ocorrencia.findUnique({ where: { id } });
+  async remove(id: string, tenantId: string) {
+    const ocorrencia = await this.prisma.ocorrencia.findFirst({ where: { id, tenantId } });
 
     if (!ocorrencia) throw new NotFoundException('Ocorrência não encontrada');
 
     if (ocorrencia.fotoURL) {
       const fileName = ocorrencia.fotoURL.split('/').pop();
-      const filePath = join(process.cwd(), 'src/modules/ocorrencias/file_ocorrencia', fileName);
+      const ocorrenciasUploadDir = process.env.OCCORRENCIAS_UPLOAD_DIR || 'src/modules/ocorrencias/file_ocorrencia';
+      const filePath = join(process.cwd(), ocorrenciasUploadDir, fileName || '');
 
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath); // Deleta o arquivo físico
+      if (fileName && fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
       }
     }
 
