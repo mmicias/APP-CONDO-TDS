@@ -14,6 +14,7 @@ import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'crypto';
 import { RegisterDto } from './dto/register.dto';
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 
 type AuthPayload = {
   sub: string;
@@ -544,7 +545,6 @@ export class AuthService {
 
     return timingSafeEqual(leftBuffer, rightBuffer);
   }
-
   private async sendOtpCode(payload: {
     challengeId: string;
     phoneE164: string;
@@ -553,11 +553,83 @@ export class AuthService {
   }): Promise<string | undefined> {
     const provider = (this.configService.get<string>('OTP_PROVIDER') || 'mock').trim().toLowerCase();
 
-    if (provider !== 'mock') {
-      this.logger.warn(`Provider OTP "${provider}" não configurado, usando fallback mock.`);
+    if (provider === 'mock') {
+      return this.sendOtpCodeMock(payload);
     }
 
+    if (provider === 'twilio') {
+      return this.sendOtpCodeTwilio(payload);
+    }
+
+    this.logger.warn(`Provider OTP "${provider}" não configurado, usando fallback mock.`);
     return this.sendOtpCodeMock(payload);
+  }
+
+  private async sendOtpCodeTwilio(payload: {
+    challengeId: string;
+    phoneE164: string;
+    channel: OtpChannel;
+    code: string;
+  }): Promise<string> {
+    const accountSid = this.requireConfig('TWILIO_ACCOUNT_SID');
+    const authToken = this.requireConfig('TWILIO_AUTH_TOKEN');
+
+    const to = payload.channel === 'WHATSAPP' ? `whatsapp:${payload.phoneE164}` : payload.phoneE164;
+    const from =
+      payload.channel === 'WHATSAPP'
+        ? this.normalizeTwilioWhatsAppFrom(this.requireConfig('TWILIO_WHATSAPP_FROM'))
+        : this.requireConfig('TWILIO_FROM_SMS');
+
+    const otpTtlMinutes = Math.max(1, Math.ceil(this.getOtpTtlSeconds() / 60));
+    const messageBody = `Condomínio Terra do Sol: código ${payload.code}. Válido por ${otpTtlMinutes} minuto${otpTtlMinutes > 1 ? 's' : ''}.`;
+
+    const endpoint = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
+    const form = new URLSearchParams();
+    form.set('To', to);
+    form.set('From', from);
+    form.set('Body', messageBody);
+
+    try {
+      const response = await axios.post(endpoint, form.toString(), {
+        auth: {
+          username: accountSid,
+          password: authToken,
+        },
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        timeout: 10000,
+      });
+
+      const sid = String(response.data?.sid || '').trim();
+      if (!sid) {
+        throw new Error('Twilio não retornou SID da mensagem');
+      }
+
+      this.logger.log(
+        `[OTP-TWILIO] challenge=${payload.challengeId} channel=${payload.channel} phone=${this.maskPhone(payload.phoneE164)} sid=${sid}`,
+      );
+
+      return sid;
+    } catch (error) {
+      const status = (error as any)?.response?.status;
+      const detail = (error as any)?.response?.data?.message || (error as Error)?.message || 'erro desconhecido';
+      throw new Error(`Falha no envio OTP via Twilio (status=${status ?? 'n/a'}): ${detail}`);
+    }
+  }
+
+  private requireConfig(key: string): string {
+    const value = (this.configService.get<string>(key) || '').trim();
+    if (!value) {
+      throw new Error(`${key} não configurado`);
+    }
+
+    return value;
+  }
+
+  private normalizeTwilioWhatsAppFrom(value: string): string {
+    const normalized = value.trim();
+    return normalized.startsWith('whatsapp:') ? normalized : `whatsapp:${normalized}`;
   }
 
   private async sendOtpCodeMock(payload: {

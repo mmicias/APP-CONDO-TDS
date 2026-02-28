@@ -163,17 +163,23 @@ Adicionar em `AuthController`:
 
 ## 6.4 Abstracao de provedor
 
-Criar interface interna:
-- `OtpDeliveryProvider.send({ phoneE164, channel, message })`
+Status atual:
+- provider de dev/mock (log) implementado;
+- provider real Twilio (API HTTP) implementado para `SMS` e `WHATSAPP`;
+- fallback para mock quando `OTP_PROVIDER` for desconhecido.
 
-Implementacoes:
-- provider de dev/mock (log + fixture);
-- provider real (Twilio/Meta) com fallback por configuracao.
+Proximo provider opcional:
+- Meta Cloud API direta para WhatsApp, caso necessário para custo/latência.
 
 ## 7) Feature flags e configuracao
 
 Backend (`.env`):
 - `ENABLE_MORADOR_PHONE_OTP=true|false`
+- `OTP_PROVIDER=mock|twilio`
+- `TWILIO_ACCOUNT_SID`
+- `TWILIO_AUTH_TOKEN`
+- `TWILIO_WHATSAPP_FROM` (ex: `whatsapp:+14155238886`)
+- `TWILIO_FROM_SMS`
 - `OTP_ALLOWED_CHANNELS=SMS,WHATSAPP`
 - `OTP_TTL_SECONDS=300`
 - `OTP_RESEND_COOLDOWN_SECONDS=30`
@@ -262,7 +268,7 @@ Fase D - Rollout:
 ## 13) Checklist imediato (proximos passos)
 
 1. Aprovar contrato de API acima.
-2. Definir provedor inicial (`SMS`, `WHATSAPP` ou ambos).
+2. Configurar credenciais do provedor (Twilio) por ambiente.
 3. Aprovar schema prisma final.
 4. Implementar backend (Fase A/B).
 5. Implementar frontend MORADOR (Fase C).
