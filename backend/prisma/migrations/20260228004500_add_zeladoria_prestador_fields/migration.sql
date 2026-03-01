@@ -1,0 +1,9 @@
+ALTER TABLE "ZeladoriaTarefa"
+ADD COLUMN "tipo" TEXT NOT NULL DEFAULT 'GERAL',
+ADD COLUMN "empresaNome" TEXT,
+ADD COLUMN "responsavelNome" TEXT,
+ADD COLUMN "servicoNome" TEXT,
+ADD COLUMN "previstoInicioAt" TIMESTAMP(3),
+ADD COLUMN "previstoFimAt" TIMESTAMP(3),
+ADD COLUMN "anexosAntes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+ADD COLUMN "anexosDepois" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

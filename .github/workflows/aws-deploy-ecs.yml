@@ -1,0 +1,148 @@
+name: AWS Deploy ECS
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Ambiente alvo"
+        type: choice
+        options:
+          - staging
+          - prod
+        required: true
+        default: staging
+      image_tag:
+        description: "Tag da imagem (vazio = sha curto do commit)"
+        type: string
+        required: false
+      enable_morador_module:
+        description: "Habilitar modulo Morador (Onda 2)"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aws-deploy-${{ github.event.inputs.target_env }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, Push and Deploy (${{ github.event.inputs.target_env }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ github.event.inputs.target_env }}
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      PROJECT_NAME: ${{ vars.PROJECT_NAME }}
+      VITE_API_URL: ${{ vars.API_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required vars/secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${AWS_REGION:?Defina vars.AWS_REGION no ambiente do GitHub}"
+          : "${AWS_ACCOUNT_ID:?Defina vars.AWS_ACCOUNT_ID no ambiente do GitHub}"
+          : "${VITE_API_URL:?Defina vars.API_URL no ambiente do GitHub}"
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Resolve deployment values
+        id: prep
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -n "${{ github.event.inputs.image_tag }}" ]; then
+            IMAGE_TAG="${{ github.event.inputs.image_tag }}"
+          else
+            IMAGE_TAG="${GITHUB_SHA::12}"
+          fi
+
+          PROJECT="${PROJECT_NAME:-app-condo-darly}"
+          TARGET_ENV="${{ github.event.inputs.target_env }}"
+          ECS_CLUSTER="${PROJECT}-${TARGET_ENV}-cluster"
+          ECS_SERVICE_BACKEND="${PROJECT}-${TARGET_ENV}-backend-svc"
+          ECS_SERVICE_FRONTEND="${PROJECT}-${TARGET_ENV}-frontend-svc"
+
+          ENABLE_MORADOR="${{ github.event.inputs.enable_morador_module }}"
+
+          echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "ecs_cluster=${ECS_CLUSTER}" >> "$GITHUB_OUTPUT"
+          echo "ecs_service_backend=${ECS_SERVICE_BACKEND}" >> "$GITHUB_OUTPUT"
+          echo "ecs_service_frontend=${ECS_SERVICE_FRONTEND}" >> "$GITHUB_OUTPUT"
+          echo "enable_morador=${ENABLE_MORADOR}" >> "$GITHUB_OUTPUT"
+          echo "project_name=${PROJECT}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push images to ECR
+        shell: bash
+        env:
+          PROJECT_NAME: ${{ steps.prep.outputs.project_name }}
+          IMAGE_TAG: ${{ steps.prep.outputs.image_tag }}
+          VITE_ENABLE_MORADOR_PORTAL: ${{ steps.prep.outputs.enable_morador }}
+          VITE_ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}
+        run: |
+          set -euo pipefail
+          ./scripts/aws/build-and-push-ecr.sh | tee /tmp/ecr-build.out
+
+      - name: Resolve built image URIs
+        id: images
+        shell: bash
+        env:
+          PROJECT_NAME: ${{ steps.prep.outputs.project_name }}
+          IMAGE_TAG: ${{ steps.prep.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          BACKEND_IMAGE="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${PROJECT_NAME}/backend:${IMAGE_TAG}"
+          FRONTEND_IMAGE="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${PROJECT_NAME}/frontend:${IMAGE_TAG}"
+          echo "backend_image=${BACKEND_IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "frontend_image=${FRONTEND_IMAGE}" >> "$GITHUB_OUTPUT"
+
+      - name: Run backend database migrations
+        shell: bash
+        env:
+          ECS_CLUSTER: ${{ steps.prep.outputs.ecs_cluster }}
+          ECS_SERVICE_BACKEND: ${{ steps.prep.outputs.ecs_service_backend }}
+          BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
+        run: |
+          set -euo pipefail
+          ./scripts/aws/run-backend-migrations.sh
+
+      - name: Deploy ECS services
+        shell: bash
+        env:
+          ECS_CLUSTER: ${{ steps.prep.outputs.ecs_cluster }}
+          ECS_SERVICE_BACKEND: ${{ steps.prep.outputs.ecs_service_backend }}
+          ECS_SERVICE_FRONTEND: ${{ steps.prep.outputs.ecs_service_frontend }}
+          BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
+          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend_image }}
+          ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}
+        run: |
+          set -euo pipefail
+          ./scripts/aws/deploy-ecs-services.sh
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "## Deploy concluido"
+            echo "- Ambiente: ${{ github.event.inputs.target_env }}"
+            echo "- Image tag: ${{ steps.prep.outputs.image_tag }}"
+            echo "- ECS cluster: ${{ steps.prep.outputs.ecs_cluster }}"
+            echo "- Backend service: ${{ steps.prep.outputs.ecs_service_backend }}"
+            echo "- Frontend service: ${{ steps.prep.outputs.ecs_service_frontend }}"
+            echo "- ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}"
+          } >> "$GITHUB_STEP_SUMMARY"
