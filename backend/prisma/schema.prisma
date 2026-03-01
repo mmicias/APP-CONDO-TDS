@@ -48,6 +48,30 @@ enum TipoFotoAviso {
   DEPOIS
 }
 
+enum StatusComunicado {
+  ATIVO
+  FECHADO
+}
+
+enum TipoServicoAgendado {
+  MANUTENCAO
+  LIMPEZA
+  DETETIZACAO
+  JARDINAGEM
+  ABASTECIMENTO
+}
+
+enum StatusServicoAgendado {
+  AGENDADO
+  FECHADO
+}
+
+enum StatusWhatsappGrupoSolicitacao {
+  PENDENTE
+  APROVADA
+  REJEITADA
+}
+
 model User {
   id              String    @id @default(uuid())
   tenantId        String    @default("tenant-default")
@@ -69,6 +93,7 @@ model User {
   ouvidorias    Ouvidoria[]
   anuncios      Anuncio[]
   moradorAvisos MoradorAviso[]
+  whatsappSolicitacoes WhatsappGrupoSolicitacao[]
   notificacoes  NotificacaoPush[]
   otpChallenges AuthOtpChallenge[]
   createdAt     DateTime           @default(now())
@@ -135,9 +160,16 @@ model Comunicado {
   conteudo   String
   tipo       TipoComunicado @default(INFORMATIVO)
   prioridade String?        @default("NORMAL")
+  status     StatusComunicado @default(ATIVO)
+  closedAt   DateTime?
+  removeAfterAt DateTime?
+  sourceModule String?
+  sourceRefId String?
   createdAt  DateTime       @default(now())
 
   @@index([tenantId, createdAt])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, removeAfterAt])
 }
 
 model Ocorrencia {
@@ -258,6 +290,45 @@ model TelefoneUtil {
   updatedAt DateTime @updatedAt
 
   @@index([tenantId, createdAt])
+}
+
+model ServicoAgendado {
+  id                  String                 @id @default(uuid())
+  tenantId            String                 @default("tenant-default")
+  tipo                TipoServicoAgendado
+  descricao           String?
+  areas               String[]
+  fornecedorNome      String?
+  agendadoPara        DateTime
+  status              StatusServicoAgendado  @default(AGENDADO)
+  fechadoEm           DateTime?
+  observacaoFechamento String?
+  comunicadoId        String                 @unique
+  criadoPorId         String
+  fechadoPorId        String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  @@index([tenantId, status, agendadoPara])
+  @@index([tenantId, createdAt])
+}
+
+model WhatsappGrupoSolicitacao {
+  id               String                         @id @default(uuid())
+  tenantId         String                         @default("tenant-default")
+  moradorId        String
+  morador          User                           @relation(fields: [moradorId], references: [id], onDelete: Cascade)
+  telefoneContato  String
+  observacaoMorador String?
+  status           StatusWhatsappGrupoSolicitacao @default(PENDENTE)
+  observacaoAdmin  String?
+  respondidoPorId  String?
+  respondidoEm     DateTime?
+  createdAt        DateTime                       @default(now())
+  updatedAt        DateTime                       @updatedAt
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, moradorId, createdAt])
 }
 
 model NotificacaoPush {

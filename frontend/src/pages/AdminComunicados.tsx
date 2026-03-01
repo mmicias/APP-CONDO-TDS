@@ -8,6 +8,8 @@ interface Comunicado {
   titulo: string;
   conteudo: string;
   tipo: string;
+  status?: 'ATIVO' | 'FECHADO';
+  removeAfterAt?: string | null;
   createdAt: string;
 }
 
@@ -24,7 +26,7 @@ export const AdminComunicados = () => {
 
   const loadComunicados = async () => {
     try {
-      const res = await api.get('/comunicados');
+      const res = await api.get('/comunicados?includeHidden=true');
       setComunicados(res.data);
     } catch (err) {
       console.error("Erro ao carregar avisos", err);
@@ -78,7 +80,7 @@ export const AdminComunicados = () => {
     <div className="p-8 bg-slate-50 min-h-screen">
       <div className="max-w-5xl mx-auto">
         <button 
-          onClick={() => navigate('/dashboard')} // Corrigido para retornar ao Dashboard principal
+          onClick={() => navigate('/admin/dashboard')}
           className="mb-6 flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors"
         >
           <ArrowLeft size={20} /> Voltar ao Dashboard
@@ -106,6 +108,12 @@ export const AdminComunicados = () => {
                 </span>
                 <h3 className="font-bold text-slate-800 text-lg">{c.titulo}</h3>
                 <p className="text-slate-500 text-sm">{c.conteudo}</p>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Status: <strong>{c.status || 'ATIVO'}</strong>
+                  {c.removeAfterAt && (
+                    <> | Remoção do mural: {new Date(c.removeAfterAt).toLocaleString('pt-BR')}</>
+                  )}
+                </p>
               </div>
               <div className="flex gap-2">
                 <button onClick={() => handleEdit(c)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"><Edit2 size={18} /></button>

@@ -14,37 +14,83 @@ import { Anuncios } from './pages/Anuncios';
 import { AdminAnuncios } from './pages/AdminAnuncios';
 import { Zeladoria } from './pages/Zeladoria';
 import { MoradorAvisos } from './pages/MoradorAvisos';
+import { ZeladorDashboard } from './pages/ZeladorDashboard';
+import { ServicosAgendados } from './pages/ServicosAgendados';
+import { AppRole, getHomeRouteForRole } from './utils/access';
+import { FEATURE_MORADOR_MODULE } from './utils/features';
 
-const PrivateRoute = ({ children, role }: { children: JSX.Element, role?: string }) => {
+const PrivateRoute = ({ children, roles }: { children: JSX.Element; roles?: AppRole[] }) => {
   const { signed, user, loading } = useAuth();
   if (loading) return null;
   if (!signed) return <Navigate to="/" />;
-  if (role && user?.role !== role) return <Navigate to="/dashboard" />;
+  if (roles && user && !roles.includes(user.role)) {
+    return <Navigate to={getHomeRouteForRole(user.role)} replace />;
+  }
   return children;
 };
+
+const LoginEntry = () => {
+  const { signed, user, loading } = useAuth();
+  if (loading) return null;
+  if (signed) {
+    return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
+  }
+  return <LoginPage />;
+};
+
+const RoleHomeRedirect = () => {
+  const { signed, user, loading } = useAuth();
+  if (loading) return null;
+  if (!signed) return <Navigate to="/" replace />;
+  return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
+};
+
+const RegisterEntry = () => {
+  if (!FEATURE_MORADOR_MODULE) return <Navigate to="/" replace />;
+  return <RegisterPage />;
+};
+
+const ocorrenciasRoles: AppRole[] = FEATURE_MORADOR_MODULE ? ['ADMIN', 'MORADOR'] : ['ADMIN'];
+const ouvidoriaRoles: AppRole[] = FEATURE_MORADOR_MODULE ? ['ADMIN', 'MORADOR'] : ['ADMIN'];
+const anunciosRoles: AppRole[] = FEATURE_MORADOR_MODULE ? ['ADMIN', 'MORADOR'] : ['ADMIN'];
+const moradorAvisosRoles: AppRole[] = FEATURE_MORADOR_MODULE ? ['ADMIN', 'MORADOR'] : ['ADMIN'];
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route path="/" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/" element={<LoginEntry />} />
+          <Route path="/register" element={<RegisterEntry />} />
           <Route path="/recuperar-senha" element={<RecuperarSenha />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
-          <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-          <Route path="/ocorrencias" element={<PrivateRoute><Ocorrencias /></PrivateRoute>} />
-          <Route path="/ouvidoria" element={<PrivateRoute><Ouvidoria /></PrivateRoute>} />
-          <Route path="/zeladoria" element={<PrivateRoute><Zeladoria /></PrivateRoute>} />
-          <Route path="/anuncios" element={<PrivateRoute><Anuncios /></PrivateRoute>} />
-          <Route path="/morador/avisos" element={<PrivateRoute><MoradorAvisos /></PrivateRoute>} />
+          <Route
+            path="/dashboard"
+            element={
+              FEATURE_MORADOR_MODULE ? (
+                <PrivateRoute roles={['MORADOR']}>
+                  <Dashboard />
+                </PrivateRoute>
+              ) : (
+                <RoleHomeRedirect />
+              )
+            }
+          />
+          <Route path="/admin/dashboard" element={<PrivateRoute roles={['ADMIN']}><Dashboard /></PrivateRoute>} />
+          <Route path="/zelador/dashboard" element={<PrivateRoute roles={['ZELADOR']}><ZeladorDashboard /></PrivateRoute>} />
+          <Route path="/ocorrencias" element={<PrivateRoute roles={ocorrenciasRoles}><Ocorrencias /></PrivateRoute>} />
+          <Route path="/ouvidoria" element={<PrivateRoute roles={ouvidoriaRoles}><Ouvidoria /></PrivateRoute>} />
+          <Route path="/zeladoria" element={<PrivateRoute roles={['ADMIN', 'ZELADOR']}><Zeladoria /></PrivateRoute>} />
+          <Route path="/admin/servicos-agendados" element={<PrivateRoute roles={['ADMIN']}><ServicosAgendados /></PrivateRoute>} />
+          <Route path="/anuncios" element={<PrivateRoute roles={anunciosRoles}><Anuncios /></PrivateRoute>} />
+          <Route path="/morador/avisos" element={<PrivateRoute roles={moradorAvisosRoles}><MoradorAvisos /></PrivateRoute>} />
 
-          <Route path="/admin/usuarios" element={<PrivateRoute role="ADMIN"><AdminUsers /></PrivateRoute>} />
-          <Route path="/admin/comunicados" element={<PrivateRoute role="ADMIN"><AdminComunicados /></PrivateRoute>} />
-          <Route path="/admin/anuncios" element={<PrivateRoute role="ADMIN"><AdminAnuncios /></PrivateRoute>} />
+          <Route path="/admin/usuarios" element={<PrivateRoute roles={['ADMIN']}><AdminUsers /></PrivateRoute>} />
+          <Route path="/admin/comunicados" element={<PrivateRoute roles={['ADMIN']}><AdminComunicados /></PrivateRoute>} />
+          <Route path="/admin/anuncios" element={<PrivateRoute roles={['ADMIN']}><AdminAnuncios /></PrivateRoute>} />
 
-          <Route path="*" element={<Navigate to="/" />} />
+          <Route path="*" element={<RoleHomeRedirect />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

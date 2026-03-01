@@ -13,6 +13,10 @@ import { ZeladoriaModule } from './modules/zeladoria/zeladoria.module';
 import { AreasModule } from './modules/areas/areas.module';
 import { TransparenciaModule } from './modules/tranparencia/transparencia.module';
 import { MoradorModule } from './modules/morador/morador.module';
+import { TelefonesUteisModule } from './modules/telefones-uteis/telefones-uteis.module';
+import { HealthController } from './health.controller';
+import { ServicosAgendadosModule } from './modules/servicos-agendados/servicos-agendados.module';
+import { WhatsappGrupoModule } from './modules/whatsapp-grupo/whatsapp-grupo.module';
 
 // app.module.ts - REMOVA o bloco de providers que contém o APP_GUARD
 @Module({
@@ -29,8 +33,11 @@ import { MoradorModule } from './modules/morador/morador.module';
     AreasModule,
     TransparenciaModule,
     MoradorModule,
+    TelefonesUteisModule,
+    ServicosAgendadosModule,
+    WhatsappGrupoModule,
   ],
-  controllers: [],
+  controllers: [HealthController],
   providers: [],
 })
 export class AppModule {}

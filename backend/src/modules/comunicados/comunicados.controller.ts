@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Delete, Param, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Delete, Param, UseGuards, Req, Query } from '@nestjs/common';
 import { ComunicadosService } from './comunicado.service';
 import { CreateComunicadoDto } from './dto/create-comunicado.dto';
 import { Roles } from '../auth/roles.decorator';
@@ -13,8 +13,9 @@ export class ComunicadosController {
 
   @Get()
   @Roles('ADMIN', 'MORADOR')
-  findAll(@Req() req: any) {
-    return this.comunicadosService.findAll(req.user.tenantId);
+  findAll(@Req() req: any, @Query('includeHidden') includeHidden?: string) {
+    const allowHidden = req.user?.role === 'ADMIN' && String(includeHidden).toLowerCase() === 'true';
+    return this.comunicadosService.findAll(req.user.tenantId, { includeHidden: allowHidden });
   }
 
   @Post()

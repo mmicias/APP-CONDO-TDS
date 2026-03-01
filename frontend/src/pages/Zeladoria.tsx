@@ -12,6 +12,7 @@ import {
   ZeladoriaTarefa,
 } from '../services/zeladoria';
 import { ArrowLeft, CheckCircle2, ClipboardCheck, Inbox, PlayCircle, Wrench } from 'lucide-react';
+import { LOCAL_TAREFA_OPTIONS } from '../constants/condominio';
 
 const statusColorMap: Record<StatusTarefa, string> = {
   CRIADA: 'bg-slate-100 text-slate-700',
@@ -28,34 +29,6 @@ const statusLabelMap: Record<StatusTarefa, string> = {
   FINALIZADA: 'Finalizada',
   AVALIADA: 'Avaliada',
 };
-
-const LOCAL_TAREFA_OPTIONS = [
-  'Salão de Festas 1',
-  'Salão de Festas 2',
-  'Playground',
-  'Academia',
-  'Coworking',
-  'Espaço Pet',
-  'Car Wash',
-  'Piscina',
-  'Quadra de esportes',
-  'Redário',
-  'Horta Vertical',
-  'Estacionamento',
-  "Caixa d'água",
-  'Compartimento de Gás 1',
-  'Compartimento de Gás 2',
-  'Compartimento de Gás 3',
-  'Portaria Pedestre',
-  'Portaria Veículos',
-  'Bloco A',
-  'Bloco B',
-  'Bloco C',
-  'Bloco D',
-  'Bloco E',
-  'Bloco F',
-  'Bloco G',
-];
 
 const createInitialTaskState = () => ({
   titulo: '',

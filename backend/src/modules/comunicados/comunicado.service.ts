@@ -14,9 +14,17 @@ export class ComunicadosService {
     });
   }
 
-  async findAll(tenantId: string) {
+  async findAll(tenantId: string, options?: { includeHidden?: boolean }) {
+    const now = new Date();
     return this.prisma.comunicado.findMany({
-      where: { tenantId },
+      where: {
+        tenantId,
+        ...(options?.includeHidden
+          ? {}
+          : {
+              OR: [{ removeAfterAt: null }, { removeAfterAt: { gt: now } }],
+            }),
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
