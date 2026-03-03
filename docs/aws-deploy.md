@@ -1,5 +1,12 @@
 # Deploy AWS - Cenarios Oficiais
 
+Plano completo de execucao (AWS do zero + SaaS + Zeladoria V2):
+- `docs/aws-saas-zeladoria-v2-plan.md`
+- Pacote de aprovacao da Fase 0:
+  - `docs/phase0/README.md`
+- Pacote de execucao da Fase 1:
+  - `docs/phase1/README.md`
+
 ## Cenario 1: EC2 + Docker Compose + Dominio Unico
 
 Arquivos de referencia:
@@ -9,10 +16,13 @@ Arquivos de referencia:
 Passos:
 1. Copiar env:
    - `cp infra/aws/ec2-single-domain/.env.production.example .env`
-2. Ajustar segredos e dominio real.
+2. Ajustar segredos e dominio real (`JWT_SECRET`, DB, SMTP, `CORS_ORIGIN`, `FRONTEND_URL`, `SSE_TOKEN_TTL`).
 3. Subir stack:
    - `docker compose --env-file .env up -d --build`
 4. Configurar Nginx host (opcional, recomendado) para expor `/api`.
+
+Observação:
+- O `docker-compose.yml` de produção exige variáveis críticas explícitas e não usa fallback de credenciais de desenvolvimento.
 
 ## Cenario 2: ECS + RDS + ALB + API em subdominio
 
@@ -30,6 +40,9 @@ Arquivos de referencia:
 Scripts criados:
 - `infra/aws/ecs-rds-alb/scripts/aws-cli.ssm-bootstrap.example.sh`
 - `infra/aws/ecs-rds-alb/scripts/aws-cli.deploy.example.sh`
+- `scripts/aws/build-and-push-ecr.sh`
+- `scripts/aws/deploy-ecs-services.sh`
+- `scripts/aws/run-backend-migrations.sh`
 
 Ordem sugerida:
 1. Popular SSM/Secrets
@@ -37,9 +50,34 @@ Ordem sugerida:
 3. Criar target groups/listeners
 4. Criar/atualizar ECS services
 
-### Automacao por Terraform
+### Automacao por GitHub Actions (ECS deploy)
 
-Pacote baseline criado em:
+Workflow:
+- `.github/workflows/aws-deploy-ecs.yml`
+
+Fluxo:
+1. Builda backend/frontend
+2. Publica imagens no ECR
+3. Executa `prisma migrate deploy` em task one-off ECS (mesma rede/segredos do backend)
+4. Registra nova revisao de task definition a partir da revisao ativa
+5. Atualiza ECS services e aguarda estabilizacao
+
+Inputs:
+- `target_env`: `staging` ou `prod`
+- `image_tag`: opcional
+- `enable_morador_module`: `false` (Onda 1) / `true` (Onda 2)
+
+Execucao manual equivalente (terminal):
+1. Build e push no ECR:
+   - `AWS_REGION=us-east-1 AWS_ACCOUNT_ID=<id> PROJECT_NAME=app-condo-darly IMAGE_TAG=staging-001 VITE_API_URL=https://api.seudominio.com VITE_ENABLE_MORADOR_PORTAL=false VITE_ENABLE_MORADOR_MODULE=false ./scripts/aws/build-and-push-ecr.sh`
+2. Atualizar ECS services:
+   - `AWS_REGION=us-east-1 ECS_CLUSTER=app-condo-darly-staging-cluster ECS_SERVICE_BACKEND=app-condo-darly-staging-backend-svc ECS_SERVICE_FRONTEND=app-condo-darly-staging-frontend-svc BACKEND_IMAGE=<backend_image_uri> FRONTEND_IMAGE=<frontend_image_uri> ENABLE_MORADOR_MODULE=false ./scripts/aws/deploy-ecs-services.sh`
+3. (Opcional manual) Rodar migrations de forma explícita:
+   - `AWS_REGION=us-east-1 ECS_CLUSTER=app-condo-darly-staging-cluster ECS_SERVICE_BACKEND=app-condo-darly-staging-backend-svc BACKEND_IMAGE=<backend_image_uri> ./scripts/aws/run-backend-migrations.sh`
+
+### Automacao por Terraform (recomendado)
+
+Pacote da Fase 1 criado em:
 - `infra/terraform/aws-ecs-alb/`
 
 Arquivos:
@@ -53,9 +91,63 @@ Arquivos:
 Ordem sugerida:
 1. `cd infra/terraform/aws-ecs-alb`
 2. `cp terraform.tfvars.example terraform.tfvars`
-3. `terraform init`
-4. `terraform plan`
-5. `terraform apply`
+3. Ajustar no `terraform.tfvars`:
+   - dominios (`app_domain`, `api_domain`)
+   - `certificate_arn`
+   - imagens (`backend_container_image`, `frontend_container_image`)
+   - segredos (`backend_secret_arns`)
+   - `db_password`
+   - `media_bucket_name`
+4. `terraform init`
+5. `terraform plan`
+6. `terraform apply`
+
+Observacoes:
+- Este pacote agora cria do zero: VPC/subnets/NAT/ALB/ECS/RDS/ECR/S3.
+- Onda 1 (Admin/Zelador): manter `enable_morador_module=false`.
+- O frontend deve ser buildado com:
+  - `VITE_ENABLE_MORADOR_PORTAL=false`
+  - `VITE_ENABLE_MORADOR_MODULE=false`
+
+## Cenario 3: Amplify (Frontend) + ECS (API)
+
+Objetivo:
+- Hospedar somente o frontend no AWS Amplify
+- Manter API/backend no ECS em `api.<dominio>`
+
+Arquivos de referencia:
+- `amplify.yml`
+- `infra/terraform/aws-amplify-frontend/README.md`
+- `infra/terraform/aws-amplify-frontend/terraform.tfvars.example`
+- `scripts/aws/render-techuser-amplify-tfvars.sh`
+
+Ordem sugerida:
+1. Garantir API disponível em ECS/ALB:
+   - Exemplo: `https://api.techuser.com.br`
+2. Entrar no módulo Terraform do Amplify:
+   - `cd infra/terraform/aws-amplify-frontend`
+3. Criar variáveis:
+   - `cp terraform.tfvars.example terraform.tfvars`
+   - ou gerar automaticamente:
+     - `./scripts/aws/render-techuser-amplify-tfvars.sh`
+4. Definir token GitHub no shell:
+   - `export TF_VAR_github_access_token='SEU_TOKEN'`
+5. Ajustar no `terraform.tfvars`:
+   - `repository_url`
+   - `vite_api_url`
+   - `custom_domain_name`
+   - `custom_domain_prefix`
+6. Provisionar:
+   - `terraform init`
+   - `terraform plan`
+   - `terraform apply`
+
+Observacoes:
+- O build do Amplify usa a pasta `frontend/` em monorepo.
+- Para Onda 1, manter:
+  - `vite_enable_morador_portal=false`
+  - `vite_enable_morador_module=false`
+- Para Onda 2, ativar as duas flags para `true`.
 
 ## DNS + ALB + ACM (matriz)
 
@@ -64,8 +156,11 @@ Ordem sugerida:
 ## Checklist de seguranca
 
 - `ENABLE_SWAGGER=false` em producao
+- `ENABLE_MORADOR_MODULE=false` em Onda 1
 - `JWT_SECRET` forte e rotacionavel
 - segredos fora do git (Secrets Manager/SSM)
 - CORS restrito ao dominio real do frontend
+- `CORS_ALLOW_PRIVATE_NETWORK=false` em produção
+- `MAIL_MODE=smtp` com `MAIL_FROM`, `MAIL_HOST`, `MAIL_USER`, `MAIL_PASS` válidos
 - Security Group backend permitindo trafego apenas do ALB
 - RDS privado (sem acesso publico)

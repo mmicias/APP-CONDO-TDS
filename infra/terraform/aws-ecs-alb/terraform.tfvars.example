@@ -1,26 +1,80 @@
-aws_region = "sa-east-1"
-name       = "app-condo-darly"
-environment = "prod"
+aws_region   = "us-east-1"
+project_name = "app-condo-darly"
+environment  = "staging"
 
-vpc_id = "vpc-xxxxxxxx"
-private_subnet_ids = [
-  "subnet-aaaaaaa",
-  "subnet-bbbbbbb"
-]
+# Rede base
+az_count           = 2
+vpc_cidr           = "10.30.0.0/16"
+single_nat_gateway = true
 
-backend_container_image  = "123456789012.dkr.ecr.sa-east-1.amazonaws.com/app-condo-darly-backend:latest"
-frontend_container_image = "123456789012.dkr.ecr.sa-east-1.amazonaws.com/app-condo-darly-frontend:latest"
+# Dominios e TLS
+app_domain          = "app.seudominio.com"
+api_domain          = "api.seudominio.com"
+certificate_arn     = "arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+create_route53_records = false
+route53_zone_id     = "Z1234567890ABC"
+
+# Imagens publicadas no ECR
+backend_container_image  = "123456789012.dkr.ecr.us-east-1.amazonaws.com/app-condo-darly/backend:staging-001"
+frontend_container_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/app-condo-darly/frontend:staging-001"
 
 backend_desired_count  = 2
 frontend_desired_count = 2
 
-cors_origin = "https://app.seudominio.com"
+# Onda 1: Admin/Zelador ativos, Morador em dark launch
+enable_morador_module = false
 
+cors_origin  = "https://app.seudominio.com"
+frontend_url = "https://app.seudominio.com"
+
+backend_extra_environment = {
+  MAIL_MODE                        = "smtp"
+  MAIL_FROM                        = "no-reply@seudominio.com"
+  BODY_SIZE_LIMIT                  = "2mb"
+  MAX_ANUNCIO_UPLOAD_SIZE          = "10485760"
+  MAX_OCCORRENCIA_UPLOAD_SIZE      = "52428800"
+}
+
+# Segredos injetados via SSM/Secrets Manager
 backend_secret_arns = {
-  database_url = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/DATABASE_URL"
-  jwt_secret   = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/JWT_SECRET"
-  mail_host    = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/MAIL_HOST"
-  mail_port    = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/MAIL_PORT"
-  mail_user    = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/MAIL_USER"
-  mail_pass    = "arn:aws:ssm:sa-east-1:123456789012:parameter/app-condo-darly/prod/backend/MAIL_PASS"
+  DATABASE_URL = "arn:aws:ssm:us-east-1:123456789012:parameter/app-condo-darly/staging/backend/DATABASE_URL"
+  JWT_SECRET   = "arn:aws:ssm:us-east-1:123456789012:parameter/app-condo-darly/staging/backend/JWT_SECRET"
+  MAIL_HOST    = "arn:aws:ssm:us-east-1:123456789012:parameter/app-condo-darly/staging/backend/MAIL_HOST"
+  MAIL_PORT    = "arn:aws:ssm:us-east-1:123456789012:parameter/app-condo-darly/staging/backend/MAIL_PORT"
+  MAIL_USER    = "arn:aws:ssm:us-east-1:123456789012:parameter/app-condo-darly/staging/backend/MAIL_USER"
+  MAIL_PASS    = "arn:aws:ssm:us-east-1:123456789012:parameter/app-condo-darly/staging/backend/MAIL_PASS"
+}
+
+# Opcional: permitir leitura de mais parametros no task execution role
+extra_ssm_parameter_arns = []
+
+# SNS (push). Enquanto nao houver topico, manter ["*"] para nao bloquear deploy.
+push_topic_arns = ["*"]
+
+# RDS
+# Em producao: db_multi_az=true, db_deletion_protection=true, db_skip_final_snapshot=false
+db_name                = "appdb"
+db_username            = "appadmin"
+db_password            = "CHANGE_ME_STRONG_DB_PASSWORD"
+db_engine_version      = "16.3"
+db_instance_class      = "db.t4g.medium"
+db_allocated_storage   = 50
+db_max_allocated_storage = 200
+db_multi_az            = true
+db_backup_retention_days = 7
+db_deletion_protection = true
+db_skip_final_snapshot = false
+
+# S3 de atividades (antes/depois). Lifecycle de 30 dias para descarte automatico
+media_bucket_name          = "app-condo-darly-staging-atividade-midias"
+media_bucket_force_destroy = false
+activity_retention_days    = 30
+
+logs_retention_days = 30
+alb_deletion_protection = true
+
+tags = {
+  Owner       = "time-produto"
+  CostCenter  = "condo-saas"
+  Compliance  = "lgpd"
 }

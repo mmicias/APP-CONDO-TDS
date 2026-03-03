@@ -5,7 +5,7 @@ set -euo pipefail
 #
 # Uso:
 #   AWS_PROFILE=seu-profile \
-#   AWS_REGION=sa-east-1 \
+#   AWS_REGION=us-east-1 \
 #   APP_DOMAIN=app.seudominio.com \
 #   API_DOMAIN=api.seudominio.com \
 #   ROOT_DOMAIN=seudominio.com \
