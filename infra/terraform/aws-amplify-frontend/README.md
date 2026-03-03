@@ -1,0 +1,53 @@
+# Terraform - AWS Amplify Frontend
+
+Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no ECS (`api.techuser.com.br`).
+
+## O que este módulo cria
+
+- Amplify App conectado ao repositório GitHub
+- Amplify Branch (default `main`)
+- Build spec para monorepo (`frontend/`)
+- Variáveis de build do frontend (`VITE_*`)
+- Associação opcional de domínio customizado (`app.techuser.com.br`)
+
+## Pré-requisitos
+
+1. Terraform >= `1.6`
+2. AWS CLI autenticado na conta correta
+3. Domínio delegado no Route53 (se for usar domínio customizado)
+4. API já publicada (exemplo: `https://api.techuser.com.br`)
+5. Token GitHub com acesso ao repositório (PAT fine-grained ou classic)
+
+## Deploy
+
+1. Entre no diretório:
+   - `cd infra/terraform/aws-amplify-frontend`
+2. Gere `terraform.tfvars`:
+   - `cp terraform.tfvars.example terraform.tfvars`
+3. Defina token no ambiente (evita token em arquivo/histórico):
+   - `export TF_VAR_github_access_token='SEU_TOKEN_GITHUB'`
+4. Ajuste no `terraform.tfvars`:
+   - `repository_url`
+   - `vite_api_url`
+   - `custom_domain_name`
+   - `custom_domain_prefix`
+5. Execute:
+   - `terraform init`
+   - `terraform plan`
+   - `terraform apply`
+
+## Segurança recomendada
+
+- Não commitar `terraform.tfvars`
+- Usar state remoto com criptografia (`S3 + DynamoDB + KMS`)
+- Usar token GitHub com escopo mínimo e expiração curta
+- Rotacionar token periodicamente
+- Manter CORS da API restrito ao domínio real do frontend
+
+## Observações
+
+- O build roda dentro da pasta `frontend`.
+- Para trocar flags de release por ambiente, altere:
+  - `vite_enable_morador_portal`
+  - `vite_enable_morador_module`
+- Se usar `custom_domain_name`, o Terraform aguarda verificação DNS do Amplify.

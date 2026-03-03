@@ -1,0 +1,27 @@
+aws_region   = "us-east-1"
+project_name = "app-condo-darly"
+environment  = "staging"
+
+repository_url = "https://github.com/MuriloMicias/APP-CONDO-DARLY"
+branch_name    = "main"
+branch_stage   = "PRODUCTION"
+
+# Não versionar token real. Use TF_VAR_github_access_token no shell.
+# export TF_VAR_github_access_token='ghp_xxx'
+github_access_token = "CHANGE_ME"
+
+vite_api_url               = "https://api.techuser.com.br"
+vite_enable_morador_portal = false
+vite_enable_morador_module = false
+
+custom_domain_name   = "techuser.com.br"
+custom_domain_prefix = "app"
+
+enable_auto_build           = true
+enable_pull_request_preview = false
+
+tags = {
+  Owner      = "techuser"
+  CostCenter = "condo-saas"
+  Compliance = "lgpd"
+}
