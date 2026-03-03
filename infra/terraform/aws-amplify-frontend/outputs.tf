@@ -20,7 +20,7 @@ output "amplify_branch_name" {
 
 output "amplify_branch_web_url" {
   description = "Branch URL in Amplify."
-  value       = aws_amplify_branch.main.web_url
+  value       = "https://${aws_amplify_branch.main.branch_name}.${aws_amplify_app.frontend.default_domain}"
 }
 
 output "custom_domain_verification_dns_record" {
@@ -28,7 +28,7 @@ output "custom_domain_verification_dns_record" {
   value       = try(aws_amplify_domain_association.custom[0].certificate_verification_dns_record, null)
 }
 
-output "custom_domain_status" {
-  description = "Custom domain association status."
-  value       = try(aws_amplify_domain_association.custom[0].domain_status, null)
+output "custom_domain_association_id" {
+  description = "Custom domain association resource ID."
+  value       = try(aws_amplify_domain_association.custom[0].id, null)
 }
