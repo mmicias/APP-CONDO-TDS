@@ -9,9 +9,15 @@ export class UsersService {
   constructor(private prisma: PrismaService) {}
 
   async create(data: CreateUserDto, tenantId: string) {
-    const normalizedCpf = this.normalizeCpf(data.cpf);
-    if (normalizedCpf.length !== 11) {
+    const role = this.normalizeRole(data.role);
+    const normalizedCpf = role === 'ZELADOR' ? this.normalizeMatricula(data.cpf) : this.normalizeCpf(data.cpf);
+
+    if (role !== 'ZELADOR' && normalizedCpf.length !== 11) {
       throw new BadRequestException('CPF inválido');
+    }
+
+    if (role === 'ZELADOR' && !this.isValidMatricula(normalizedCpf)) {
+      throw new BadRequestException('Matrícula inválida');
     }
 
     try {
@@ -22,7 +28,7 @@ export class UsersService {
           tenantId,
           email: this.normalizeEmail(data.email),
           cpf: normalizedCpf,
-          role: data.role ?? 'MORADOR',
+          role,
           password: hashedPassword,
         },
       });
@@ -46,17 +52,26 @@ export class UsersService {
     }
 
     const updateData: any = { ...data };
+    const targetRole = this.normalizeRole(updateData.role ?? existing.role);
 
     if (updateData.email) {
       updateData.email = this.normalizeEmail(updateData.email);
     }
 
     if (updateData.cpf) {
-      const normalizedCpf = this.normalizeCpf(updateData.cpf);
-      if (normalizedCpf.length !== 11) {
-        throw new BadRequestException('CPF inválido');
+      if (targetRole === 'ZELADOR') {
+        const normalizedMatricula = this.normalizeMatricula(updateData.cpf);
+        if (!this.isValidMatricula(normalizedMatricula)) {
+          throw new BadRequestException('Matrícula inválida');
+        }
+        updateData.cpf = normalizedMatricula;
+      } else {
+        const normalizedCpf = this.normalizeCpf(updateData.cpf);
+        if (normalizedCpf.length !== 11) {
+          throw new BadRequestException('CPF inválido');
+        }
+        updateData.cpf = normalizedCpf;
       }
-      updateData.cpf = normalizedCpf;
     }
 
     if (updateData.password) {
@@ -88,5 +103,21 @@ export class UsersService {
 
   private normalizeCpf(cpf: string): string {
     return (cpf || '').replace(/\D/g, '');
+  }
+
+  private normalizeMatricula(matricula: string): string {
+    return (matricula || '').trim().toUpperCase();
+  }
+
+  private isValidMatricula(matricula: string): boolean {
+    return /^[A-Z0-9._-]{3,40}$/.test(matricula);
+  }
+
+  private normalizeRole(role: unknown): 'ADMIN' | 'MORADOR' | 'ZELADOR' {
+    const normalizedRole = String(role || 'MORADOR').trim().toUpperCase();
+    if (normalizedRole === 'ADMIN' || normalizedRole === 'MORADOR' || normalizedRole === 'ZELADOR') {
+      return normalizedRole;
+    }
+    return 'MORADOR';
   }
 }

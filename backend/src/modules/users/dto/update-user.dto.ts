@@ -13,7 +13,7 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  @Matches(/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/, { message: 'CPF inválido' })
+  @Matches(/^(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|[A-Za-z0-9._-]{3,40})$/, { message: 'CPF ou matrícula inválido' })
   cpf?: string;
 
   @IsOptional()

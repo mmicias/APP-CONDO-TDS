@@ -1,5 +1,5 @@
 import { Role } from '@prisma/client';
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 export class CreateUserDto {
   @IsString()
@@ -12,7 +12,10 @@ export class CreateUserDto {
 
   @IsString()
   @IsNotEmpty()
+  @ValidateIf((o) => String(o.role || 'MORADOR').toUpperCase() !== 'ZELADOR')
   @Matches(/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/, { message: 'CPF inválido' })
+  @ValidateIf((o) => String(o.role || '').toUpperCase() === 'ZELADOR')
+  @Matches(/^[A-Za-z0-9._-]{3,40}$/, { message: 'Matrícula inválida' })
   cpf: string;
 
   @IsString()

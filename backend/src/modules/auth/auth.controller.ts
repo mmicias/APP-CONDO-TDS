@@ -15,7 +15,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async signIn(@Body() loginDto: LoginDto) {
-    return this.authService.signIn(loginDto.email, loginDto.password, loginDto.portal);
+    const identifier = loginDto.email ?? loginDto.matricula ?? '';
+    return this.authService.signIn(identifier, loginDto.password, loginDto.portal);
   }
 
   @HttpCode(HttpStatus.OK)

@@ -46,16 +46,15 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  async signIn(email: string, password: string, portal?: AppPortal) {
-    const normalizedEmail = this.normalizeEmail(email);
-    const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
+  async signIn(identifier: string, password: string, portal?: AppPortal) {
+    const requestedPortal = portal ? this.normalizePortal(portal) : undefined;
+    const user = await this.findUserForSignIn(identifier, requestedPortal);
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
     const userRole = this.normalizePortal(user.role);
-    const requestedPortal = portal ? this.normalizePortal(portal) : undefined;
 
     const moradorModuleEnabled = this.configService.get<string>('ENABLE_MORADOR_MODULE') !== 'false';
     if (!moradorModuleEnabled && userRole === 'MORADOR') {
@@ -92,11 +91,19 @@ export class AuthService {
     const normalizedChannel = this.normalizeOtpChannel(channel || 'WHATSAPP');
     const otpProvider = this.getOtpProvider();
     const tenantId = this.getDefaultTenantId();
+    const now = new Date();
 
     const requestIp = this.normalizeRequestIp(context.ip);
     const requestUa = this.truncateText(context.userAgent, 300);
 
     await this.assertOtpRateLimit({ tenantId, phoneE164: normalizedPhone, requestIp });
+
+    const latestActiveChallenge = await this.findLatestActiveOtpChallenge({
+      tenantId,
+      phoneE164: normalizedPhone,
+      portal: normalizedPortal,
+    });
+    this.assertOtpResendCooldown(latestActiveChallenge?.nextResendAt, now);
 
     const expiresInSec = this.getOtpTtlSeconds();
     const retryAfterSec = this.getOtpResendCooldownSeconds();
@@ -115,21 +122,37 @@ export class AuthService {
       select: { id: true },
     });
 
-    await this.prisma.authOtpChallenge.create({
-      data: {
-        id: challengeId,
-        tenantId,
-        userId: user?.id,
-        portal: normalizedPortal,
-        phoneE164: normalizedPhone,
-        channel: normalizedChannel,
-        codeHash,
-        expiresAt: new Date(Date.now() + expiresInSec * 1000),
-        maxAttempts,
-        nextResendAt: new Date(Date.now() + retryAfterSec * 1000),
-        requestIp,
-        requestUa,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      if (latestActiveChallenge) {
+        await tx.authOtpChallenge.updateMany({
+          where: {
+            tenantId,
+            phoneE164: normalizedPhone,
+            portal: normalizedPortal,
+            consumedAt: null,
+            expiresAt: { gt: now },
+          },
+          data: { consumedAt: now },
+        });
+      }
+
+      await tx.authOtpChallenge.create({
+        data: {
+          id: challengeId,
+          tenantId,
+          userId: user?.id,
+          portal: normalizedPortal,
+          phoneE164: normalizedPhone,
+          channel: normalizedChannel,
+          codeHash,
+          expiresAt: new Date(now.getTime() + expiresInSec * 1000),
+          maxAttempts,
+          resendCount: latestActiveChallenge ? latestActiveChallenge.resendCount + 1 : 0,
+          nextResendAt: new Date(now.getTime() + retryAfterSec * 1000),
+          requestIp,
+          requestUa,
+        },
+      });
     });
 
     if (user) {
@@ -393,6 +416,33 @@ export class AuthService {
     return (email || '').trim().toLowerCase();
   }
 
+  private normalizeMatricula(matricula: string): string {
+    return (matricula || '').trim().toUpperCase();
+  }
+
+  private async findUserForSignIn(identifier: string, portal?: AppPortal) {
+    const rawIdentifier = (identifier || '').trim();
+
+    if (!rawIdentifier) {
+      return null;
+    }
+
+    if (portal === 'ZELADOR' && !rawIdentifier.includes('@')) {
+      const matricula = this.normalizeMatricula(rawIdentifier);
+      if (!matricula) return null;
+
+      return this.prisma.user.findFirst({
+        where: {
+          role: 'ZELADOR',
+          cpf: matricula,
+        },
+      });
+    }
+
+    const normalizedEmail = this.normalizeEmail(rawIdentifier);
+    return this.prisma.user.findUnique({ where: { email: normalizedEmail } });
+  }
+
   private normalizeCpf(cpf: string): string {
     return (cpf || '').replace(/\D/g, '');
   }
@@ -497,6 +547,45 @@ export class AuthService {
 
     const bounded = Math.floor(parsed);
     return Math.max(min, Math.min(max, bounded));
+  }
+
+  private async findLatestActiveOtpChallenge(params: {
+    tenantId: string;
+    phoneE164: string;
+    portal: 'MORADOR';
+  }) {
+    const now = new Date();
+
+    return this.prisma.authOtpChallenge.findFirst({
+      where: {
+        tenantId: params.tenantId,
+        phoneE164: params.phoneE164,
+        portal: params.portal,
+        consumedAt: null,
+        expiresAt: { gt: now },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        nextResendAt: true,
+        resendCount: true,
+      },
+    });
+  }
+
+  private assertOtpResendCooldown(nextResendAt?: Date | null, referenceDate = new Date()) {
+    if (!nextResendAt || nextResendAt <= referenceDate) {
+      return;
+    }
+
+    const retryAfterSec = Math.max(1, Math.ceil((nextResendAt.getTime() - referenceDate.getTime()) / 1000));
+    throw new HttpException(
+      {
+        message: 'Aguarde antes de solicitar um novo código.',
+        retryAfterSec,
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
   }
 
   private async assertOtpRateLimit(params: { tenantId: string; phoneE164: string; requestIp?: string }) {

@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { OtpChannel, useAuth } from '../context/AuthContext';
 import { AppRole, getHomeRouteForRole } from '../utils/access';
@@ -15,7 +15,7 @@ import {
 } from '../utils/features';
 
 const loginSchema = z.object({
-  email: z.string().email('Insira um e-mail válido'),
+  identifier: z.string().min(3, 'Informe um identificador válido'),
   password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
 });
 
@@ -64,17 +64,46 @@ type PortalLoginCardProps = {
 };
 
 function extractErrorMessage(error: unknown, fallback: string): string {
-  const responseMessage = (error as any)?.response?.data?.message;
+  const responseData = (error as any)?.response?.data;
+  const responseMessage = responseData?.message;
 
   if (Array.isArray(responseMessage) && responseMessage.length) {
     return String(responseMessage[0]);
+  }
+
+  if (responseMessage && typeof responseMessage === 'object' && typeof responseMessage.message === 'string') {
+    const nestedMessage = responseMessage.message.trim();
+    if (nestedMessage) return nestedMessage;
   }
 
   if (typeof responseMessage === 'string' && responseMessage.trim()) {
     return responseMessage;
   }
 
+  if (typeof responseData?.error === 'string' && responseData.error.trim()) {
+    return responseData.error;
+  }
+
   return fallback;
+}
+
+function extractRetryAfterSec(error: unknown): number {
+  const responseData = (error as any)?.response?.data;
+  const retryAfterRaw = responseData?.retryAfterSec ?? responseData?.message?.retryAfterSec;
+  const retryAfterBody = Number(retryAfterRaw);
+
+  if (Number.isFinite(retryAfterBody) && retryAfterBody > 0) {
+    return Math.floor(retryAfterBody);
+  }
+
+  const retryAfterHeaderValue = (error as any)?.response?.headers?.['retry-after'];
+  const retryAfterHeader = Number(Array.isArray(retryAfterHeaderValue) ? retryAfterHeaderValue[0] : retryAfterHeaderValue);
+
+  if (Number.isFinite(retryAfterHeader) && retryAfterHeader > 0) {
+    return Math.floor(retryAfterHeader);
+  }
+
+  return 0;
 }
 
 function formatTimer(seconds: number): string {
@@ -137,7 +166,7 @@ const PortalLoginCard = ({
     resolver: zodResolver(loginSchema),
   });
 
-  const emailRegister = register('email');
+  const identifierRegister = register('identifier');
   const passwordRegister = register('password');
 
   const otpChannels: OtpChannel[] = [
@@ -187,11 +216,19 @@ const PortalLoginCard = ({
   };
 
   const onEmailSubmit = async (data: LoginForm) => {
+    if (role !== 'ZELADOR') {
+      const looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.identifier.trim());
+      if (!looksLikeEmail) {
+        setLoginError('Insira um e-mail válido');
+        return;
+      }
+    }
+
     setIsLoading(true);
     setLoginError('');
 
     try {
-      const loggedUser = await login(data.email, data.password, role);
+      const loggedUser = await login(data.identifier, data.password, role);
       onSuccess(loggedUser.role);
     } catch (error) {
       setLoginError(extractErrorMessage(error, `Credenciais inválidas para o ${label}.`));
@@ -203,6 +240,11 @@ const PortalLoginCard = ({
   const submitOtpRequest = async () => {
     if (!phone.trim()) {
       setLoginError('Informe o telefone com DDD para continuar.');
+      return;
+    }
+
+    if (otpRetryAfterSec > 0) {
+      setLoginError(`Aguarde ${formatTimer(otpRetryAfterSec)} para solicitar um novo código.`);
       return;
     }
 
@@ -227,6 +269,13 @@ const PortalLoginCard = ({
           : 'Código enviado por SMS. Digite para concluir o login.',
       );
     } catch (error) {
+      const retryAfterSec = extractRetryAfterSec(error);
+      if (retryAfterSec > 0) {
+        setOtpRetryAfterSec(retryAfterSec);
+        setLoginError(`Aguarde ${formatTimer(retryAfterSec)} para solicitar um novo código.`);
+        return;
+      }
+
       setLoginError(extractErrorMessage(error, 'Não foi possível enviar o código de verificação.'));
     } finally {
       setIsOtpRequestLoading(false);
@@ -403,11 +452,13 @@ const PortalLoginCard = ({
 
                 <button
                   type="submit"
-                  disabled={isOtpRequestLoading}
+                  disabled={isOtpRequestLoading || otpRetryAfterSec > 0}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {isOtpRequestLoading ? (
                     <Loader2 className="animate-spin" size={20} />
+                  ) : otpRetryAfterSec > 0 ? (
+                    `Aguarde ${formatTimer(otpRetryAfterSec)}`
                   ) : otpChannel === 'WHATSAPP' ? (
                     'Enviar Código por WhatsApp'
                   ) : (
@@ -480,30 +531,36 @@ const PortalLoginCard = ({
         ) : (
           <form onSubmit={handleSubmit(onEmailSubmit)} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                {role === 'ZELADOR' ? 'Matrícula' : 'E-mail'}
+              </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-3 text-slate-400" size={18} />
+                {role === 'ZELADOR' ? (
+                  <User className="absolute left-3 top-3 text-slate-400" size={18} />
+                ) : (
+                  <Mail className="absolute left-3 top-3 text-slate-400" size={18} />
+                )}
                 <input
-                  {...emailRegister}
+                  {...identifierRegister}
                   ref={(el) => {
-                    emailRegister.ref(el);
+                    identifierRegister.ref(el);
                     emailInputRef.current = el;
                   }}
-                  type="email"
-                  placeholder="seu@email.com"
+                  type={role === 'ZELADOR' ? 'text' : 'email'}
+                  placeholder={role === 'ZELADOR' ? 'Informe sua matrícula' : 'seu@email.com'}
                   autoComplete="username"
-                  inputMode="email"
+                  inputMode={role === 'ZELADOR' ? 'text' : 'email'}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
                   className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
-                    errors.email
+                    errors.identifier
                       ? 'border-red-500 focus:ring-red-200'
                       : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
                   }`}
                 />
               </div>
-              {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
+              {errors.identifier && <p className="text-red-500 text-xs mt-1">{errors.identifier.message}</p>}
             </div>
 
             <div>

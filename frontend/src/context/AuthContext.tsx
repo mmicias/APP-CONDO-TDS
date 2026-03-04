@@ -26,7 +26,7 @@ interface OtpRequestResult {
 interface AuthContextData {
   signed: boolean;
   user: User | null;
-  login(email: string, password: string, portal?: AppRole): Promise<User>;
+  login(identifier: string, password: string, portal?: AppRole): Promise<User>;
   requestLoginOtp(phone: string, channel?: OtpChannel, portal?: 'MORADOR'): Promise<OtpRequestResult>;
   verifyLoginOtp(challengeId: string, code: string, portal?: 'MORADOR'): Promise<User>;
   logout(): void;
@@ -81,8 +81,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return userToSave;
   };
 
-  async function login(email: string, password: string, portal?: AppRole): Promise<User> {
-    const response = await api.post('/auth/login', { email, password, portal });
+  async function login(identifier: string, password: string, portal?: AppRole): Promise<User> {
+    const payload =
+      portal === 'ZELADOR'
+        ? { matricula: identifier, password, portal }
+        : { email: identifier, password, portal };
+
+    const response = await api.post('/auth/login', payload);
     const { access_token, user: userData } = response.data;
     return persistSession(access_token, userData);
   }
