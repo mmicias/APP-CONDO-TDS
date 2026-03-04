@@ -1,22 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { getHomeRouteForRole } from '../utils/access';
 import { 
-  ArrowLeft, MessageSquare, Send, CheckCircle2, 
-  Clock, LifeBuoy, User, Reply, AlertCircle 
+  ArrowLeft, MessageSquare, Send, 
+  Clock, LifeBuoy, User, Reply 
 } from 'lucide-react';
 
 interface Ouvidoria {
   id: string;
   assunto: string;
   mensagem: string;
-  tipo: 'SUGESTAO' | 'RECLAMACAO';
+  tipo: 'SUGESTAO' | 'RECLAMACAO' | 'SOLICITACAO_ZELADOR' | string;
   status: 'PENDENTE' | 'RESPONDIDO';
   respostaAdmin?: string;
   createdAt: string;
-  morador?: { nome: string; apto: string };
+  morador?: {
+    id: string;
+    nome: string;
+    apto: string;
+    bloco: string;
+    role: 'ADMIN' | 'MORADOR' | 'ZELADOR';
+  };
 }
+
+const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
 
 export const Ouvidoria = () => {
   const { user } = useAuth();
@@ -25,11 +34,12 @@ export const Ouvidoria = () => {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ assunto: '', mensagem: '', tipo: 'SUGESTAO' });
   const [respostaTxt, setRespostaTxt] = useState<{ [key: string]: string }>({});
+  const loadDataRef = useRef<() => Promise<void>>(async () => undefined);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/ouvidoria');
+      const res = await api.get('/ouvidoria/moradores');
       setMensagens(res.data);
     } catch (err) {
       console.error("Erro ao carregar ouvidoria:", err);
@@ -38,7 +48,59 @@ export const Ouvidoria = () => {
     }
   };
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    loadDataRef.current = loadData;
+  }, [user?.role]);
+
+  useEffect(() => {
+    void loadData();
+  }, []);
+
+  useEffect(() => {
+    let eventSource: EventSource | null = null;
+    let reconnectTimer: number | null = null;
+    let cancelled = false;
+
+    const connect = async () => {
+      try {
+        const { data } = await api.post<{ sse_token: string }>('/auth/sse-token');
+        if (cancelled) return;
+
+        const streamUrl = `${API_URL}/ouvidoria/stream?token=${encodeURIComponent(data.sse_token)}`;
+        eventSource = new EventSource(streamUrl);
+
+        eventSource.onmessage = () => {
+          void loadDataRef.current();
+        };
+
+        eventSource.onerror = () => {
+          eventSource?.close();
+          eventSource = null;
+          if (!cancelled) {
+            reconnectTimer = window.setTimeout(() => {
+              void connect();
+            }, 3000);
+          }
+        };
+      } catch {
+        if (!cancelled) {
+          reconnectTimer = window.setTimeout(() => {
+            void connect();
+          }, 3000);
+        }
+      }
+    };
+
+    void connect();
+
+    return () => {
+      cancelled = true;
+      if (reconnectTimer) {
+        window.clearTimeout(reconnectTimer);
+      }
+      eventSource?.close();
+    };
+  }, []);
 
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
@@ -50,7 +112,7 @@ const handleSubmit = async (e: React.FormEvent) => {
       tipo: form.tipo,
     };
 
-    await api.post('/ouvidoria', payload);
+    await api.post('/ouvidoria/moradores', payload);
     
     setForm({ assunto: '', mensagem: '', tipo: 'SUGESTAO' });
     loadData();
@@ -64,7 +126,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   const handleResponder = async (id: string) => {
     if (!respostaTxt[id]) return;
     try {
-      await api.patch(`/ouvidoria/${id}/responder`, { 
+      await api.patch(`/ouvidoria/moradores/${id}/responder`, { 
         respostaAdmin: respostaTxt[id] 
       });
       setRespostaTxt({ ...respostaTxt, [id]: '' });
@@ -76,7 +138,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     <div className="min-h-screen bg-slate-50 p-6 md:p-10">
       <div className="max-w-4xl mx-auto">
         <header className="flex items-center gap-4 mb-10">
-          <button onClick={() => navigate('/dashboard')} className="p-3 bg-white rounded-full shadow-sm hover:bg-slate-50 border border-slate-100 transition-all">
+          <button onClick={() => navigate(getHomeRouteForRole(user?.role))} className="p-3 bg-white rounded-full shadow-sm hover:bg-slate-50 border border-slate-100 transition-all">
             <ArrowLeft size={20} className="text-slate-600" />
           </button>
           <div>
@@ -126,7 +188,8 @@ const handleSubmit = async (e: React.FormEvent) => {
                     <h3 className="text-xl font-bold text-slate-800">{item.assunto}</h3>
                     {user?.role === 'ADMIN' && (
                       <p className="text-[11px] font-bold text-blue-600 mt-1 uppercase flex items-center gap-1">
-                        <User size={12} /> {item.morador?.nome} | Apto {item.morador?.apto}
+                        <User size={12} />
+                        {item.morador?.nome} | {item.morador?.role === 'ZELADOR' ? 'Zelador' : 'Apto'} {item.morador?.apto}
                       </p>
                     )}
                   </div>

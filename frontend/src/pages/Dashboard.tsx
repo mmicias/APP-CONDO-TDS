@@ -91,6 +91,7 @@ export const Dashboard = () => {
     abertas: 0,
     resolvidas: 0,
     tarefasZelador: 0,
+    solicitacoesZeladorAbertas: 0,
     moradores: 0,
     zeladores: 0,
     anuncios: 0,
@@ -116,6 +117,7 @@ export const Dashboard = () => {
       ]);
 
       let totalTarefasZelador = 0;
+      let totalSolicitacoesZeladorAbertas = 0;
       if (user?.role === 'ADMIN') {
         try {
           const resTarefasCriadas = await api.get('/zeladoria/tarefas', {
@@ -124,6 +126,14 @@ export const Dashboard = () => {
           totalTarefasZelador = Number(resTarefasCriadas?.data?.meta?.total ?? 0);
         } catch (error) {
           console.warn('Não foi possível carregar total de tarefas para zelador:', error);
+        }
+
+        try {
+          const resSolicitacoes = await api.get('/ouvidoria/solicitacoes-zelador');
+          const list = Array.isArray(resSolicitacoes.data) ? resSolicitacoes.data : [];
+          totalSolicitacoesZeladorAbertas = list.filter((item: any) => item.status === 'PENDENTE').length;
+        } catch (error) {
+          console.warn('Não foi possível carregar solicitações do zelador:', error);
         }
       }
 
@@ -139,6 +149,7 @@ export const Dashboard = () => {
         abertas: resOcorrencias.data.filter((o: any) => o.status === 'ABERTO').length,
         resolvidas: resOcorrencias.data.filter((o: any) => o.status === 'RESOLVIDO').length,
         tarefasZelador: totalTarefasZelador,
+        solicitacoesZeladorAbertas: totalSolicitacoesZeladorAbertas,
         moradores: totalMoradores,
         zeladores: totalZeladores,
         anuncios: resAnuncios.data.length,
@@ -251,6 +262,14 @@ export const Dashboard = () => {
             >
               <LifeBuoy size={16} className="text-sky-700" /> Ouvidoria / Sugestões
             </Link>
+            {user?.role === 'ADMIN' && (
+              <Link
+                to="/admin/solicitacoes-zelador"
+                className="flex items-center gap-2 bg-emerald-100 px-4 py-2 rounded-xl text-xs font-bold text-emerald-800 border border-emerald-300 hover:bg-emerald-200 shadow-sm transition-all"
+              >
+                <Wrench size={16} className="text-emerald-700" /> Solicitações Zelador
+              </Link>
+            )}
           </div>
         </header>
 
@@ -691,6 +710,17 @@ export const Dashboard = () => {
                   >
                     <span className="text-xs font-black text-violet-700 uppercase">Tarefas Zelador</span>
                     <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.tarefasZelador}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCreateUsersModal(false);
+                      navigate('/admin/solicitacoes-zelador');
+                    }}
+                    className="w-full h-14 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 flex items-center justify-between gap-3 hover:bg-emerald-100 transition-all"
+                  >
+                    <span className="text-xs font-black text-emerald-700 uppercase">Solicitações Zelador</span>
+                    <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.solicitacoesZeladorAbertas}</span>
                   </button>
                 </div>
                 <p className="mt-3 text-[11px] text-slate-500">Acompanhe as solicitações gerais</p>
