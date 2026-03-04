@@ -57,6 +57,7 @@ run_step "QA funcional base" ./scripts/qa-local.sh
 run_step "QA CRUD expandido" ./scripts/qa-crud-expandido.sh
 run_step "QA OTP (telefone)" ./scripts/qa-otp-login.sh
 run_step "QA Onda1 (portais + servicos + whatsapp)" ./scripts/qa-onda1.sh
+run_step "QA UI Dashboard Admin" ./scripts/qa-ui-admin-dashboard.sh
 
 echo ""
 echo "Resumo QA pre-deploy: PASS=$PASS FAIL=$FAIL"

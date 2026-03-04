@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowRight,
   CalendarClock,
+  ClipboardList,
   CheckCircle,
   Clock,
   FileText,
@@ -16,8 +17,10 @@ import {
   Phone,
   Settings,
   ShieldCheck,
+  UserPlus,
   Users,
   Wrench,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -80,7 +83,14 @@ export const Dashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [stats, setStats] = useState({ abertas: 0, resolvidas: 0, moradores: 0, anuncios: 0 });
+  const [stats, setStats] = useState({
+    abertas: 0,
+    resolvidas: 0,
+    tarefasZelador: 0,
+    moradores: 0,
+    zeladores: 0,
+    anuncios: 0,
+  });
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -92,6 +102,7 @@ export const Dashboard = () => {
   const [requestPhone, setRequestPhone] = useState('');
   const [requestNote, setRequestNote] = useState('');
   const [requestSubmitting, setRequestSubmitting] = useState(false);
+  const [showCreateUsersModal, setShowCreateUsersModal] = useState(false);
 
   const latestMyWhatsappRequest = useMemo(() => myWhatsappRequests[0], [myWhatsappRequests]);
 
@@ -104,16 +115,32 @@ export const Dashboard = () => {
         api.get('/anuncios'),
       ]);
 
+      let totalTarefasZelador = 0;
+      if (user?.role === 'ADMIN') {
+        try {
+          const resTarefasCriadas = await api.get('/zeladoria/tarefas', {
+            params: { status: 'CRIADA', page: 1, limit: 1 },
+          });
+          totalTarefasZelador = Number(resTarefasCriadas?.data?.meta?.total ?? 0);
+        } catch (error) {
+          console.warn('Não foi possível carregar total de tarefas para zelador:', error);
+        }
+      }
+
       let totalMoradores = 0;
+      let totalZeladores = 0;
       if (user?.role === 'ADMIN') {
         const resUsers = await api.get('/users');
-        totalMoradores = resUsers.data.length;
+        totalMoradores = resUsers.data.filter((u: any) => u.role === 'MORADOR').length;
+        totalZeladores = resUsers.data.filter((u: any) => u.role === 'ZELADOR').length;
       }
 
       setStats({
         abertas: resOcorrencias.data.filter((o: any) => o.status === 'ABERTO').length,
         resolvidas: resOcorrencias.data.filter((o: any) => o.status === 'RESOLVIDO').length,
+        tarefasZelador: totalTarefasZelador,
         moradores: totalMoradores,
+        zeladores: totalZeladores,
         anuncios: resAnuncios.data.length,
       });
       setComunicados(resComunicados.data.slice(0, 4));
@@ -198,6 +225,15 @@ export const Dashboard = () => {
     }
   };
 
+  const openCreateUsersWindow = () => {
+    setShowCreateUsersModal(true);
+  };
+
+  const goToCreateUser = (perfil: 'MORADOR' | 'ZELADOR' | 'ADMIN') => {
+    setShowCreateUsersModal(false);
+    navigate(`/admin/usuarios?perfil=${perfil}&novo=1`);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
       <nav className="bg-white border-b px-6 py-4 flex justify-between items-center sticky top-0 z-20 shadow-sm">
@@ -223,12 +259,30 @@ export const Dashboard = () => {
               Bem-vindo ao painel de {user?.role === 'ADMIN' ? 'Administração' : 'Morador'}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {user?.role === 'ADMIN' && (
+              <button
+                type="button"
+                onClick={openCreateUsersWindow}
+                className="flex items-center gap-2 bg-blue-600 px-4 py-2 rounded-xl text-xs font-black text-white border border-blue-600 hover:bg-blue-700 shadow-sm transition-all uppercase"
+              >
+                <UserPlus size={16} /> Criar Usuários
+              </button>
+            )}
+            {user?.role === 'ADMIN' && (
+              <button
+                type="button"
+                onClick={openCreateUsersWindow}
+                className="flex items-center gap-2 bg-amber-100 px-4 py-2 rounded-xl text-xs font-black text-amber-800 border border-amber-300 hover:bg-amber-200 shadow-sm transition-all uppercase"
+              >
+                <ClipboardList size={16} /> Status Solicitações
+              </button>
+            )}
             <Link
               to="/ouvidoria"
-              className="flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-xs font-bold text-slate-600 border border-slate-200 hover:bg-slate-50 shadow-sm transition-all"
+              className="flex items-center gap-2 bg-sky-100 px-4 py-2 rounded-xl text-xs font-bold text-sky-800 border border-sky-300 hover:bg-sky-200 shadow-sm transition-all"
             >
-              <LifeBuoy size={16} className="text-blue-600" /> Ouvidoria / Sugestões
+              <LifeBuoy size={16} className="text-sky-700" /> Ouvidoria / Sugestões
             </Link>
           </div>
         </header>
@@ -262,7 +316,7 @@ export const Dashboard = () => {
 
           {user?.role === 'ADMIN' && (
             <div
-              onClick={() => navigate('/admin/usuarios')}
+              onClick={() => navigate('/admin/usuarios?perfil=MORADOR')}
               className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
             >
               <div className="p-2.5 bg-blue-50 rounded-xl text-blue-600">
@@ -271,6 +325,21 @@ export const Dashboard = () => {
               <div className="flex flex-col">
                 <p className="text-slate-400 text-[9px] font-black uppercase tracking-wider">Moradores</p>
                 <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.moradores}</h2>
+              </div>
+            </div>
+          )}
+
+          {user?.role === 'ADMIN' && (
+            <div
+              onClick={() => navigate('/admin/usuarios?perfil=ZELADOR')}
+              className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
+            >
+              <div className="p-2.5 bg-violet-50 rounded-xl text-violet-600">
+                <Wrench size={20} />
+              </div>
+              <div className="flex flex-col">
+                <p className="text-slate-400 text-[9px] font-black uppercase tracking-wider">Zeladores</p>
+                <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.zeladores}</h2>
               </div>
             </div>
           )}
@@ -295,6 +364,22 @@ export const Dashboard = () => {
                 <span className="text-xs font-bold text-slate-700">Administração</span>
               </div>
             </a>
+            {user?.role === 'ADMIN' && (
+              <a
+                href="https://wa.me/5500000000000?text=Ol%C3%A1%2C%20sobre%20comunicados%20do%20condom%C3%ADnio."
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-blue-500 transition-all group"
+              >
+                <div className="bg-blue-100 p-2 rounded-xl text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                  <Megaphone size={20} />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
+                  <span className="text-xs font-bold text-slate-700">Comunicados</span>
+                </div>
+              </a>
+            )}
             <a
               href="tel:0800000000"
               className="flex items-center gap-3 bg-slate-900 p-3 rounded-2xl shadow-lg shadow-slate-200 hover:bg-slate-800 transition-all group"
@@ -354,7 +439,7 @@ export const Dashboard = () => {
               <div className="relative z-10">
                 <h2 className="text-lg font-black mb-1.5">Central de Ocorrências</h2>
                 <p className="text-blue-100 text-xs mb-4 leading-relaxed">
-                  Reporte incidentes ou solicite manutenção agora.
+                  Visualize e responda os reportes feito pelos moradores
                 </p>
                 <Link
                   to="/ocorrencias"
@@ -586,6 +671,96 @@ export const Dashboard = () => {
           </section>
         )}
       </main>
+
+      {user?.role === 'ADMIN' && showCreateUsersModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm p-4 flex items-center justify-center">
+          <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+            <header className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-800 uppercase tracking-wide">Criar Usuários e Status</h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateUsersModal(false)}
+                className="p-1 text-slate-500 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                aria-label="Fechar janela de criação de usuários"
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <section className="rounded-2xl border border-slate-100 p-4 bg-white">
+                <h4 className="text-xs font-black text-slate-500 uppercase tracking-wider mb-3">Criar Usuários</h4>
+                <div className="grid grid-cols-1 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => goToCreateUser('MORADOR')}
+                    className="w-full h-14 rounded-2xl border border-blue-200 bg-blue-50 px-4 text-left hover:bg-blue-100 transition-all flex items-center"
+                  >
+                    <span className="block text-sm font-black text-blue-700">Criar Morador</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => goToCreateUser('ZELADOR')}
+                    className="w-full h-14 rounded-2xl border border-violet-200 bg-violet-50 px-4 text-left hover:bg-violet-100 transition-all flex items-center"
+                  >
+                    <span className="block text-sm font-black text-violet-700">Criar Zelador</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => goToCreateUser('ADMIN')}
+                    className="w-full h-14 rounded-2xl border border-rose-200 bg-rose-50 px-4 text-left hover:bg-rose-100 transition-all flex items-center"
+                  >
+                    <span className="block text-sm font-black text-rose-700">Criar Admin</span>
+                  </button>
+                </div>
+                <p className="mt-3 text-[11px] text-slate-500">Crie usuários conforme o perfil.</p>
+              </section>
+
+              <section className="rounded-2xl border border-slate-100 p-4 bg-slate-50">
+                <h4 className="text-xs font-black text-slate-500 uppercase tracking-wider mb-3">Status das Solicitações</h4>
+                <div className="grid grid-cols-1 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCreateUsersModal(false);
+                      navigate('/ocorrencias');
+                    }}
+                    className="w-full h-14 rounded-2xl border border-amber-200 bg-amber-50 px-4 flex items-center justify-between gap-3 hover:bg-amber-100 transition-all"
+                  >
+                    <span className="text-xs font-black text-amber-700 uppercase">Abertas</span>
+                    <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.abertas}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCreateUsersModal(false);
+                      navigate('/ocorrencias');
+                    }}
+                    className="w-full h-14 rounded-2xl border border-green-200 bg-green-50 px-4 flex items-center justify-between gap-3 hover:bg-green-100 transition-all"
+                  >
+                    <span className="text-xs font-black text-green-700 uppercase">Resolvidas</span>
+                    <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.resolvidas}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCreateUsersModal(false);
+                      navigate('/zeladoria?status=CRIADA');
+                    }}
+                    className="w-full h-14 rounded-2xl border border-violet-200 bg-violet-50 px-4 flex items-center justify-between gap-3 hover:bg-violet-100 transition-all"
+                  >
+                    <span className="text-xs font-black text-violet-700 uppercase">Tarefas Zelador</span>
+                    <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.tarefasZelador}</span>
+                  </button>
+                </div>
+                <p className="mt-3 text-[11px] text-slate-500">Acompanhe as solicitações gerais</p>
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
