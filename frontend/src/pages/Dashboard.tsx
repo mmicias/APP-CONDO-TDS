@@ -16,7 +16,6 @@ import {
   MessageCircle,
   Phone,
   Settings,
-  ShieldCheck,
   UserPlus,
   Users,
   Wrench,
@@ -38,6 +37,11 @@ const CONTATOS_EMERGENCIA = [
   { label: 'SAMU', phone: '192' },
   { label: 'Defesa Civil', phone: '199' },
 ];
+
+const WHATSAPP_ADMINISTRACAO = '5511914781794';
+const WHATSAPP_SINDICA = '5511948847697';
+const WHATSAPP_PORTARIA = '5511942081533';
+const WHATSAPP_ZELADOR = '5511910454913';
 
 interface Comunicado {
   id: string;
@@ -94,10 +98,6 @@ export const Dashboard = () => {
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [pendingWhatsappRequests, setPendingWhatsappRequests] = useState<WhatsappSolicitacao[]>([]);
-  const [loadingWhatsappRequests, setLoadingWhatsappRequests] = useState(false);
-  const [processingWhatsappRequestId, setProcessingWhatsappRequestId] = useState<string | null>(null);
-
   const [myWhatsappRequests, setMyWhatsappRequests] = useState<WhatsappSolicitacao[]>([]);
   const [requestPhone, setRequestPhone] = useState('');
   const [requestNote, setRequestNote] = useState('');
@@ -151,19 +151,6 @@ export const Dashboard = () => {
     }
   };
 
-  const loadWhatsappRequestsForAdmin = async () => {
-    if (user?.role !== 'ADMIN') return;
-    try {
-      setLoadingWhatsappRequests(true);
-      const res = await WhatsappGrupoService.listarSolicitacoes({ status: 'PENDENTE' });
-      setPendingWhatsappRequests(res.data);
-    } catch (error) {
-      console.error('Erro ao carregar solicitações pendentes de WhatsApp:', error);
-    } finally {
-      setLoadingWhatsappRequests(false);
-    }
-  };
-
   const loadMyWhatsappRequests = async () => {
     if (user?.role !== 'MORADOR') return;
     try {
@@ -176,30 +163,10 @@ export const Dashboard = () => {
 
   useEffect(() => {
     void loadDashboardData();
-    if (user?.role === 'ADMIN') {
-      void loadWhatsappRequestsForAdmin();
-    }
     if (user?.role === 'MORADOR') {
       void loadMyWhatsappRequests();
     }
   }, [user?.role]);
-
-  const processWhatsappRequest = async (
-    id: string,
-    status: 'APROVADA' | 'REJEITADA',
-    observacaoAdmin?: string,
-  ) => {
-    try {
-      setProcessingWhatsappRequestId(id);
-      await WhatsappGrupoService.atualizarStatus(id, { status, observacaoAdmin });
-      await loadWhatsappRequestsForAdmin();
-    } catch (error: any) {
-      console.error(error);
-      alert(error?.response?.data?.message || 'Não foi possível processar a solicitação.');
-    } finally {
-      setProcessingWhatsappRequestId(null);
-    }
-  };
 
   const submitMoradorWhatsappRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,7 +263,7 @@ export const Dashboard = () => {
               <Clock size={20} />
             </div>
             <div className="flex flex-col">
-              <p className="text-slate-400 text-[9px] font-black uppercase tracking-wider">Abertas</p>
+              <p className="text-slate-400 text-[10px] font-black tracking-wide leading-tight">Solicitações Abertas</p>
               <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.abertas}</h2>
             </div>
           </div>
@@ -309,7 +276,7 @@ export const Dashboard = () => {
               <CheckCircle size={20} />
             </div>
             <div className="flex flex-col">
-              <p className="text-slate-400 text-[9px] font-black uppercase tracking-wider">Resolvidas</p>
+              <p className="text-slate-400 text-[10px] font-black tracking-wide leading-tight">Solicitações Resolvidas</p>
               <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.resolvidas}</h2>
             </div>
           </div>
@@ -323,7 +290,7 @@ export const Dashboard = () => {
                 <Users size={20} />
               </div>
               <div className="flex flex-col">
-                <p className="text-slate-400 text-[9px] font-black uppercase tracking-wider">Moradores</p>
+                <p className="text-slate-400 text-[10px] font-black tracking-wide leading-tight">Lista de Moradores</p>
                 <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.moradores}</h2>
               </div>
             </div>
@@ -338,7 +305,7 @@ export const Dashboard = () => {
                 <Wrench size={20} />
               </div>
               <div className="flex flex-col">
-                <p className="text-slate-400 text-[9px] font-black uppercase tracking-wider">Zeladores</p>
+                <p className="text-slate-400 text-[10px] font-black tracking-wide leading-tight">Tarefas de Zeladores</p>
                 <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.zeladores}</h2>
               </div>
             </div>
@@ -349,9 +316,9 @@ export const Dashboard = () => {
           <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 px-2">
             <Phone size={14} className="text-blue-600" /> Canais de Contato
           </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
             <a
-              href="https://wa.me/5500000000000"
+              href={`https://wa.me/${WHATSAPP_ADMINISTRACAO}`}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
@@ -364,32 +331,46 @@ export const Dashboard = () => {
                 <span className="text-xs font-bold text-slate-700">Administração</span>
               </div>
             </a>
-            {user?.role === 'ADMIN' && (
-              <a
-                href="https://wa.me/5500000000000?text=Ol%C3%A1%2C%20sobre%20comunicados%20do%20condom%C3%ADnio."
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-blue-500 transition-all group"
-              >
-                <div className="bg-blue-100 p-2 rounded-xl text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                  <Megaphone size={20} />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
-                  <span className="text-xs font-bold text-slate-700">Comunicados</span>
-                </div>
-              </a>
-            )}
             <a
-              href="tel:0800000000"
-              className="flex items-center gap-3 bg-slate-900 p-3 rounded-2xl shadow-lg shadow-slate-200 hover:bg-slate-800 transition-all group"
+              href={`https://wa.me/${WHATSAPP_SINDICA}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
             >
-              <div className="bg-slate-800 p-2 rounded-xl text-blue-400">
-                <ShieldCheck size={20} />
+              <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
+                <MessageCircle size={20} />
               </div>
               <div className="flex flex-col">
-                <span className="text-[9px] font-black text-slate-400 uppercase">Interfone</span>
-                <span className="text-xs font-bold text-white">Portaria 24h</span>
+                <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
+                <span className="text-xs font-bold text-slate-700">Síndica</span>
+              </div>
+            </a>
+            <a
+              href={`https://wa.me/${WHATSAPP_PORTARIA}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
+            >
+              <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
+                <MessageCircle size={20} />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
+                <span className="text-xs font-bold text-slate-700">Portaria</span>
+              </div>
+            </a>
+            <a
+              href={`https://wa.me/${WHATSAPP_ZELADOR}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
+            >
+              <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
+                <MessageCircle size={20} />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
+                <span className="text-xs font-bold text-slate-700">Zelador</span>
               </div>
             </a>
           </div>
@@ -435,64 +416,21 @@ export const Dashboard = () => {
           </section>
 
           <section className="flex flex-col gap-5">
-            <div className="bg-blue-600 rounded-[2.2rem] p-5 text-white shadow-lg shadow-blue-100 relative overflow-hidden">
+            <div className="bg-amber-300 rounded-[2.2rem] p-5 text-amber-950 shadow-lg shadow-amber-100 relative overflow-hidden">
               <div className="relative z-10">
                 <h2 className="text-lg font-black mb-1.5">Central de Ocorrências</h2>
-                <p className="text-blue-100 text-xs mb-4 leading-relaxed">
+                <p className="text-amber-900 text-xs mb-4 leading-relaxed">
                   Visualize e responda os reportes feito pelos moradores
                 </p>
                 <Link
                   to="/ocorrencias"
-                  className="inline-flex items-center gap-1.5 bg-white text-blue-600 px-4 py-2 rounded-lg font-bold text-xs hover:bg-blue-50 transition-all"
+                  className="inline-flex items-center gap-1.5 bg-amber-900 text-amber-50 px-4 py-2 rounded-lg font-bold text-xs hover:bg-amber-950 transition-all"
                 >
                   Acessar Central <ArrowRight size={14} />
                 </Link>
               </div>
-              <AlertCircle size={92} className="absolute -bottom-6 -right-6 text-white/10 rotate-12" />
+              <AlertCircle size={92} className="absolute -bottom-6 -right-6 text-amber-800/25 rotate-12" />
             </div>
-
-            {user?.role === 'ADMIN' && (
-              <article className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
-                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-3">
-                  Aprovação WhatsApp
-                </h3>
-                {loadingWhatsappRequests ? (
-                  <p className="text-sm text-slate-400">Carregando solicitações...</p>
-                ) : pendingWhatsappRequests.length === 0 ? (
-                  <p className="text-sm text-slate-500">Sem solicitações pendentes.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {pendingWhatsappRequests.slice(0, 4).map((request) => (
-                      <div key={request.id} className="border border-slate-100 rounded-2xl p-3 bg-slate-50">
-                        <p className="text-sm font-bold text-slate-800">
-                          {request.morador?.nome} ({request.morador?.bloco}-{request.morador?.apto})
-                        </p>
-                        <p className="text-xs text-slate-500">{request.telefoneContato}</p>
-                        {request.observacaoMorador && (
-                          <p className="text-xs text-slate-600 mt-1">{request.observacaoMorador}</p>
-                        )}
-                        <div className="flex gap-2 mt-2">
-                          <button
-                            disabled={processingWhatsappRequestId === request.id}
-                            onClick={() => processWhatsappRequest(request.id, 'APROVADA')}
-                            className="px-3 py-1.5 rounded-lg bg-green-600 text-white text-[11px] font-black uppercase hover:bg-green-700 disabled:opacity-60"
-                          >
-                            Aprovar
-                          </button>
-                          <button
-                            disabled={processingWhatsappRequestId === request.id}
-                            onClick={() => processWhatsappRequest(request.id, 'REJEITADA')}
-                            className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-black uppercase hover:bg-red-700 disabled:opacity-60"
-                          >
-                            Rejeitar
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </article>
-            )}
 
             <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
