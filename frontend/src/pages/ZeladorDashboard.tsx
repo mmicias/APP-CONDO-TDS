@@ -54,9 +54,9 @@ export const ZeladorDashboard = () => {
             <div className="w-12 h-12 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-center text-amber-600 mb-4">
               <Bell size={22} />
             </div>
-            <h2 className="text-lg font-black text-slate-800">Criadas</h2>
+            <h2 className="text-lg font-black text-slate-800">Solicitações da Administração</h2>
             <p className="text-slate-500 text-sm mt-1">
-              Acesse rapidamente as tarefas recém-criadas para priorizar a execução.
+              Acesse aqui as solicitações do Sindico e equipe administrartiva do condomínio.
             </p>
           </Link>
         </section>
