@@ -3,35 +3,26 @@ set -euo pipefail
 
 # =========================
 # AWS CLI Deploy Example
-# ECS + ALB + RDS + SSM
+# ECS + ALB unico + RDS + SSM
 # =========================
 
 AWS_REGION="sa-east-1"
-AWS_ACCOUNT_ID="123456789012"
-ENV="prod"
+ENV="staging"
 APP="app-condo-darly"
 
 VPC_ID="vpc-xxxxxxxx"
 SUBNET_1="subnet-aaaaaaa"
 SUBNET_2="subnet-bbbbbbb"
 
-SG_ALB_FRONTEND="sg-frontend-alb"
-SG_ALB_BACKEND="sg-backend-alb"
 SG_ECS_FRONTEND="sg-ecs-frontend"
 SG_ECS_BACKEND="sg-ecs-backend"
 
-ALB_FRONTEND_ARN="arn:aws:elasticloadbalancing:${AWS_REGION}:${AWS_ACCOUNT_ID}:loadbalancer/app/alb-frontend/xxx"
-ALB_BACKEND_ARN="arn:aws:elasticloadbalancing:${AWS_REGION}:${AWS_ACCOUNT_ID}:loadbalancer/app/alb-backend/yyy"
-LISTENER_FRONTEND_ARN="arn:aws:elasticloadbalancing:${AWS_REGION}:${AWS_ACCOUNT_ID}:listener/app/alb-frontend/xxx/111"
-LISTENER_BACKEND_ARN="arn:aws:elasticloadbalancing:${AWS_REGION}:${AWS_ACCOUNT_ID}:listener/app/alb-backend/yyy/222"
+API_HOST="api.seudominio.com"
+LISTENER_HTTPS_ARN="arn:aws:elasticloadbalancing:${AWS_REGION}:123456789012:listener/app/alb-main/xxx/111"
 
 ECS_CLUSTER="${APP}-${ENV}-cluster"
 ECS_SERVICE_BACKEND="${APP}-${ENV}-backend-svc"
 ECS_SERVICE_FRONTEND="${APP}-${ENV}-frontend-svc"
-
-ECR_BACKEND="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${APP}-backend"
-ECR_FRONTEND="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${APP}-frontend"
-IMAGE_TAG="latest"
 
 # 1) Criar target groups
 TG_BACKEND_ARN=$(aws elbv2 create-target-group \
@@ -39,10 +30,17 @@ TG_BACKEND_ARN=$(aws elbv2 create-target-group \
   --protocol HTTP --port 3001 \
   --target-type ip \
   --vpc-id "${VPC_ID}" \
-  --health-check-path "/docs" \
+  --health-check-path "/health" \
   --health-check-protocol HTTP \
   --query 'TargetGroups[0].TargetGroupArn' --output text \
-  --region "${AWS_REGION}")
+  --region "${AWS_REGION}" 2>/dev/null || true)
+
+if [[ -z "${TG_BACKEND_ARN}" ]]; then
+  TG_BACKEND_ARN=$(aws elbv2 describe-target-groups \
+    --names "${APP}-${ENV}-tg-back" \
+    --query 'TargetGroups[0].TargetGroupArn' --output text \
+    --region "${AWS_REGION}")
+fi
 
 TG_FRONTEND_ARN=$(aws elbv2 create-target-group \
   --name "${APP}-${ENV}-tg-front" \
@@ -52,21 +50,26 @@ TG_FRONTEND_ARN=$(aws elbv2 create-target-group \
   --health-check-path "/health" \
   --health-check-protocol HTTP \
   --query 'TargetGroups[0].TargetGroupArn' --output text \
-  --region "${AWS_REGION}")
+  --region "${AWS_REGION}" 2>/dev/null || true)
 
-# 2) Listener rules (default forward)
-aws elbv2 create-rule \
-  --listener-arn "${LISTENER_BACKEND_ARN}" \
-  --priority 10 \
-  --conditions Field=path-pattern,Values='/*' \
-  --actions Type=forward,TargetGroupArn="${TG_BACKEND_ARN}" \
-  --region "${AWS_REGION}" || true
+if [[ -z "${TG_FRONTEND_ARN}" ]]; then
+  TG_FRONTEND_ARN=$(aws elbv2 describe-target-groups \
+    --names "${APP}-${ENV}-tg-front" \
+    --query 'TargetGroups[0].TargetGroupArn' --output text \
+    --region "${AWS_REGION}")
+fi
+
+# 2) Listener HTTPS: default frontend + regra host api -> backend
+aws elbv2 modify-listener \
+  --listener-arn "${LISTENER_HTTPS_ARN}" \
+  --default-actions "Type=forward,TargetGroupArn=${TG_FRONTEND_ARN}" \
+  --region "${AWS_REGION}"
 
 aws elbv2 create-rule \
-  --listener-arn "${LISTENER_FRONTEND_ARN}" \
+  --listener-arn "${LISTENER_HTTPS_ARN}" \
   --priority 10 \
-  --conditions Field=path-pattern,Values='/*' \
-  --actions Type=forward,TargetGroupArn="${TG_FRONTEND_ARN}" \
+  --conditions "Field=host-header,HostHeaderConfig={Values=[${API_HOST}]}" \
+  --actions "Type=forward,TargetGroupArn=${TG_BACKEND_ARN}" \
   --region "${AWS_REGION}" || true
 
 # 3) Registrar task definitions

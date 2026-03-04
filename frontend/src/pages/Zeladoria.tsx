@@ -52,17 +52,36 @@ type AvaliacaoDraft = {
   comentario: string;
 };
 
+const TASK_STATUS_VALUES: StatusTarefa[] = [
+  'CRIADA',
+  'RECEBIDA',
+  'TRABALHANDO',
+  'FINALIZADA',
+  'AVALIADA',
+];
+
+const getInitialStatusFromQuery = (): StatusTarefa | undefined => {
+  if (typeof window === 'undefined') return undefined;
+  const rawStatus = new URLSearchParams(window.location.search).get('status');
+  if (!rawStatus) return undefined;
+  return TASK_STATUS_VALUES.includes(rawStatus as StatusTarefa) ? (rawStatus as StatusTarefa) : undefined;
+};
+
 export const Zeladoria = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const isZelador = user?.role === 'ZELADOR';
   const [tarefas, setTarefas] = useState<ZeladoriaTarefa[]>([]);
   const [loading, setLoading] = useState(false);
-  const [filters, setFilters] = useState<ListTarefasParams>({
-    page: 1,
-    limit: 10,
-    sortBy: 'createdAt',
-    sortOrder: 'desc',
+  const [filters, setFilters] = useState<ListTarefasParams>(() => {
+    const initialStatus = getInitialStatusFromQuery();
+    return {
+      page: 1,
+      limit: 10,
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+      ...(initialStatus ? { status: initialStatus } : {}),
+    };
   });
   const [meta, setMeta] = useState({
     page: 1,

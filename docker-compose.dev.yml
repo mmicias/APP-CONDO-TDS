@@ -14,7 +14,7 @@ services:
       timeout: 5s
       retries: 8
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     networks:
       - appnet_dev
 
@@ -28,11 +28,18 @@ services:
       JWT_SECRET: ${JWT_SECRET:-supersecret}
       PORT: ${BACKEND_PORT:-3001}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      CORS_ALLOW_PRIVATE_NETWORK: ${CORS_ALLOW_PRIVATE_NETWORK:-true}
       NODE_ENV: ${NODE_ENV:-development}
       ENABLE_SWAGGER: ${ENABLE_SWAGGER:-true}
+      ENABLE_MORADOR_MODULE: ${ENABLE_MORADOR_MODULE:-true}
       TRUST_PROXY: ${TRUST_PROXY:-1}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      SSE_TOKEN_TTL: ${SSE_TOKEN_TTL:-10m}
+      MAIL_MODE: ${MAIL_MODE:-log}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@localhost}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_SECURE: ${MAIL_SECURE:-false}
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASS: ${MAIL_PASS:-}
     depends_on:
@@ -54,6 +61,8 @@ services:
     restart: unless-stopped
     environment:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:3001}
+      VITE_ENABLE_MORADOR_PORTAL: ${VITE_ENABLE_MORADOR_PORTAL:-true}
+      VITE_ENABLE_MORADOR_MODULE: ${VITE_ENABLE_MORADOR_MODULE:-true}
     depends_on:
       backend:
         condition: service_started

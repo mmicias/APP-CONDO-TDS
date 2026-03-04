@@ -27,148 +27,61 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare env
+      - name: Prepare test env
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f .env.dev.example ]; then
-            cp .env.dev.example .env.dev
+          if [ -f .env.test.example ]; then
+            cp .env.test.example .env.test
           elif [ -f .env.example ]; then
-            cp .env.example .env.dev
+            cp .env.example .env.test
           else
-            cat > .env.dev <<'ENV'
-          NODE_ENV=development
-          POSTGRES_USER=app
-          POSTGRES_PASSWORD=app123
-          POSTGRES_DB=appdb
-          DATABASE_URL=postgresql://app:app123@postgres:5432/appdb
-          JWT_SECRET=supersecret
+            cat > .env.test <<'ENV'
+          NODE_ENV=test
+          POSTGRES_USER=app_test
+          POSTGRES_PASSWORD=app_test123
+          POSTGRES_DB=appdb_test
+          DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test
+          JWT_SECRET=test_only_change_me
           BACKEND_PORT=3001
           CORS_ORIGIN=http://localhost:5173
+          CORS_ALLOW_PRIVATE_NETWORK=true
           ENABLE_SWAGGER=true
           TRUST_PROXY=1
+          FRONTEND_URL=http://localhost:5173
+          SSE_TOKEN_TTL=10m
+          MAIL_MODE=log
+          MAIL_FROM=no-reply@localhost
+          MAIL_SECURE=false
           FRONTEND_PORT=5173
           VITE_API_URL=http://localhost:3001
           ENV
           fi
 
-      - name: Ensure Dockerfiles (fallback)
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mkdir -p backend frontend
-
-          if [ ! -f backend/Dockerfile.dev ]; then
-            cat > backend/Dockerfile.dev <<'DOCKER'
-          FROM node:20-alpine
-          WORKDIR /app
-          COPY package*.json ./
-          RUN npm ci || npm install
-          COPY . .
-          EXPOSE 3001
-          CMD ["sh","-c","npx prisma generate && npm run start:dev"]
-          DOCKER
-          fi
-
-          if [ ! -f frontend/Dockerfile.dev ]; then
-            cat > frontend/Dockerfile.dev <<'DOCKER'
-          FROM node:20-alpine
-          WORKDIR /app
-          COPY package*.json ./
-          RUN npm ci || npm install
-          COPY . .
-          EXPOSE 5173
-          CMD ["npm","run","dev","--","--host","0.0.0.0","--port","5173"]
-          DOCKER
-          fi
-
-      - name: Generate CI compose file
-        shell: bash
-        run: |
-          cat > docker-compose.ci.yml <<'YML'
-          services:
-            postgres:
-              image: postgres:15
-              environment:
-                POSTGRES_USER: ${POSTGRES_USER:-app}
-                POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app123}
-                POSTGRES_DB: ${POSTGRES_DB:-appdb}
-              healthcheck:
-                test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-appdb}"]
-                interval: 10s
-                timeout: 5s
-                retries: 12
-              ports:
-                - "5432:5432"
-
-            backend:
-              build:
-                context: ./backend
-                dockerfile: Dockerfile.dev
-              environment:
-                DATABASE_URL: ${DATABASE_URL:-postgresql://app:app123@postgres:5432/appdb}
-                JWT_SECRET: ${JWT_SECRET:-supersecret}
-                PORT: ${BACKEND_PORT:-3001}
-                CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
-                NODE_ENV: ${NODE_ENV:-development}
-                ENABLE_SWAGGER: ${ENABLE_SWAGGER:-true}
-                TRUST_PROXY: ${TRUST_PROXY:-1}
-              depends_on:
-                postgres:
-                  condition: service_healthy
-              volumes:
-                - ./backend:/app
-                - backend_node_modules:/app/node_modules
-              command: sh -c "npx prisma generate && npm run start:dev"
-              ports:
-                - "${BACKEND_PORT:-3001}:3001"
-
-            frontend:
-              build:
-                context: ./frontend
-                dockerfile: Dockerfile.dev
-              environment:
-                VITE_API_URL: ${VITE_API_URL:-http://localhost:3001}
-              depends_on:
-                backend:
-                  condition: service_started
-              volumes:
-                - ./frontend:/app
-                - frontend_node_modules:/app/node_modules
-              command: sh -c "npm run dev -- --host 0.0.0.0 --port 5173"
-              ports:
-                - "${FRONTEND_PORT:-5173}:5173"
-
-          volumes:
-            backend_node_modules:
-            frontend_node_modules:
-          YML
-
-      - name: Start CI stack
-        run: docker compose --env-file .env.dev -f docker-compose.ci.yml up -d --build
+      - name: Start test stack
+        run: docker compose --env-file .env.test -f docker-compose.test.yml up -d --build
 
       - name: Wait backend health
         shell: bash
         run: |
           set -euo pipefail
           for i in {1..90}; do
-            if curl -fsS http://localhost:3001/docs >/dev/null; then
+            if curl -fsS http://localhost:3001/health >/dev/null; then
               echo "Backend pronto"
               exit 0
             fi
             sleep 2
           done
           echo "Backend nao respondeu no tempo esperado"
-          docker compose --env-file .env.dev -f docker-compose.ci.yml ps
-          docker compose --env-file .env.dev -f docker-compose.ci.yml logs --no-color backend
+          docker compose --env-file .env.test -f docker-compose.test.yml ps
+          docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color backend
           exit 1
 
       - name: Run migrations
-        run: docker compose --env-file .env.dev -f docker-compose.ci.yml exec -T backend npx prisma migrate deploy
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx prisma migrate deploy
 
       - name: Seed base user
-        run: docker compose --env-file .env.dev -f docker-compose.ci.yml exec -T backend npx ts-node prisma/seed.ts
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx ts-node prisma/seed.ts
 
       - name: Run base QA (system user + full functional)
         run: make qa-full
@@ -178,13 +91,13 @@ jobs:
 
       - name: Docker compose ps
         if: always()
-        run: docker compose --env-file .env.dev -f docker-compose.ci.yml ps
+        run: docker compose --env-file .env.test -f docker-compose.test.yml ps
 
       - name: Collect logs on failure
         if: failure()
         run: |
           mkdir -p artifacts
-          docker compose --env-file .env.dev -f docker-compose.ci.yml logs --no-color > artifacts/docker-compose.log
+          docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color > artifacts/docker-compose.log
 
       - name: Upload failure logs
         if: failure()
@@ -195,4 +108,4 @@ jobs:
 
       - name: Teardown
         if: always()
-        run: docker compose --env-file .env.dev -f docker-compose.ci.yml down -v
+        run: docker compose --env-file .env.test -f docker-compose.test.yml down -v

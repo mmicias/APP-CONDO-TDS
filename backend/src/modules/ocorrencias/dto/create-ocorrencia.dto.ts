@@ -11,5 +11,9 @@ export class CreateOcorrenciaDto {
 
   @IsString()
   @IsOptional()
+  local?: string;
+
+  @IsString()
+  @IsOptional()
   localizacao?: string;
 }

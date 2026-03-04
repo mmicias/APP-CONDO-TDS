@@ -14,6 +14,14 @@ export const ResetPassword = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!token) {
+      alert("Link inválido ou ausente.");
+      return;
+    }
+    if (form.password.length < 8) {
+      alert("A senha deve ter no mínimo 8 caracteres.");
+      return;
+    }
     if (form.password !== form.confirmPassword) {
       alert("As senhas não coincidem!");
       return;

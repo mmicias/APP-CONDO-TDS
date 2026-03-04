@@ -1,26 +1,60 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 
 @Injectable()
 export class MailService {
-  private transporter;
+  private readonly logger = new Logger(MailService.name);
+  private readonly mailMode: 'log' | 'smtp';
+  private transporter: nodemailer.Transporter | null = null;
 
-  constructor() {
-    this.transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: 'digitalinvetsigation10@gmail.com',
-        pass: 'yykjmgumpmrrklms', // Coloca aqui sem espaços
-      },
-    });
+  constructor(private readonly configService: ConfigService) {
+    const nodeEnv = this.configService.get<string>('NODE_ENV') ?? 'development';
+    const configuredMode = this.configService.get<string>('MAIL_MODE');
+    this.mailMode = configuredMode === 'smtp' ? 'smtp' : nodeEnv === 'production' ? 'smtp' : 'log';
+
+    if (this.mailMode === 'smtp') {
+      const host = this.configService.get<string>('MAIL_HOST');
+      const port = Number(this.configService.get<string>('MAIL_PORT') ?? 587);
+      const secure = this.configService.get<string>('MAIL_SECURE') === 'true';
+      const user = this.configService.get<string>('MAIL_USER');
+      const pass = this.configService.get<string>('MAIL_PASS');
+
+      if (!host || !user || !pass) {
+        this.logger.warn(
+          'MAIL_MODE=smtp sem MAIL_HOST/MAIL_USER/MAIL_PASS completos. Envio de e-mail ficará indisponível.',
+        );
+        return;
+      }
+
+      this.transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure,
+        auth: { user, pass },
+      });
+    } else {
+      this.logger.log('MAIL_MODE=log habilitado. E-mails não serão enviados externamente.');
+    }
   }
 
   async sendResetPassword(email: string, token: string) {
-    const url = `http://localhost:5173/reset-password?token=${token}`;
+    const frontendUrl = (this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:5173').replace(/\/$/, '');
+    const url = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
+    const from = this.configService.get<string>('MAIL_FROM') ?? 'no-reply@localhost';
+
+    if (this.mailMode === 'log') {
+      this.logger.log(`Reset de senha (modo log) para ${email}: ${url}`);
+      return;
+    }
+
+    if (!this.transporter) {
+      throw new Error('Serviço de e-mail não configurado para produção.');
+    }
 
     try {
       await this.transporter.sendMail({
-        from: '"Suporte Condomínio" <TEU_EMAIL_AQUI@gmail.com>',
+        from,
         to: email,
         subject: "Recuperação de Senha - Condomínio App",
         html: `
@@ -36,9 +70,9 @@ export class MailService {
           </div>
         `,
       });
-      console.log('✅ E-mail enviado com sucesso para:', email);
+      this.logger.log(`E-mail de recuperação enviado para: ${email}`);
     } catch (error) {
-      console.error('❌ Erro no MailService:', error);
+      this.logger.error('Erro no MailService', error instanceof Error ? error.stack : String(error));
       throw new Error('Falha ao enviar e-mail de recuperação.');
     }
   }

@@ -16,9 +16,7 @@ export class RolesGuard implements CanActivate {
 
     const { user } = context.switchToHttp().getRequest();
 
-    // Se o user não existe, o AuthGuard não foi executado ou falhou
     if (!user) {
-      console.error('ERRO: RolesGuard executado sem o AuthGuard prévio.');
       throw new UnauthorizedException('Usuário não autenticado.');
     }
 
@@ -27,7 +25,7 @@ export class RolesGuard implements CanActivate {
     );
 
     if (!hasRole) {
-      throw new ForbiddenException(`Acesso restrito. Requer: ${requiredRoles}`);
+      throw new ForbiddenException('Acesso restrito.');
     }
 
     return true;

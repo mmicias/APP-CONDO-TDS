@@ -416,7 +416,7 @@ resource "aws_lb_listener_rule" "api_host" {
 }
 
 resource "aws_route53_record" "frontend" {
-  count = var.create_route53_records ? 1 : 0
+  count = (var.create_route53_records || var.create_app_route53_record) ? 1 : 0
 
   zone_id = var.route53_zone_id
   name    = var.app_domain
@@ -430,7 +430,7 @@ resource "aws_route53_record" "frontend" {
 }
 
 resource "aws_route53_record" "backend" {
-  count = var.create_route53_records ? 1 : 0
+  count = (var.create_route53_records || var.create_api_route53_record) ? 1 : 0
 
   zone_id = var.route53_zone_id
   name    = var.api_domain

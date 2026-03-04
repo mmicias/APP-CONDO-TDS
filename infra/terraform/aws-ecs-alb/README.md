@@ -1,21 +1,83 @@
-# Terraform - AWS ECS + ALB + RDS bindings
+# Terraform - AWS Foundation (Fase 1)
 
-## Uso rapido
+Pacote de infraestrutura para provisionar o ambiente base da solução SaaS em AWS:
+- VPC do zero (subnets public/private app/private db)
+- ALB único com HTTPS (host-based routing para app e api)
+- ECS Fargate (services `frontend` e `backend`)
+- RDS PostgreSQL privado (Multi-AZ configurável)
+- ECR para imagens
+- S3 de mídias com lifecycle de 30 dias
+- IAM mínimo para execução de tasks e leitura de segredos
 
-1. Ajuste variaveis:
+## Pré-requisitos
+
+1. Terraform >= `1.6`
+2. AWS CLI autenticado na conta/role correta
+3. Hosted zone já existente no Route53 (se for criar DNS por Terraform)
+4. Certificado ACM já emitido para `app_domain` e `api_domain`
+5. Segredos no SSM/Secrets Manager para o backend
+
+## Deploy recomendado (staging)
+
+1. Entre no diretório:
+   - `cd infra/terraform/aws-ecs-alb`
+2. Gere arquivo de variáveis:
    - `cp terraform.tfvars.example terraform.tfvars`
-2. Inicialize:
+3. Ajuste os campos obrigatórios no `terraform.tfvars`:
+   - `certificate_arn`
+   - `backend_container_image`
+   - `frontend_container_image`
+   - `backend_secret_arns`
+   - `db_password`
+   - `media_bucket_name`
+   - DNS recomendado quando frontend está no Amplify:
+     - `create_route53_records = false`
+     - `create_app_route53_record = false`
+     - `create_api_route53_record = true`
+4. Inicialize:
    - `terraform init`
-3. Revise plano:
+5. Valide e veja plano:
+   - `terraform fmt -recursive`
+   - `terraform validate`
    - `terraform plan`
-4. Aplique:
+6. Aplique:
    - `terraform apply`
 
-## Observacoes
+## Onda 1 e Onda 2
 
-- Este pacote e um baseline funcional.
-- Para producao, recomenda-se:
-  - listeners HTTPS com ACM
-  - WAF
-  - SG restritos (remover ingress publico direto em tasks)
-  - RDS privado em subnets privadas
+- Onda 1 (Admin/Zelador):
+  - `enable_morador_module = false`
+  - no frontend, build com:
+    - `VITE_ENABLE_MORADOR_PORTAL=false`
+    - `VITE_ENABLE_MORADOR_MODULE=false`
+- Onda 2 (ativar Morador):
+  - `enable_morador_module = true`
+  - novo build frontend com flags `true`
+
+## Segurança aplicada neste pacote
+
+- Tasks ECS sem IP público
+- Backend acessível apenas via ALB
+- RDS privado (sem acesso público)
+- Bucket S3 privado com bloqueio público total e TLS obrigatório
+- Segredos via `secrets` no ECS (SSM/Secrets Manager)
+- Logs com retenção configurável
+- `rds.force_ssl = 1`
+
+## Observações de produção
+
+- Mantenha `db_skip_final_snapshot = false`
+- Mantenha `db_deletion_protection = true`
+- Mantenha `media_bucket_force_destroy = false`
+- Use state remoto (S3 + DynamoDB lock)
+- Restrinja `push_topic_arns` para ARNs reais (evite `*`)
+
+## Perfil inicial de conta nova/free tier
+
+- Para conta com restrições de free tier, use staging com:
+  - `db_instance_class = "db.t3.micro"`
+  - `db_allocated_storage = 20`
+  - `db_max_allocated_storage = 20`
+  - `db_multi_az = false`
+  - `db_backup_retention_days = 0`
+  - `db_enable_performance_insights = false`

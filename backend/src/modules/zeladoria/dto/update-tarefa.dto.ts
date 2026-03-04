@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
 export class UpdateTarefaDto {
   @IsOptional()
@@ -12,9 +12,4 @@ export class UpdateTarefaDto {
   @IsOptional()
   @IsString()
   local?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsIn(['PENDENTE', 'EM_ANDAMENTO', 'FINALIZADA'])
-  status?: 'PENDENTE' | 'EM_ANDAMENTO' | 'FINALIZADA';
 }

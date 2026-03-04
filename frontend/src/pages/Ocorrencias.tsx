@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { getHomeRouteForRole } from '../utils/access';
 import { 
   AlertCircle, Send, CheckCircle, Clock, 
   Camera, MapPin, ArrowLeft,
@@ -19,8 +20,8 @@ export const Ocorrencias = () => {
   const [form, setForm] = useState({ titulo: '', descricao: '', local: '' });
   const [loading, setLoading] = useState(true);
 
-  // URL base para renderizar anexos da API no mesmo ambiente do frontend
-  const API_URL = (import.meta as any).env.VITE_API_URL || 'http://localhost:3001';
+  // URL base para renderizar anexos da API no mesmo ambiente do frontend/dispositivo móvel
+  const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
 
   const loadData = async () => {
     try {
@@ -102,7 +103,7 @@ export const Ocorrencias = () => {
         src={finalUrl} 
         className="w-full h-full object-contain bg-slate-100" 
         alt="Anexo" 
-        onClick={() => !isPreview && window.open(finalUrl, '_blank')} 
+        onClick={() => !isPreview && window.open(finalUrl, '_blank', 'noopener,noreferrer')}
       />
     );
   };
@@ -112,7 +113,7 @@ export const Ocorrencias = () => {
       <div className="max-w-6xl mx-auto">
         
         <header className="mb-8 flex items-center gap-4">
-          <button onClick={() => navigate('/dashboard')} className="p-2 bg-white rounded-xl shadow-sm hover:text-blue-600 transition-all">
+          <button onClick={() => navigate(getHomeRouteForRole(user?.role))} className="p-2 bg-white rounded-xl shadow-sm hover:text-blue-600 transition-all">
             <ArrowLeft size={20} />
           </button>
           <h1 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Ocorrências</h1>

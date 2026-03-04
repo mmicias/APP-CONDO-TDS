@@ -2,6 +2,7 @@
 set -euo pipefail
 
 API_BASE="${API_BASE:-http://localhost:3001}"
+CHECK_COOLDOWN="${CHECK_COOLDOWN:-true}"
 SUFFIX="$(date +%s)"
 PHONE="+55119${SUFFIX: -8}"
 EMAIL="otp.${SUFFIX}@mailinator.com"
@@ -62,6 +63,35 @@ if [[ -z "${dev_code}" ]]; then
   echo "[OTP-QA] devCode ausente. Habilite: OTP_PROVIDER=mock e OTP_DEV_EXPOSE_CODE=true"
   echo "Resposta: ${otp_request_resp}"
   exit 1
+fi
+
+if [[ "${CHECK_COOLDOWN}" == "true" ]]; then
+  echo "[OTP-QA] Validando cooldown de reenvio (espera HTTP 429)"
+
+  cooldown_resp_file="$(mktemp)"
+  cooldown_status=$(curl -sS -o "${cooldown_resp_file}" -w "%{http_code}" -X POST "${API_BASE}/auth/login/otp/request" -H "Content-Type: application/json" -d "${otp_request_payload}") || {
+    echo "[OTP-QA] Falha ao validar cooldown OTP"
+    rm -f "${cooldown_resp_file}"
+    exit 1
+  }
+
+  if [[ "${cooldown_status}" != "429" ]]; then
+    echo "[OTP-QA] Cooldown não aplicado. Status esperado 429 e recebido ${cooldown_status}"
+    cat "${cooldown_resp_file}"
+    rm -f "${cooldown_resp_file}"
+    exit 1
+  fi
+
+  cooldown_retry_after=$(sed -n 's/.*"retryAfterSec":\([0-9][0-9]*\).*/\1/p' "${cooldown_resp_file}")
+  if [[ -z "${cooldown_retry_after}" ]]; then
+    echo "[OTP-QA] Resposta de cooldown sem retryAfterSec"
+    cat "${cooldown_resp_file}"
+    rm -f "${cooldown_resp_file}"
+    exit 1
+  fi
+
+  echo "[OTP-QA] Cooldown validado (retryAfterSec=${cooldown_retry_after})"
+  rm -f "${cooldown_resp_file}"
 fi
 
 echo "[OTP-QA] Verificando OTP"

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Droplets, Hammer, Megaphone, PlusSquare } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+import { getHomeRouteForRole } from '../utils/access';
 import {
   CreateMoradorAvisoInput,
   MoradorAviso,
@@ -29,7 +31,7 @@ const statusClassMap: Record<StatusMoradorAviso, string> = {
   CONCLUIDO: 'bg-green-100 text-green-700',
 };
 
-const API_URL = ((import.meta as any).env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
 
 function toAbsoluteUrl(url: string) {
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
@@ -84,23 +86,49 @@ export const MoradorAvisos = () => {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('@CondoApp:token');
-    if (!token) return;
+    let eventSource: EventSource | null = null;
+    let reconnectTimer: number | null = null;
+    let cancelled = false;
 
-    const streamUrl = `${API_URL}/morador/avisos/stream?token=${encodeURIComponent(token)}`;
-    const source = new EventSource(streamUrl);
+    const connect = async () => {
+      try {
+        const { data } = await api.post<{ sse_token: string }>('/auth/sse-token');
+        if (cancelled) return;
 
-    source.onmessage = () => {
-      const { status, tipo } = latestFiltersRef.current;
-      loadAvisos(status, tipo);
+        const streamUrl = `${API_URL}/morador/avisos/stream?token=${encodeURIComponent(data.sse_token)}`;
+        eventSource = new EventSource(streamUrl);
+
+        eventSource.onmessage = () => {
+          const { status, tipo } = latestFiltersRef.current;
+          void loadAvisos(status, tipo);
+        };
+
+        eventSource.onerror = () => {
+          eventSource?.close();
+          eventSource = null;
+          if (!cancelled) {
+            reconnectTimer = window.setTimeout(() => {
+              void connect();
+            }, 3000);
+          }
+        };
+      } catch {
+        if (!cancelled) {
+          reconnectTimer = window.setTimeout(() => {
+            void connect();
+          }, 3000);
+        }
+      }
     };
 
-    source.onerror = () => {
-      // EventSource gerencia reconexão automaticamente
-    };
+    void connect();
 
     return () => {
-      source.close();
+      cancelled = true;
+      if (reconnectTimer) {
+        window.clearTimeout(reconnectTimer);
+      }
+      eventSource?.close();
     };
   }, []);
 
@@ -162,7 +190,7 @@ export const MoradorAvisos = () => {
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link to="/dashboard" className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100">
+            <Link to={getHomeRouteForRole(user?.role)} className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100">
               <ArrowLeft size={18} />
             </Link>
             <div>

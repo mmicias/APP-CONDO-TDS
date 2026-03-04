@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api'; // Certifique-se de que o caminho está correto
-import { ImageIcon, Send, X } from 'lucide-react';
+import { ArrowLeft, ImageIcon, Send, X } from 'lucide-react';
 
 export const AdminAnuncios = () => {
   const [whatsapp, setWhatsapp] = useState('');
@@ -56,63 +56,71 @@ export const AdminAnuncios = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-8 bg-white rounded-[2.5rem] shadow-xl border border-slate-100 mt-10">
-      <h2 className="text-2xl font-black text-slate-800 mb-6 flex items-center gap-2">
-        <ImageIcon className="text-blue-600" /> Novo Anúncio
-      </h2>
-      
-      <div className="flex flex-col gap-6">
-        {/* Dropzone de Imagem */}
-        <div className="relative border-2 border-dashed border-slate-200 rounded-3xl p-4 transition-all hover:border-blue-400">
-          <input 
-            type="file" 
-            accept="image/*"
-            onChange={handleFileChange}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          />
-          {preview ? (
-            <div className="relative">
-              <img src={preview} alt="Preview" className="w-full h-48 object-cover rounded-2xl" />
-              <button 
-                onClick={() => setFile(null)}
-                className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full shadow-lg"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          ) : (
-            <div className="text-center py-10">
-              <ImageIcon className="mx-auto text-slate-300 mb-2" size={40} />
-              <p className="text-sm font-bold text-slate-500 uppercase">Clique para selecionar o Banner</p>
-              <p className="text-[10px] text-slate-400">Tamanho recomendado: 1200x400px</p>
-            </div>
-          )}
-        </div>
-
-        {/* Campo WhatsApp */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[10px] font-black text-slate-400 uppercase ml-2">WhatsApp de Contato</label>
-          <input 
-            type="text"
-            placeholder="(00) 00000-0000"
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 p-4 rounded-2xl font-bold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-          />
-        </div>
-
-        {/* Botão que agora funciona */}
-        <button 
-          onClick={handlePublicar}
-          disabled={loading}
-          className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all flex items-center justify-center gap-2 ${
-            loading ? 'bg-slate-400' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-100'
-          }`}
+    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="max-w-2xl mx-auto">
+        <button
+          onClick={() => navigate('/admin/dashboard')}
+          className="mb-6 flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors"
         >
-          {loading ? 'Publicando...' : (
-            <> <Send size={18} /> PUBLICAR NO MURAL </>
-          )}
+          <ArrowLeft size={20} /> Voltar ao Dashboard
         </button>
+
+        <div className="bg-white rounded-[2.5rem] shadow-xl border border-slate-100 p-5 sm:p-8">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-800 mb-6 flex items-center gap-2">
+            <ImageIcon className="text-blue-600" /> Novo Anúncio
+          </h2>
+          
+          <div className="flex flex-col gap-6">
+            <div className="relative border-2 border-dashed border-slate-200 rounded-3xl p-4 transition-all hover:border-blue-400">
+              <input 
+                type="file" 
+                accept="image/*"
+                onChange={handleFileChange}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
+              {preview ? (
+                <div className="relative">
+                  <img src={preview} alt="Preview" className="w-full h-48 object-cover rounded-2xl" />
+                  <button 
+                    onClick={() => setFile(null)}
+                    className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full shadow-lg"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center py-10">
+                  <ImageIcon className="mx-auto text-slate-300 mb-2" size={40} />
+                  <p className="text-sm font-bold text-slate-500 uppercase">Clique para selecionar o Banner</p>
+                  <p className="text-[10px] text-slate-400">Tamanho recomendado: 1200x400px</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-[10px] font-black text-slate-400 uppercase ml-2">WhatsApp de Contato</label>
+              <input 
+                type="text"
+                placeholder="(00) 00000-0000"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 p-4 rounded-2xl font-bold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+              />
+            </div>
+
+            <button 
+              onClick={handlePublicar}
+              disabled={loading}
+              className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all flex items-center justify-center gap-2 ${
+                loading ? 'bg-slate-400' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-100'
+              }`}
+            >
+              {loading ? 'Publicando...' : (
+                <> <Send size={18} /> PUBLICAR NO MURAL </>
+              )}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

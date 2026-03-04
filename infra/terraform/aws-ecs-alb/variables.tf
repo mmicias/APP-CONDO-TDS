@@ -48,20 +48,35 @@ variable "api_domain" {
 }
 
 variable "route53_zone_id" {
-  description = "Hosted zone ID used when create_route53_records is true."
+  description = "Hosted zone ID used when Route53 records are enabled."
   type        = string
   default     = ""
 
   validation {
-    condition     = var.create_route53_records == false || length(var.route53_zone_id) > 0
-    error_message = "route53_zone_id is required when create_route53_records is true."
+    condition = (
+      (var.create_route53_records == false && var.create_app_route53_record == false && var.create_api_route53_record == false) ||
+      length(var.route53_zone_id) > 0
+    )
+    error_message = "route53_zone_id is required when any Route53 record creation flag is enabled."
   }
 }
 
 variable "create_route53_records" {
-  description = "Create A/ALIAS records in Route53 for app_domain and api_domain."
+  description = "Legacy switch: create both app_domain and api_domain Route53 records."
   type        = bool
   default     = false
+}
+
+variable "create_app_route53_record" {
+  description = "Create Route53 A/ALIAS record for app_domain."
+  type        = bool
+  default     = false
+}
+
+variable "create_api_route53_record" {
+  description = "Create Route53 A/ALIAS record for api_domain."
+  type        = bool
+  default     = true
 }
 
 variable "certificate_arn" {

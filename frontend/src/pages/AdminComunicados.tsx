@@ -77,7 +77,7 @@ export const AdminComunicados = () => {
   };
 
   return (
-    <div className="p-8 bg-slate-50 min-h-screen">
+    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
         <button 
           onClick={() => navigate('/admin/dashboard')}
@@ -86,18 +86,21 @@ export const AdminComunicados = () => {
           <ArrowLeft size={20} /> Voltar ao Dashboard
         </button>
 
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center mb-8">
           <h2 className="text-2xl font-bold flex items-center gap-2 text-slate-800">
             <Megaphone className="text-blue-600" /> Gestão do Mural
           </h2>
-          <button onClick={() => setShowModal(true)} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 hover:bg-blue-700 shadow-lg">
+          <button
+            onClick={() => setShowModal(true)}
+            className="bg-blue-600 text-white px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-blue-700 shadow-lg"
+          >
             <Plus size={20} /> Novo Comunicado
           </button>
         </div>
 
         <div className="grid gap-4">
           {comunicados.map(c => (
-            <div key={c.id} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex justify-between items-center">
+            <div key={c.id} className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
               <div>
                 <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-md mb-2 inline-block ${
                   c.tipo === 'URGENTE' ? 'bg-red-100 text-red-600' : 
@@ -115,7 +118,7 @@ export const AdminComunicados = () => {
                   )}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 self-end sm:self-auto">
                 <button onClick={() => handleEdit(c)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"><Edit2 size={18} /></button>
                 <button onClick={() => api.delete(`/comunicados/${c.id}`).then(loadComunicados)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={18} /></button>
               </div>
@@ -126,7 +129,7 @@ export const AdminComunicados = () => {
 
       {showModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl p-8 w-full max-w-lg shadow-2xl">
+          <div className="bg-white rounded-3xl p-4 sm:p-6 w-full max-w-lg shadow-2xl">
             <h3 className="text-xl font-bold mb-6">{editingId ? 'Editar Aviso' : 'Novo Aviso'}</h3>
             <form onSubmit={handleSave} className="space-y-4">
               <input required placeholder="Título" className="w-full p-4 bg-slate-50 rounded-2xl border" value={formData.titulo} onChange={e => setFormData({...formData, titulo: e.target.value})} />

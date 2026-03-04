@@ -60,6 +60,7 @@ Regras:
 - `channel` permitido: `SMS` ou `WHATSAPP`;
 - `portal` inicial: apenas `MORADOR`;
 - se usuario/telefone nao existir, retornar resposta generica igual.
+- cooldown de reenvio validado no backend (`HTTP 429` + `retryAfterSec`).
 
 ## 4.2 Validar OTP
 

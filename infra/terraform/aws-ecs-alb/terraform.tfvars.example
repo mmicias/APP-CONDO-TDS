@@ -12,6 +12,8 @@ app_domain          = "app.seudominio.com"
 api_domain          = "api.seudominio.com"
 certificate_arn     = "arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 create_route53_records = false
+create_app_route53_record = false
+create_api_route53_record = true
 route53_zone_id     = "Z1234567890ABC"
 
 # Imagens publicadas no ECR
@@ -57,13 +59,14 @@ db_name                = "appdb"
 db_username            = "appadmin"
 db_password            = "CHANGE_ME_STRONG_DB_PASSWORD"
 db_engine_version      = "16.3"
-db_instance_class      = "db.t4g.medium"
-db_allocated_storage   = 50
-db_max_allocated_storage = 200
-db_multi_az            = true
-db_backup_retention_days = 7
-db_deletion_protection = true
-db_skip_final_snapshot = false
+db_instance_class      = "db.t3.micro"
+db_allocated_storage   = 20
+db_max_allocated_storage = 20
+db_multi_az            = false
+db_backup_retention_days = 0
+db_deletion_protection = false
+db_skip_final_snapshot = true
+db_enable_performance_insights = false
 
 # S3 de atividades (antes/depois). Lifecycle de 30 dias para descarte automatico
 media_bucket_name          = "app-condo-darly-staging-atividade-midias"

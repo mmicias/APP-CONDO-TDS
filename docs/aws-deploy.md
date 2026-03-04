@@ -1,5 +1,16 @@
 # Deploy AWS - Cenarios Oficiais
 
+## Reset completo do staging (desfazer ambiente AWS)
+
+Script oficial:
+- `scripts/aws/nuke-staging.sh`
+
+Execução:
+- `CONFIRM_DESTROY=NUKE_APP_CONDO_DARLY_STAGING AWS_REGION=us-east-1 ROOT_DOMAIN=techuser.com.br APP_DOMAIN=app.techuser.com.br API_DOMAIN=api.techuser.com.br SSM_PREFIX=/app-condo-darly/staging/backend bash scripts/aws/nuke-staging.sh`
+
+Observação:
+- Para apagar também a hosted zone Route53, adicione `DELETE_HOSTED_ZONE=true`.
+
 Plano completo de execucao (AWS do zero + SaaS + Zeladoria V2):
 - `docs/aws-saas-zeladoria-v2-plan.md`
 - Pacote de aprovacao da Fase 0:

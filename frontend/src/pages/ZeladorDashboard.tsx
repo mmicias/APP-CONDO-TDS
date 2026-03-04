@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ClipboardList, LogOut, Wrench } from 'lucide-react';
+import { Bell, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const ZeladorDashboard = () => {
@@ -33,7 +33,7 @@ export const ZeladorDashboard = () => {
           </p>
         </header>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <button
             onClick={() => navigate('/zeladoria')}
             className="text-left bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
@@ -57,6 +57,19 @@ export const ZeladorDashboard = () => {
             <h2 className="text-lg font-black text-slate-800">Solicitações da Administração</h2>
             <p className="text-slate-500 text-sm mt-1">
               Acesse aqui as solicitações do Sindico e equipe administrartiva do condomínio.
+            </p>
+          </Link>
+
+          <Link
+            to="/zelador/solicitacoes"
+            className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
+          >
+            <div className="w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4">
+              <PackagePlus size={22} />
+            </div>
+            <h2 className="text-lg font-black text-slate-800">Solicitações Zelador</h2>
+            <p className="text-slate-500 text-sm mt-1">
+              Solicite aqui materiais e recursos necessários para o condominio.
             </p>
           </Link>
         </section>

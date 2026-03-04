@@ -1,7 +1,24 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
 
+function resolveApiBaseUrl() {
+  const envApiUrl = ((import.meta as any).env.VITE_API_URL || '').trim();
+  if (envApiUrl) return envApiUrl;
+
+  if (typeof window === 'undefined') {
+    return 'http://localhost:3001';
+  }
+
+  const protocol = window.location.protocol;
+  if (protocol === 'capacitor:' || protocol === 'ionic:') {
+    // Android emulator host loopback. Em dispositivo físico, definir VITE_API_URL explícita.
+    return 'http://10.0.2.2:3001';
+  }
+
+  return `${window.location.protocol}//${window.location.hostname}:3001`;
+}
+
 const api = axios.create({
-  baseURL: (import.meta as any).env.VITE_API_URL || 'http://localhost:3001',
+  baseURL: resolveApiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },

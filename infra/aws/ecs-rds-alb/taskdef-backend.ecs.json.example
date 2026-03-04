@@ -23,7 +23,10 @@
         { "name": "PORT", "value": "3001" },
         { "name": "TRUST_PROXY", "value": "1" },
         { "name": "ENABLE_SWAGGER", "value": "false" },
-        { "name": "CORS_ORIGIN", "value": "https://app.seudominio.com" }
+        { "name": "ENABLE_MORADOR_MODULE", "value": "false" },
+        { "name": "CORS_ORIGIN", "value": "https://app.seudominio.com" },
+        { "name": "FRONTEND_URL", "value": "https://app.seudominio.com" },
+        { "name": "CORS_ALLOW_PRIVATE_NETWORK", "value": "false" }
       ],
       "secrets": [
         {
@@ -52,7 +55,7 @@
         }
       ],
       "healthCheck": {
-        "command": ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3001/docs', (r) => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1));\""] ,
+        "command": ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3001/health || exit 1"] ,
         "interval": 30,
         "timeout": 5,
         "retries": 3,
