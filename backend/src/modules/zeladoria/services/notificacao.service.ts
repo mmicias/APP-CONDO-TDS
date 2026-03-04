@@ -7,7 +7,8 @@ type ZeladoriaEvento =
   | 'TAREFA_RECEBIDA'
   | 'TAREFA_TRABALHANDO'
   | 'TAREFA_FINALIZADA'
-  | 'TAREFA_AVALIADA';
+  | 'TAREFA_AVALIADA'
+  | 'CHECKLIST_ATUALIZADO';
 
 @Injectable()
 export class NotificacaoService {
@@ -67,6 +68,60 @@ export class NotificacaoService {
     this.logger.log(`Push zeladoria ${input.evento} emitido para tarefa ${input.tarefaId} (${input.status})`);
   }
 
+  async notificarChecklistAtualizado(input: {
+    tenantId: string;
+    checklistItemId: string;
+    weekStartAt: string;
+    categoria: string;
+    titulo: string;
+    concluida: boolean;
+    atualizadoPorNome: string | null;
+  }): Promise<void> {
+    const recipients = await this.prisma.user.findMany({
+      where: {
+        tenantId: input.tenantId,
+        role: 'ADMIN',
+      },
+      select: { id: true },
+    });
+
+    if (recipients.length > 0) {
+      await this.prisma.notificacaoPush.createMany({
+        data: recipients.map((user) => ({
+          tenantId: input.tenantId,
+          userId: user.id,
+          modulo: 'ZELADORIA',
+          evento: 'CHECKLIST_ATUALIZADO',
+          titulo: 'Checklist diário atualizado',
+          mensagem: this.resolveMensagemChecklist(input),
+          payload: {
+            checklistItemId: input.checklistItemId,
+            weekStartAt: input.weekStartAt,
+            categoria: input.categoria,
+            titulo: input.titulo,
+            concluida: input.concluida,
+            atualizadoPorNome: input.atualizadoPorNome,
+            timestamp: new Date().toISOString(),
+          },
+        })),
+      });
+    }
+
+    this.gateway.emitChecklistAtualizado({
+      tenantId: input.tenantId,
+      targetRoles: ['ADMIN'],
+      checklistItemId: input.checklistItemId,
+      weekStartAt: input.weekStartAt,
+      categoria: input.categoria,
+      titulo: input.titulo,
+      concluida: input.concluida,
+      atualizadoPorNome: input.atualizadoPorNome,
+      timestamp: new Date().toISOString(),
+    });
+
+    this.logger.log(`Push zeladoria CHECKLIST_ATUALIZADO emitido para item ${input.checklistItemId}`);
+  }
+
   private resolveTitulo(evento: ZeladoriaEvento): string {
     switch (evento) {
       case 'TAREFA_CRIADA':
@@ -79,6 +134,8 @@ export class NotificacaoService {
         return 'Tarefa finalizada pelo zelador';
       case 'TAREFA_AVALIADA':
         return 'Tarefa avaliada pelo síndico';
+      case 'CHECKLIST_ATUALIZADO':
+        return 'Checklist diário atualizado';
       default:
         return 'Atualização de tarefa';
     }
@@ -87,5 +144,16 @@ export class NotificacaoService {
   private resolveMensagem(tarefaId: string, status: ZeladoriaStatus, local?: string | null): string {
     const localLabel = local?.trim() ? ` no local ${local}` : '';
     return `Tarefa ${tarefaId} atualizada para ${status}${localLabel}.`;
+  }
+
+  private resolveMensagemChecklist(input: {
+    categoria: string;
+    titulo: string;
+    concluida: boolean;
+    atualizadoPorNome: string | null;
+  }): string {
+    const autor = input.atualizadoPorNome ? ` por ${input.atualizadoPorNome}` : '';
+    const status = input.concluida ? 'concluída' : 'reaberta';
+    return `${input.categoria}: ${input.titulo} foi ${status}${autor}.`;
   }
 }

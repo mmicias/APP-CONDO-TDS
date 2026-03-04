@@ -3,6 +3,8 @@ set -u
 
 API="${API_URL:-http://localhost:3001}"
 FRONT="${FRONT_URL:-http://localhost:5173}"
+FRONT_HOST_HEADER="${FRONT_HOST_HEADER:-}"
+FRONT_EXPECTED_CODES="${FRONT_EXPECTED_CODES:-200}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@condo.com}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin123}"
 
@@ -12,6 +14,23 @@ FAIL=0
 ok(){ echo "[PASS] $1"; PASS=$((PASS+1)); }
 ko(){ echo "[FAIL] $1"; FAIL=$((FAIL+1)); }
 check(){ local n="$1" g="$2" e="$3"; [ "$g" = "$e" ] && ok "$n (HTTP $g)" || ko "$n (HTTP $g, esperado $e)"; }
+check_in_set() {
+  local name="$1"; local got="$2"; local allowed_csv="$3"
+  if printf ',%s,' "$allowed_csv" | grep -q ",$got,"; then
+    ok "$name (HTTP $got)"
+  else
+    ko "$name (HTTP $got, esperado um de: $allowed_csv)"
+  fi
+}
+curl_front_code() {
+  local output_file="$1"
+  local url="$2"
+  local -a curl_args=(-s -o "$output_file" -w "%{http_code}")
+  if [ -n "$FRONT_HOST_HEADER" ]; then
+    curl_args+=(-H "Host: $FRONT_HOST_HEADER")
+  fi
+  curl "${curl_args[@]}" "$url"
+}
 
 check_sse(){
   local name="$1"
@@ -37,7 +56,7 @@ B64
 
 # base checks
 code=$(curl -s -o /tmp/qa_docs.out -w "%{http_code}" "$API/docs"); check "API docs" "$code" "200"
-code=$(curl -s -o /tmp/qa_front.out -w "%{http_code}" "$FRONT"); check "Frontend root" "$code" "200"
+code=$(curl_front_code /tmp/qa_front.out "$FRONT"); check_in_set "Frontend root" "$code" "$FRONT_EXPECTED_CODES"
 
 # login admin
 code=$(curl -s -o /tmp/qa_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}")
@@ -51,7 +70,7 @@ Z_EMAIL="qa.zelador.$TS@condo.com"
 Z_CPF="6$TS"
 code=$(curl -s -o /tmp/qa_zel_create.json -w "%{http_code}" -X POST "$API/users" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d "{\"nome\":\"QA Zelador\",\"email\":\"$Z_EMAIL\",\"cpf\":\"$Z_CPF\",\"password\":\"12345678\",\"apto\":\"00\",\"bloco\":\"ADM\",\"role\":\"ZELADOR\"}")
 check "Users create zelador" "$code" "201"
-code=$(curl -s -o /tmp/qa_zel_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$Z_EMAIL\",\"password\":\"12345678\",\"portal\":\"ZELADOR\"}")
+code=$(curl -s -o /tmp/qa_zel_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"matricula\":\"$Z_CPF\",\"password\":\"12345678\",\"portal\":\"ZELADOR\"}")
 check "Auth login zelador" "$code" "200"
 Z_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_zel_login.json','utf8'));process.stdout.write(j.access_token||'')")
 [ -n "$Z_TOKEN" ] && ok "Token zelador presente" || ko "Token zelador ausente"
@@ -101,14 +120,54 @@ check "Ocorrencias update status" "$code" "200"
 code=$(curl -s -o /tmp/qa_o_del.json -w "%{http_code}" -X DELETE "$API/ocorrencias/$O_ID" -H "Authorization: Bearer $ADMIN_TOKEN")
 check "Ocorrencias delete" "$code" "200"
 
-# OUVIDORIA (C,R, responder)
-code=$(curl -s -o /tmp/qa_ou_create.json -w "%{http_code}" -X POST "$API/ouvidoria" -H "Authorization: Bearer $M_TOKEN" -H 'Content-Type: application/json' -d '{"assunto":"CRUD Ouvidoria","mensagem":"Mensagem QA","tipo":"SUGESTAO"}')
-check "Ouvidoria create" "$code" "201"
+# OUVIDORIA MORADORES (C,R, responder)
+code=$(curl -s -o /tmp/qa_ou_create.json -w "%{http_code}" -X POST "$API/ouvidoria/moradores" -H "Authorization: Bearer $M_TOKEN" -H 'Content-Type: application/json' -d '{"assunto":"CRUD Ouvidoria","mensagem":"Mensagem QA","tipo":"SUGESTAO"}')
+check "Ouvidoria moradores create" "$code" "201"
 OU_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_ou_create.json','utf8'));process.stdout.write(j.id||'')")
-code=$(curl -s -o /tmp/qa_ou_list.json -w "%{http_code}" "$API/ouvidoria" -H "Authorization: Bearer $ADMIN_TOKEN")
-check "Ouvidoria list" "$code" "200"
-code=$(curl -s -o /tmp/qa_ou_reply.json -w "%{http_code}" -X PATCH "$API/ouvidoria/$OU_ID/responder" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"respostaAdmin":"Resposta QA"}')
-check "Ouvidoria responder" "$code" "200"
+code=$(curl -s -o /tmp/qa_ou_list.json -w "%{http_code}" "$API/ouvidoria/moradores" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Ouvidoria moradores list" "$code" "200"
+code=$(curl -s -o /tmp/qa_ou_reply.json -w "%{http_code}" -X PATCH "$API/ouvidoria/moradores/$OU_ID/responder" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"respostaAdmin":"Resposta QA"}')
+check "Ouvidoria moradores responder" "$code" "200"
+
+# SOLICITACOES DO ZELADOR (C,R,responder)
+code=$(curl -s -o /tmp/qa_sz_create.json -w "%{http_code}" -X POST "$API/ouvidoria/solicitacoes-zelador" -H "Authorization: Bearer $Z_TOKEN" -H 'Content-Type: application/json' -d '{"assunto":"CRUD Solicitação Zelador","mensagem":"Reposição de materiais","tipo":"SOLICITACAO_ZELADOR"}')
+check "Solicitações zelador create" "$code" "201"
+if [ -f /tmp/qa_sz_create.json ]; then
+  SZ_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_sz_create.json','utf8'));process.stdout.write(j.id||'')")
+else
+  SZ_ID=""
+fi
+if [ -z "$SZ_ID" ]; then
+  ko "Solicitações zelador sem ID"
+fi
+code=$(curl -s -o /tmp/qa_sz_list_admin.json -w "%{http_code}" "$API/ouvidoria/solicitacoes-zelador" -H "Authorization: Bearer $ADMIN_TOKEN")
+check "Solicitações zelador list admin" "$code" "200"
+if [ -n "$SZ_ID" ] && [ -f /tmp/qa_ou_list.json ]; then
+  sz_not_in_moradores=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_ou_list.json','utf8'));const id='$SZ_ID';const found=(Array.isArray(list)?list:[]).some((item)=>item.id===id);process.stdout.write(found?'1':'0');")
+else
+  sz_not_in_moradores="2"
+fi
+if [ "$sz_not_in_moradores" = "0" ]; then
+  ok "Solicitação zelador segregada da ouvidoria moradores"
+elif [ "$sz_not_in_moradores" = "2" ]; then
+  ko "Nao foi possivel validar segregacao da solicitacao zelador"
+else
+  ko "Solicitação zelador apareceu na ouvidoria moradores"
+fi
+code=$(curl -s -o /tmp/qa_sz_reply.json -w "%{http_code}" -X PATCH "$API/ouvidoria/solicitacoes-zelador/$SZ_ID/responder" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"respostaAdmin":"Atendido"}')
+check "Solicitações zelador responder" "$code" "200"
+code=$(curl -s -o /tmp/qa_sz_list_zelador.json -w "%{http_code}" "$API/ouvidoria/solicitacoes-zelador" -H "Authorization: Bearer $Z_TOKEN")
+check "Solicitações zelador list zelador" "$code" "200"
+if [ -n "$SZ_ID" ] && [ -f /tmp/qa_sz_list_zelador.json ]; then
+  sz_status_ok=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_sz_list_zelador.json','utf8'));const id='$SZ_ID';const item=(Array.isArray(list)?list:[]).find((x)=>x.id===id);const ok=item&&item.status==='RESPONDIDO';process.stdout.write(ok?'1':'0');")
+else
+  sz_status_ok="0"
+fi
+if [ "$sz_status_ok" = "1" ]; then
+  ok "Solicitação zelador com status RESPONDIDO"
+else
+  ko "Solicitação zelador sem status RESPONDIDO"
+fi
 
 # ANUNCIOS CRUD
 code=$(curl -s -o /tmp/qa_a_create.json -w "%{http_code}" -X POST "$API/anuncios" -H "Authorization: Bearer $ADMIN_TOKEN" -F "whatsapp=55999999999" -F "file=@/tmp/qa_pixel.png;type=image/png")
@@ -186,10 +245,11 @@ check "Auth SSE token" "$code" "200"
 SSE_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_sse_token.json','utf8'));process.stdout.write(j.sse_token||'')")
 check_sse "Zeladoria SSE" "$API/zeladoria/tarefas/stream?token=$SSE_TOKEN"
 check_sse "Morador SSE" "$API/morador/avisos/stream?token=$SSE_TOKEN"
+check_sse "Ouvidoria SSE" "$API/ouvidoria/stream?token=$SSE_TOKEN"
 # frontend module routes smoke
-for route in /dashboard /ocorrencias /ouvidoria /zeladoria /anuncios /morador/avisos /admin/comunicados /admin/usuarios /admin/anuncios; do
-  code=$(curl -s -o /tmp/qa_front_route.out -w "%{http_code}" "$FRONT$route")
-  check "Frontend route $route" "$code" "200"
+for route in /dashboard /ocorrencias /ouvidoria /zeladoria /anuncios /morador/avisos /admin/comunicados /admin/usuarios /admin/anuncios /admin/solicitacoes-zelador /zelador/solicitacoes; do
+  code=$(curl_front_code /tmp/qa_front_route.out "$FRONT$route")
+  check_in_set "Frontend route $route" "$code" "$FRONT_EXPECTED_CODES"
 done
 
 echo ""

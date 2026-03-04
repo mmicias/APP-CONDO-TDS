@@ -50,4 +50,7 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
 - Para trocar flags de release por ambiente, altere:
   - `vite_enable_morador_portal`
   - `vite_enable_morador_module`
+- Para canais WhatsApp configuráveis do módulo morador, use:
+  - `vite_whatsapp_grupo_moradores`
+  - `vite_whatsapp_casa_plan`
 - Se usar `custom_domain_name`, o Terraform aguarda verificação DNS do Amplify.

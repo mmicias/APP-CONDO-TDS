@@ -4,7 +4,7 @@ ENV_FILE_TEST ?= .env.test
 COMPOSE_DEV := docker compose --env-file $(ENV_FILE) -f docker-compose.dev.yml
 COMPOSE_TEST := docker compose --env-file $(ENV_FILE_TEST) -f docker-compose.test.yml
 
-.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-all qa-onda1 qa-otp qa-ui qa-predeploy test-user qa-full docs-serve
+.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-predeploy qa-predeploy-docker test-user qa-full docs-serve
 
 help:
 	@echo "Targets disponiveis:"
@@ -21,11 +21,14 @@ help:
 	@echo "  make test-user    # cria/valida usuario sistemico de teste"
 	@echo "  make qa           # executa QA funcional base"
 	@echo "  make qa-crud      # executa QA funcional CRUD expandido"
-	@echo "  make qa-all       # executa QA base + CRUD expandido"
+	@echo "  make qa-regression# executa QA de regressao dos fluxos criticos"
+	@echo "  make qa-security  # executa QA de seguranca (auth/rbac/hardening)"
+	@echo "  make qa-all       # executa QA base + CRUD + regressao + seguranca"
 	@echo "  make qa-otp       # executa QA de login OTP (telefone)"
 	@echo "  make qa-onda1     # executa QA da Onda1 (portais/servicos/whatsapp)"
 	@echo "  make qa-ui        # valida textos e botoes-chave do dashboard admin"
 	@echo "  make qa-predeploy # executa bateria completa pre-deploy"
+	@echo "  make qa-predeploy-docker # executa bateria pre-deploy dentro da rede docker de teste"
 	@echo "  make qa-full      # cria usuario sistemico e roda QA base"
 	@echo "  make docs-serve   # serve docs localmente em http://localhost:8090"
 
@@ -68,7 +71,13 @@ qa:
 qa-crud:
 	./scripts/qa-crud-expandido.sh
 
-qa-all: qa qa-crud
+qa-regression:
+	./scripts/qa-regression.sh
+
+qa-security:
+	./scripts/qa-security.sh
+
+qa-all: qa qa-crud qa-regression qa-security
 
 qa-otp:
 	./scripts/qa-otp-login.sh
@@ -81,6 +90,9 @@ qa-ui:
 
 qa-predeploy:
 	./scripts/qa-predeploy.sh
+
+qa-predeploy-docker:
+	./scripts/qa-docker-runner.sh
 
 qa-full: test-user qa
 

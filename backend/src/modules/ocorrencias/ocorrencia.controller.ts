@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  UseInterceptors,
   Controller,
   Get,
   Post,
@@ -8,6 +7,12 @@ import {
   Patch,
   Delete,
   Param,
+  Query,
+  Sse,
+  MessageEvent,
+  UnauthorizedException,
+  ForbiddenException,
+  UseInterceptors,
   UseGuards,
   Req,
   UploadedFile,
@@ -15,14 +20,17 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { OcorrenciasService } from './ocorrencia.service';
 import { AuthGuard } from '../auth/auth.guard';
+import { AuthService } from '../auth/auth.service';
 import { MoradorModuleGuard } from '../auth/morador-module.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import * as fs from 'fs';
+import { map, Observable } from 'rxjs';
 import { CreateOcorrenciaDto } from './dto/create-ocorrencia.dto';
 import { UpdateOcorrenciaStatusDto } from './dto/update-ocorrencia-status.dto';
+import { OcorrenciaGateway } from './gateways/ocorrencia.gateway';
 
 const allowedOcorrenciaMimeTypes = new Set([
   'image/jpeg',
@@ -64,11 +72,32 @@ const ocorrenciasUploadDir = join(process.cwd(), process.env.OCCORRENCIAS_UPLOAD
 const maxOcorrenciaUploadSize = Number(process.env.MAX_OCCORRENCIA_UPLOAD_SIZE || 50 * 1024 * 1024);
 
 @Controller('ocorrencias')
-@UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
 export class OcorrenciasController {
-  constructor(private readonly ocorrenciasService: OcorrenciasService) {}
+  constructor(
+    private readonly ocorrenciasService: OcorrenciasService,
+    private readonly ocorrenciaGateway: OcorrenciaGateway,
+    private readonly authService: AuthService,
+  ) {}
+
+  @Sse('stream')
+  async stream(@Query('token') token?: string): Promise<Observable<MessageEvent>> {
+    if (!token) {
+      throw new UnauthorizedException('Token ausente');
+    }
+
+    const payload = await this.authService.verifySseToken(token);
+    const role = payload.role.toUpperCase();
+    if (!['ADMIN', 'MORADOR', 'ZELADOR'].includes(role)) {
+      throw new ForbiddenException('Acesso restrito.');
+    }
+
+    return this.ocorrenciaGateway.stream(payload.tenantId, role, payload.sub).pipe(
+      map((streamPayload) => ({ data: streamPayload })),
+    );
+  }
 
   @Post()
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
   @Roles('ADMIN', 'MORADOR')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -111,25 +140,38 @@ export class OcorrenciasController {
       tenantId: req.user.tenantId,
       fotoURL: fileUrl,
       local,
+    }, {
+      id: req.user.sub,
+      role: req.user.role,
     });
   }
 
   @Get()
-  @Roles('ADMIN', 'MORADOR')
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
+  @Roles('ADMIN', 'MORADOR', 'ZELADOR')
   findAll(@Req() req: any) {
-    if (req.user.role === 'ADMIN') {
+    if (req.user.role === 'ADMIN' || req.user.role === 'ZELADOR') {
       return this.ocorrenciasService.findAll(req.user.tenantId);
     }
     return this.ocorrenciasService.findByUser(req.user.tenantId, req.user.sub);
   }
 
   @Patch(':id/status')
-  @Roles('ADMIN')
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
+  @Roles('ADMIN', 'ZELADOR')
   updateStatus(@Param('id') id: string, @Body() dto: UpdateOcorrenciaStatusDto, @Req() req: any) {
-    return this.ocorrenciasService.updateStatus(id, dto.status, req.user.tenantId);
+    return this.ocorrenciasService.updateStatus(
+      id,
+      dto.status,
+      req.user.tenantId,
+      req.user.sub,
+      dto.observacaoAtendimento,
+      req.user.role,
+    );
   }
 
   @Delete(':id')
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
   @Roles('ADMIN')
   async remove(@Param('id') id: string, @Req() req: any) {
     return this.ocorrenciasService.remove(id, req.user.tenantId);

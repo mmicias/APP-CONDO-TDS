@@ -1,12 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateOcorrenciaDto } from './dto/create-ocorrencia.dto';
 import * as fs from 'fs';
 import { join } from 'path';
+import { NotificacaoOcorrenciaService } from './services/notificacao-ocorrencia.service';
+
+type OcorrenciaActor = {
+  id: string;
+  role: 'ADMIN' | 'MORADOR' | 'ZELADOR';
+};
 
 @Injectable()
 export class OcorrenciasService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly notificacaoService: NotificacaoOcorrenciaService,
+  ) {}
 
   async createOcorrencia(userId: string, dto: CreateOcorrenciaDto, tenantId: string, file?: any) {
     return this.prisma.ocorrencia.create({
@@ -22,8 +31,18 @@ export class OcorrenciasService {
     });
   }
 
-  async create(data: any) {
-    return this.prisma.ocorrencia.create({
+  async create(
+    data: {
+      tenantId: string;
+      titulo: string;
+      descricao: string;
+      local: string;
+      fotoURL?: string;
+      moradorId: string;
+    },
+    actor: OcorrenciaActor,
+  ) {
+    const created = await this.prisma.ocorrencia.create({
       data: {
         tenantId: data.tenantId,
         titulo: data.titulo,
@@ -33,6 +52,21 @@ export class OcorrenciasService {
         moradorId: data.moradorId,
       },
     });
+
+    if (actor.role === 'MORADOR' || actor.role === 'ADMIN') {
+      await this.notificacaoService.notificarOcorrenciaCriada({
+        tenantId: data.tenantId,
+        ocorrencia: {
+          id: created.id,
+          titulo: created.titulo,
+          local: created.local,
+          status: created.status,
+          moradorId: created.moradorId,
+        },
+      });
+    }
+
+    return created;
   }
 
   async findAll(tenantId: string) {
@@ -50,16 +84,79 @@ export class OcorrenciasService {
     });
   }
 
-  async updateStatus(id: string, status: string, tenantId: string) {
+  async updateStatus(
+    id: string,
+    status: string,
+    tenantId: string,
+    atendenteId?: string,
+    observacaoAtendimento?: string,
+    atendenteRole?: 'ADMIN' | 'ZELADOR' | 'MORADOR',
+  ) {
     const existing = await this.prisma.ocorrencia.findFirst({ where: { id, tenantId } });
     if (!existing) {
       throw new NotFoundException('Ocorrência não encontrada');
     }
 
-    return this.prisma.ocorrencia.update({
+    const data: {
+      status: string;
+      observacaoAtendimento?: string | null;
+      atendidoPorId?: string | null;
+      atendidoPorNome?: string | null;
+      atendidoEm?: Date | null;
+    } = { status };
+
+    const cleanedObservacao =
+      typeof observacaoAtendimento === 'string' ? observacaoAtendimento.trim() : undefined;
+
+    if (status === 'ABERTO') {
+      data.observacaoAtendimento = cleanedObservacao || null;
+      data.atendidoPorId = null;
+      data.atendidoPorNome = null;
+      data.atendidoEm = null;
+    }
+
+    if (status === 'EM_ANDAMENTO' || status === 'RESOLVIDO') {
+      if (!atendenteId) {
+        throw new BadRequestException('Atendente inválido para atualização da ocorrência.');
+      }
+
+      const atendente = await this.prisma.user.findFirst({
+        where: { id: atendenteId, tenantId },
+        select: { id: true, nome: true },
+      });
+
+      if (!atendente) {
+        throw new NotFoundException('Usuário responsável pelo atendimento não encontrado.');
+      }
+
+      data.atendidoPorId = atendente.id;
+      data.atendidoPorNome = atendente.nome;
+      data.atendidoEm = new Date();
+
+      if (typeof cleanedObservacao !== 'undefined') {
+        data.observacaoAtendimento = cleanedObservacao || null;
+      }
+    }
+
+    const updated = await this.prisma.ocorrencia.update({
       where: { id },
-      data: { status },
+      data,
     });
+
+    if (atendenteRole === 'ADMIN' || atendenteRole === 'ZELADOR') {
+      await this.notificacaoService.notificarStatusAtualizado({
+        tenantId,
+        ocorrencia: {
+          id: updated.id,
+          titulo: updated.titulo,
+          local: updated.local,
+          status: updated.status,
+          moradorId: updated.moradorId,
+        },
+      });
+    }
+
+    return updated;
   }
 
   async remove(id: string, tenantId: string) {

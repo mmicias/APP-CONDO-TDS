@@ -3,6 +3,7 @@ import api from './api';
 export type StatusTarefa = 'CRIADA' | 'RECEBIDA' | 'TRABALHANDO' | 'FINALIZADA' | 'AVALIADA';
 export type TipoTarefa = 'GERAL' | 'ACOMPANHAMENTO_PRESTADOR';
 export type NotaAvaliacao = 'EXCELENTE' | 'BOM';
+export type ChecklistCategoria = 'ZELADORIA' | 'LIMPEZA';
 
 export interface ZeladoriaTarefa {
   id: string;
@@ -73,6 +74,37 @@ export interface AvaliarTarefaInput {
   comentario?: string;
 }
 
+export interface ZeladoriaChecklistItem {
+  id: string;
+  weekStartAt: string;
+  diaSemana: number;
+  categoria: ChecklistCategoria | string;
+  titulo: string;
+  descricao?: string | null;
+  concluida: boolean;
+  concluidaAt?: string | null;
+  concluidaPorId?: string | null;
+  concluidaPorNome?: string | null;
+  updatedAt: string;
+}
+
+export interface ZeladoriaChecklistSemanalResponse {
+  weekStartAt: string;
+  weekEndAt: string;
+  items: ZeladoriaChecklistItem[];
+  summary: {
+    total: number;
+    concluidas: number;
+    pendentes: number;
+    categorias: Array<{
+      categoria: ChecklistCategoria | string;
+      total: number;
+      concluidas: number;
+      pendentes: number;
+    }>;
+  };
+}
+
 export const ZeladoriaService = {
   listar: (params: ListTarefasParams) =>
     api.get<ListTarefasResponse>('/zeladoria/tarefas', { params }),
@@ -104,4 +136,12 @@ export const ZeladoriaService = {
   },
 
   avaliar: (id: string, data: AvaliarTarefaInput) => api.patch<ZeladoriaTarefa>(`/zeladoria/tarefas/${id}/avaliar`, data),
+
+  listarChecklistSemanal: (weekStart?: string) =>
+    api.get<ZeladoriaChecklistSemanalResponse>('/zeladoria/checklist/semana', {
+      params: weekStart ? { weekStart } : undefined,
+    }),
+
+  alternarChecklistItem: (id: string) =>
+    api.patch<ZeladoriaChecklistItem>(`/zeladoria/checklist/items/${id}/toggle`),
 };

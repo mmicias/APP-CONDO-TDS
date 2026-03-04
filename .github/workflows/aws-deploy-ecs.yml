@@ -41,6 +41,8 @@ jobs:
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       PROJECT_NAME: ${{ vars.PROJECT_NAME }}
       VITE_API_URL: ${{ vars.API_URL }}
+      VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
+      VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
 
     steps:
       - name: Checkout
@@ -94,6 +96,8 @@ jobs:
           IMAGE_TAG: ${{ steps.prep.outputs.image_tag }}
           VITE_ENABLE_MORADOR_PORTAL: ${{ steps.prep.outputs.enable_morador }}
           VITE_ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}
+          VITE_WHATSAPP_GRUPO_MORADORES: ${{ env.VITE_WHATSAPP_GRUPO_MORADORES }}
+          VITE_WHATSAPP_CASA_PLAN: ${{ env.VITE_WHATSAPP_CASA_PLAN }}
         run: |
           set -euo pipefail
           ./scripts/aws/build-and-push-ecr.sh | tee /tmp/ecr-build.out

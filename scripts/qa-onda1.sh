@@ -3,6 +3,8 @@ set -u
 
 API="${API_URL:-http://localhost:3001}"
 FRONT="${FRONT_URL:-http://localhost:5173}"
+FRONT_HOST_HEADER="${FRONT_HOST_HEADER:-}"
+FRONT_EXPECTED_CODES="${FRONT_EXPECTED_CODES:-200}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@condo.com}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin123}"
 MORADOR_MODULE_ENABLED="${ENABLE_MORADOR_MODULE:-true}"
@@ -20,6 +22,23 @@ check_code(){
   local name="$1"; local got="$2"; local exp="$3"
   if [ "$got" = "$exp" ]; then ok "$name (HTTP $got)"; else ko "$name (HTTP $got, esperado $exp)"; fi
 }
+check_code_in_set() {
+  local name="$1"; local got="$2"; local allowed_csv="$3"
+  if printf ',%s,' "$allowed_csv" | grep -q ",$got,"; then
+    ok "$name (HTTP $got)"
+  else
+    ko "$name (HTTP $got, esperado um de: $allowed_csv)"
+  fi
+}
+curl_front_code() {
+  local output_file="$1"
+  local url="$2"
+  local -a curl_args=(-s -o "$output_file" -w "%{http_code}")
+  if [ -n "$FRONT_HOST_HEADER" ]; then
+    curl_args+=(-H "Host: $FRONT_HOST_HEADER")
+  fi
+  curl "${curl_args[@]}" "$url"
+}
 
 if [ -z "$EXPECT_MORADOR_LOGIN_CODE" ]; then
   if [ "$MORADOR_MODULE_ENABLED" = "false" ]; then
@@ -33,8 +52,8 @@ fi
 api_health_code=$(curl -s -o /tmp/qa_o1_health.json -w "%{http_code}" "$API/health")
 check_code "API /health" "$api_health_code" "200"
 
-front_code=$(curl -s -o /tmp/qa_o1_front.html -w "%{http_code}" "$FRONT")
-check_code "Frontend root" "$front_code" "200"
+front_code=$(curl_front_code /tmp/qa_o1_front.html "$FRONT")
+check_code_in_set "Frontend root" "$front_code" "$FRONT_EXPECTED_CODES"
 
 # Login Admin no portal correto
 admin_login_code=$(curl -s -o /tmp/qa_o1_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" \
@@ -42,7 +61,10 @@ admin_login_code=$(curl -s -o /tmp/qa_o1_admin_login.json -w "%{http_code}" -X P
   -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\",\"portal\":\"ADMIN\"}")
 check_code "Admin login (portal ADMIN)" "$admin_login_code" "200"
 
-ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
+ADMIN_TOKEN=""
+if [ "$admin_login_code" = "200" ] && [ -f /tmp/qa_o1_admin_login.json ]; then
+  ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
+fi
 if [ "$admin_login_code" = "200" ] && [ -n "$ADMIN_TOKEN" ]; then
   ok "Admin token presente"
 else
@@ -59,10 +81,9 @@ admin_wrong_portal_code=$(curl -s -o /tmp/qa_o1_admin_wrong_portal.json -w "%{ht
 check_code "Admin login (portal ZELADOR) bloqueado" "$admin_wrong_portal_code" "401"
 
 # Criar zelador de teste
-ns=$(date +%s%N)
 ts=$(date +%s)
 Z_EMAIL="qa.zelador.$ts@condo.com"
-Z_CPF=$(printf "%s" "$ns" | tr -dc '0-9' | cut -c1-11)
+Z_CPF="8${ts}"
 
 zelador_create_code=$(curl -s -o /tmp/qa_o1_zelador_create.json -w "%{http_code}" -X POST "$API/users" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -73,10 +94,13 @@ check_code "Criar usuario ZELADOR" "$zelador_create_code" "201"
 # Login Zelador no portal correto
 zelador_login_code=$(curl -s -o /tmp/qa_o1_zelador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$Z_EMAIL\",\"password\":\"12345678\",\"portal\":\"ZELADOR\"}")
+  -d "{\"matricula\":\"$Z_CPF\",\"password\":\"12345678\",\"portal\":\"ZELADOR\"}")
 check_code "Zelador login (portal ZELADOR)" "$zelador_login_code" "200"
 
-Z_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_zelador_login.json','utf8'));process.stdout.write(j.access_token||'')")
+Z_TOKEN=""
+if [ "$zelador_login_code" = "200" ] && [ -f /tmp/qa_o1_zelador_login.json ]; then
+  Z_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_zelador_login.json','utf8'));process.stdout.write(j.access_token||'')")
+fi
 if [ "$zelador_login_code" = "200" ] && [ -n "$Z_TOKEN" ]; then
   ok "Zelador token presente"
 else
@@ -86,12 +110,12 @@ fi
 # Login Zelador em portal errado deve falhar
 zelador_wrong_portal_code=$(curl -s -o /tmp/qa_o1_zelador_wrong_portal.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$Z_EMAIL\",\"password\":\"12345678\",\"portal\":\"ADMIN\"}")
+  -d "{\"matricula\":\"$Z_CPF\",\"password\":\"12345678\",\"portal\":\"ADMIN\"}")
 check_code "Zelador login (portal ADMIN) bloqueado" "$zelador_wrong_portal_code" "401"
 
 # Morador registrado; login esperado depende da flag de modulo
 M_EMAIL="qa.morador.$ts@condo.com"
-M_CPF=$(printf "%s" "$ns" | tr -dc '0-9' | rev | cut -c1-11 | rev)
+M_CPF="9${ts}"
 
 morador_register_code=$(curl -s -o /tmp/qa_o1_morador_register.json -w "%{http_code}" -X POST "$API/auth/register" \
   -H 'Content-Type: application/json' \
@@ -102,7 +126,10 @@ morador_login_code=$(curl -s -o /tmp/qa_o1_morador_login.json -w "%{http_code}" 
   -H 'Content-Type: application/json' \
   -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\",\"portal\":\"MORADOR\"}")
 check_code "Morador login portal MORADOR" "$morador_login_code" "$EXPECT_MORADOR_LOGIN_CODE"
-M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")
+M_TOKEN=""
+if [ "$morador_login_code" = "200" ] && [ -f /tmp/qa_o1_morador_login.json ]; then
+  M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")
+fi
 if [ "$morador_login_code" = "200" ] && [ -n "$M_TOKEN" ]; then
   ok "Morador token presente"
 fi
@@ -141,8 +168,62 @@ tarefa_finalizar_code=$(curl -s -o /tmp/qa_o1_tarefa_finalizar.json -w "%{http_c
   -d '{"observacaoFinal":"Finalizada no QA Onda1"}')
 check_code "Zeladoria finalizar tarefa" "$tarefa_finalizar_code" "200"
 
+# Fluxo dedicado de Solicitações do Zelador
+sol_zel_create_code=$(curl -s -o /tmp/qa_o1_sol_zel_create.json -w "%{http_code}" -X POST "$API/ouvidoria/solicitacoes-zelador" \
+  -H "Authorization: Bearer $Z_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"assunto":"Solicitacao Onda1","mensagem":"Reposicao de materiais de limpeza","tipo":"SOLICITACAO_ZELADOR"}')
+check_code "Solicitações zelador criar" "$sol_zel_create_code" "201"
+
+if [ -f /tmp/qa_o1_sol_zel_create.json ]; then
+  SOL_ZEL_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_sol_zel_create.json','utf8'));process.stdout.write(j.id||'')")
+else
+  SOL_ZEL_ID=""
+fi
+if [ -n "$SOL_ZEL_ID" ]; then
+  ok "Solicitação do zelador criada com ID"
+else
+  ko "Solicitação do zelador sem ID"
+fi
+
+sol_zel_admin_list_code=$(curl -s -o /tmp/qa_o1_sol_zel_admin_list.json -w "%{http_code}" "$API/ouvidoria/solicitacoes-zelador" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Solicitações zelador listar (admin)" "$sol_zel_admin_list_code" "200"
+
+ouv_moradores_admin_list_code=$(curl -s -o /tmp/qa_o1_ouv_moradores_admin_list.json -w "%{http_code}" "$API/ouvidoria/moradores" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Ouvidoria moradores listar (admin)" "$ouv_moradores_admin_list_code" "200"
+
+if [ -n "$SOL_ZEL_ID" ] && [ -f /tmp/qa_o1_ouv_moradores_admin_list.json ]; then
+  sol_zel_isolated=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_o1_ouv_moradores_admin_list.json','utf8'));const id='$SOL_ZEL_ID';const found=(Array.isArray(list)?list:[]).some((item)=>item.id===id);process.stdout.write(found?'1':'0');")
+  if [ "$sol_zel_isolated" = "0" ]; then
+    ok "Solicitação zelador segregada da ouvidoria de moradores"
+  else
+    ko "Solicitação zelador apareceu indevidamente na ouvidoria de moradores"
+  fi
+fi
+
+sol_zel_reply_code=$(curl -s -o /tmp/qa_o1_sol_zel_reply.json -w "%{http_code}" -X PATCH "$API/ouvidoria/solicitacoes-zelador/$SOL_ZEL_ID/responder" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"respostaAdmin":"Recebido no QA Onda1"}')
+check_code "Solicitações zelador responder (admin)" "$sol_zel_reply_code" "200"
+
+sol_zel_zelador_list_code=$(curl -s -o /tmp/qa_o1_sol_zel_zelador_list.json -w "%{http_code}" "$API/ouvidoria/solicitacoes-zelador" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Solicitações zelador listar (zelador)" "$sol_zel_zelador_list_code" "200"
+
+if [ -n "$SOL_ZEL_ID" ] && [ -f /tmp/qa_o1_sol_zel_zelador_list.json ]; then
+  sol_zel_status_ok=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_o1_sol_zel_zelador_list.json','utf8'));const id='$SOL_ZEL_ID';const item=(Array.isArray(list)?list:[]).find((x)=>x.id===id);const ok=item&&item.status==='RESPONDIDO'&&String(item.respostaAdmin||'').length>0;process.stdout.write(ok?'1':'0');")
+  if [ "$sol_zel_status_ok" = "1" ]; then
+    ok "Solicitação zelador respondida e visível para o zelador"
+  else
+    ko "Solicitação zelador sem resposta/status esperado"
+  fi
+fi
+
 # Servicos agendados (ADMIN)
-SERVICO_DATA=$(date -u -d '+1 day' +"%Y-%m-%dT%H:%M:%SZ")
+SERVICO_DATA=$(node -e "const d=new Date(Date.now()+24*60*60*1000);process.stdout.write(d.toISOString().replace(/\\.\\d{3}Z$/, 'Z'));")
 servico_create_code=$(curl -s -o /tmp/qa_o1_servico_create.json -w "%{http_code}" -X POST "$API/servicos-agendados" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
@@ -208,6 +289,13 @@ if [ -n "$SSE_TOKEN" ]; then
     ok "Zeladoria SSE handshake"
   else
     ko "Zeladoria SSE handshake (HTTP $sse_code)"
+  fi
+
+  ouvidoria_sse_code=$(curl -s --max-time 2 -o /tmp/qa_o1_ouv_sse.txt -w "%{http_code}" "$API/ouvidoria/stream?token=$SSE_TOKEN" || true)
+  if [ "$ouvidoria_sse_code" = "200" ]; then
+    ok "Ouvidoria SSE handshake"
+  else
+    ko "Ouvidoria SSE handshake (HTTP $ouvidoria_sse_code)"
   fi
 else
   ko "SSE token ausente"

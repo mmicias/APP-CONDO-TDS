@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -8,6 +8,7 @@ import {
   ListTarefasParams,
   StatusTarefa,
   TipoTarefa,
+  ZeladoriaChecklistSemanalResponse,
   ZeladoriaService,
   ZeladoriaTarefa,
 } from '../services/zeladoria';
@@ -60,28 +61,59 @@ const TASK_STATUS_VALUES: StatusTarefa[] = [
   'AVALIADA',
 ];
 
-const getInitialStatusFromQuery = (): StatusTarefa | undefined => {
+const DIA_SEMANA_LABEL: Record<number, string> = {
+  1: 'Segunda',
+  2: 'Terça',
+  3: 'Quarta',
+  4: 'Quinta',
+  5: 'Sexta',
+  6: 'Sábado',
+  7: 'Domingo',
+};
+
+const getCurrentWeekStartDateInput = () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const day = today.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  today.setDate(today.getDate() + diffToMonday);
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const date = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${date}`;
+};
+
+type ZeladoriaViewMode = 'geral' | 'minhas' | 'solicitacoes';
+
+const getStatusFromQuery = (): StatusTarefa | undefined => {
   if (typeof window === 'undefined') return undefined;
   const rawStatus = new URLSearchParams(window.location.search).get('status');
   if (!rawStatus) return undefined;
   return TASK_STATUS_VALUES.includes(rawStatus as StatusTarefa) ? (rawStatus as StatusTarefa) : undefined;
 };
 
+const getViewModeFromQuery = (): ZeladoriaViewMode => {
+  if (typeof window === 'undefined') return 'geral';
+  const rawView = new URLSearchParams(window.location.search).get('view');
+  if (rawView === 'minhas' || rawView === 'solicitacoes') {
+    return rawView;
+  }
+  return 'geral';
+};
+
 export const Zeladoria = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const isZelador = user?.role === 'ZELADOR';
+  const [viewMode] = useState<ZeladoriaViewMode>(() => getViewModeFromQuery());
+  const [initialStatus] = useState<StatusTarefa | undefined>(() => getStatusFromQuery());
   const [tarefas, setTarefas] = useState<ZeladoriaTarefa[]>([]);
   const [loading, setLoading] = useState(false);
-  const [filters, setFilters] = useState<ListTarefasParams>(() => {
-    const initialStatus = getInitialStatusFromQuery();
-    return {
-      page: 1,
-      limit: 10,
-      sortBy: 'createdAt',
-      sortOrder: 'desc',
-      ...(initialStatus ? { status: initialStatus } : {}),
-    };
+  const [filters, setFilters] = useState<ListTarefasParams>({
+    page: 1,
+    limit: 10,
+    sortBy: 'createdAt',
+    sortOrder: 'desc',
   });
   const [meta, setMeta] = useState({
     page: 1,
@@ -95,12 +127,62 @@ export const Zeladoria = () => {
   const [finalizacaoDrafts, setFinalizacaoDrafts] = useState<Record<string, FinalizacaoDraft>>({});
   const [avaliacaoDrafts, setAvaliacaoDrafts] = useState<Record<string, AvaliacaoDraft>>({});
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [checklistSemanal, setChecklistSemanal] = useState<ZeladoriaChecklistSemanalResponse | null>(null);
+  const [checklistLoading, setChecklistLoading] = useState(false);
+  const [checklistActionId, setChecklistActionId] = useState<string | null>(null);
+  const [checklistWeekStart, setChecklistWeekStart] = useState<string>(getCurrentWeekStartDateInput);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const filtersRef = useRef(filters);
 
   useEffect(() => {
     filtersRef.current = filters;
   }, [filters]);
+
+  const buildDefaultFilters = (): ListTarefasParams => {
+    const next: ListTarefasParams = {
+      page: 1,
+      limit: 10,
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+    };
+
+    if (isZelador && viewMode === 'solicitacoes') {
+      next.status = 'CRIADA';
+      return next;
+    }
+
+    if (isZelador && viewMode === 'minhas' && user?.id) {
+      next.funcionarioId = user.id;
+      next.sortBy = 'updatedAt';
+      next.sortOrder = 'desc';
+      return next;
+    }
+
+    if (initialStatus) {
+      next.status = initialStatus;
+    }
+
+    return next;
+  };
+
+  const enforceViewFilters = (next: ListTarefasParams): ListTarefasParams => {
+    if (isZelador && viewMode === 'solicitacoes') {
+      return {
+        ...next,
+        status: 'CRIADA',
+        funcionarioId: undefined,
+      };
+    }
+
+    if (isZelador && viewMode === 'minhas' && user?.id) {
+      return {
+        ...next,
+        funcionarioId: user.id,
+      };
+    }
+
+    return next;
+  };
 
   const loadTarefas = async (nextFilters = filters) => {
     try {
@@ -115,9 +197,30 @@ export const Zeladoria = () => {
     }
   };
 
+  const loadChecklistSemanal = async (weekStart = checklistWeekStart) => {
+    try {
+      setChecklistLoading(true);
+      const res = await ZeladoriaService.listarChecklistSemanal(weekStart);
+      setChecklistSemanal(res.data);
+    } catch (error) {
+      console.error('Erro ao carregar checklist semanal da zeladoria:', error);
+    } finally {
+      setChecklistLoading(false);
+    }
+  };
+
   useEffect(() => {
-    void loadTarefas();
-  }, []);
+    if (!user) return;
+    const next = buildDefaultFilters();
+    setFilters(next);
+    void loadTarefas(next);
+  }, [user?.id, user?.role, viewMode]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!isAdmin && !isZelador) return;
+    void loadChecklistSemanal(checklistWeekStart);
+  }, [user?.id, user?.role, checklistWeekStart]);
 
   useEffect(() => {
     let eventSource: EventSource | null = null;
@@ -138,7 +241,10 @@ export const Zeladoria = () => {
         };
 
         eventSource.onmessage = async () => {
-          await loadTarefas(filtersRef.current);
+          await Promise.all([
+            loadTarefas(filtersRef.current),
+            loadChecklistSemanal(checklistWeekStart),
+          ]);
         };
 
         eventSource.onerror = () => {
@@ -172,10 +278,11 @@ export const Zeladoria = () => {
       eventSource?.close();
       setRealtimeConnected(false);
     };
-  }, []);
+  }, [checklistWeekStart]);
 
   const applyFilters = async (patch: Partial<ListTarefasParams>) => {
-    const next = { ...filters, ...patch, page: patch.page ?? 1 };
+    const merged = { ...filters, ...patch, page: patch.page ?? 1 };
+    const next = enforceViewFilters(merged);
     setFilters(next);
     await loadTarefas(next);
   };
@@ -224,7 +331,7 @@ export const Zeladoria = () => {
     try {
       setActionLoadingId(id);
       await ZeladoriaService.receber(id);
-      await loadTarefas();
+      await loadTarefas(filtersRef.current);
     } catch (error) {
       console.error(error);
       alert('Não foi possível receber a tarefa.');
@@ -237,7 +344,7 @@ export const Zeladoria = () => {
     try {
       setActionLoadingId(id);
       await ZeladoriaService.iniciar(id);
-      await loadTarefas();
+      await loadTarefas(filtersRef.current);
     } catch (error) {
       console.error(error);
       alert('Não foi possível iniciar a tarefa.');
@@ -277,7 +384,7 @@ export const Zeladoria = () => {
         delete next[id];
         return next;
       });
-      await loadTarefas();
+      await loadTarefas(filtersRef.current);
     } catch (error) {
       console.error(error);
       alert('Não foi possível finalizar a tarefa.');
@@ -320,13 +427,451 @@ export const Zeladoria = () => {
         return next;
       });
 
-      await loadTarefas();
+      await loadTarefas(filtersRef.current);
     } catch (error) {
       console.error(error);
       alert('Não foi possível avaliar a tarefa.');
     } finally {
       setActionLoadingId(null);
     }
+  };
+
+  const handleToggleChecklist = async (id: string) => {
+    if (!isZelador) return;
+    try {
+      setChecklistActionId(id);
+      await ZeladoriaService.alternarChecklistItem(id);
+      await loadChecklistSemanal(checklistWeekStart);
+    } catch (error) {
+      console.error(error);
+      alert('Não foi possível atualizar a tarefa diária.');
+    } finally {
+      setChecklistActionId(null);
+    }
+  };
+
+  const formatWeekRange = (weekStartAt?: string, weekEndAt?: string) => {
+    if (!weekStartAt || !weekEndAt) return '';
+    const start = new Date(weekStartAt).toLocaleDateString('pt-BR');
+    const end = new Date(weekEndAt).toLocaleDateString('pt-BR');
+    return `${start} até ${end}`;
+  };
+
+  const isMinhasTarefasView = isZelador && viewMode === 'minhas';
+  const isSolicitacoesAdminView = isZelador && viewMode === 'solicitacoes';
+  const hasFixedStatusByView = isMinhasTarefasView || isSolicitacoesAdminView;
+
+  const pageSubtitle = isSolicitacoesAdminView
+    ? 'Solicitações abertas da síndica e equipe administrativa para receber.'
+    : isMinhasTarefasView
+      ? 'Acompanhe sua rotina semanal e o histórico de solicitações da administração.'
+      : 'Gestão de tarefas operacionais do condomínio';
+
+  const tarefasHistorico = useMemo(
+    () =>
+      isMinhasTarefasView
+        ? tarefas.filter((tarefa) =>
+            ['RECEBIDA', 'TRABALHANDO', 'FINALIZADA', 'AVALIADA'].includes(tarefa.status),
+          )
+        : [],
+    [isMinhasTarefasView, tarefas],
+  );
+
+  const checklistAgrupadoPorDia = useMemo(
+    () =>
+      (checklistSemanal?.items || []).reduce(
+        (acc, item) => {
+          if (!acc[item.diaSemana]) {
+            acc[item.diaSemana] = [];
+          }
+          acc[item.diaSemana].push(item);
+          return acc;
+        },
+        {} as Record<number, ZeladoriaChecklistSemanalResponse['items']>,
+      ),
+    [checklistSemanal?.items],
+  );
+
+  const checklistDias = useMemo(
+    () =>
+      Object.keys(checklistAgrupadoPorDia)
+        .map((dia) => Number(dia))
+        .sort((a, b) => a - b)
+        .filter((dia) => dia >= 1 && dia <= 7),
+    [checklistAgrupadoPorDia],
+  );
+
+  const checklistResumoCategorias = useMemo(
+    () =>
+      checklistSemanal?.summary.categorias.slice().sort((a, b) => a.categoria.localeCompare(b.categoria)) || [],
+    [checklistSemanal?.summary.categorias],
+  );
+
+  const checklistConcluidasPercentual = useMemo(
+    () =>
+      checklistSemanal?.summary.total
+        ? Math.round((checklistSemanal.summary.concluidas / checklistSemanal.summary.total) * 100)
+        : 0,
+    [checklistSemanal?.summary.concluidas, checklistSemanal?.summary.total],
+  );
+
+  const renderTaskCard = (tarefa: ZeladoriaTarefa) => {
+    const draft = getFinalizacaoDraft(tarefa.id);
+    const avaliacaoDraft = getAvaliacaoDraft(tarefa.id);
+
+    return (
+      <article
+        key={tarefa.id}
+        className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm flex flex-col gap-4"
+      >
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-bold text-slate-800">{tarefa.titulo}</h3>
+            <p className="text-slate-600 text-sm">{tarefa.descricao}</p>
+            {tarefa.local && (
+              <p className="text-xs font-bold text-slate-400 uppercase mt-2">Local: {tarefa.local}</p>
+            )}
+            {tarefa.tipo === 'ACOMPANHAMENTO_PRESTADOR' && (
+              <div className="mt-3 text-xs text-slate-600 space-y-1">
+                {tarefa.empresaNome && (
+                  <p>
+                    <strong>Empresa:</strong> {tarefa.empresaNome}
+                  </p>
+                )}
+                {tarefa.responsavelNome && (
+                  <p>
+                    <strong>Responsável:</strong> {tarefa.responsavelNome}
+                  </p>
+                )}
+                {tarefa.servicoNome && (
+                  <p>
+                    <strong>Serviço:</strong> {tarefa.servicoNome}
+                  </p>
+                )}
+                {tarefa.previstoInicioAt && (
+                  <p>
+                    <strong>Serviço Agendado:</strong> {new Date(tarefa.previstoInicioAt).toLocaleString()}
+                  </p>
+                )}
+                {(tarefa.anexosAntes?.length || 0) > 0 && (
+                  <p>
+                    <strong>Anexos Antes:</strong>{' '}
+                    {tarefa.anexosAntes.map((url, index) => (
+                      <a
+                        key={`antes-${tarefa.id}-${index}`}
+                        href={resolveMediaUrl(url)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 underline mr-2"
+                      >
+                        Arquivo {index + 1}
+                      </a>
+                    ))}
+                  </p>
+                )}
+                {(tarefa.anexosDepois?.length || 0) > 0 && (
+                  <p>
+                    <strong>Anexos Depois:</strong>{' '}
+                    {tarefa.anexosDepois.map((url, index) => (
+                      <a
+                        key={`depois-${tarefa.id}-${index}`}
+                        href={resolveMediaUrl(url)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 underline mr-2"
+                      >
+                        Arquivo {index + 1}
+                      </a>
+                    ))}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+          <span
+            className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${statusColorMap[tarefa.status]}`}
+          >
+            {statusLabelMap[tarefa.status]}
+          </span>
+        </div>
+
+        <div className="text-xs text-slate-500 flex flex-wrap gap-4">
+          <span>Criada: {new Date(tarefa.createdAt).toLocaleString()}</span>
+          {tarefa.funcionarioId && <span>Responsável: {tarefa.funcionarioId}</span>}
+          {tarefa.startedAt && <span>Início: {new Date(tarefa.startedAt).toLocaleString()}</span>}
+          {tarefa.finishedAt && <span>Fim: {new Date(tarefa.finishedAt).toLocaleString()}</span>}
+          {tarefa.avaliadoAt && <span>Avaliada: {new Date(tarefa.avaliadoAt).toLocaleString()}</span>}
+        </div>
+
+        {isZelador && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2">
+              {tarefa.status === 'CRIADA' && (
+                <button
+                  onClick={() => handleReceber(tarefa.id)}
+                  disabled={actionLoadingId === tarefa.id}
+                  className="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-black uppercase hover:bg-amber-700 disabled:opacity-60 flex items-center gap-1"
+                >
+                  <Inbox size={14} /> Receber
+                </button>
+              )}
+              {tarefa.status === 'RECEBIDA' && (
+                <button
+                  onClick={() => handleIniciar(tarefa.id)}
+                  disabled={actionLoadingId === tarefa.id}
+                  className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-black uppercase hover:bg-blue-700 disabled:opacity-60 flex items-center gap-1"
+                >
+                  <PlayCircle size={14} /> Iniciar
+                </button>
+              )}
+              {tarefa.status === 'TRABALHANDO' && (
+                <button
+                  onClick={() => handleFinalizar(tarefa.id)}
+                  disabled={actionLoadingId === tarefa.id}
+                  className="px-3 py-2 rounded-xl bg-green-600 text-white text-xs font-black uppercase hover:bg-green-700 disabled:opacity-60 flex items-center gap-1"
+                >
+                  <CheckCircle2 size={14} /> Finalizar
+                </button>
+              )}
+            </div>
+
+            {tarefa.status === 'TRABALHANDO' && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                <textarea
+                  placeholder="Observação de finalização"
+                  className="md:col-span-3 p-3 rounded-xl bg-white border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  value={draft.observacaoFinal}
+                  onChange={(e) => updateFinalizacaoDraft(tarefa.id, { observacaoFinal: e.target.value })}
+                />
+
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <p className="text-xs font-bold text-slate-600 mb-2">Anexos Antes (Zelador)</p>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    onChange={(e) =>
+                      updateFinalizacaoDraft(tarefa.id, {
+                        anexosAntes: Array.from(e.target.files || []),
+                      })
+                    }
+                  />
+                  {draft.anexosAntes.length > 0 && (
+                    <p className="text-[11px] text-slate-500 mt-2">
+                      {draft.anexosAntes.length} arquivo(s) selecionado(s)
+                    </p>
+                  )}
+                </div>
+
+                <div className="p-3 rounded-xl bg-white border border-slate-200 md:col-span-2">
+                  <p className="text-xs font-bold text-slate-600 mb-2">Anexos Depois (Zelador)</p>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    onChange={(e) =>
+                      updateFinalizacaoDraft(tarefa.id, {
+                        anexosDepois: Array.from(e.target.files || []),
+                      })
+                    }
+                  />
+                  {draft.anexosDepois.length > 0 && (
+                    <p className="text-[11px] text-slate-500 mt-2">
+                      {draft.anexosDepois.length} arquivo(s) selecionado(s)
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {isAdmin && tarefa.status === 'FINALIZADA' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-violet-50 border border-violet-200 rounded-2xl p-3">
+            <div className="md:col-span-1">
+              <label className="text-xs font-bold text-slate-600 block mb-1">Nota da avaliação</label>
+              <select
+                className="w-full p-3 rounded-xl bg-white border border-slate-200"
+                value={avaliacaoDraft.nota}
+                onChange={(e) =>
+                  updateAvaliacaoDraft(tarefa.id, {
+                    nota: e.target.value as AvaliacaoDraft['nota'],
+                  })
+                }
+              >
+                <option value="EXCELENTE">EXCELENTE</option>
+                <option value="BOM">BOM</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="text-xs font-bold text-slate-600 block mb-1">Comentário</label>
+              <textarea
+                placeholder="Obrigatório quando a nota for BOM"
+                className="w-full p-3 rounded-xl bg-white border border-slate-200 outline-none focus:ring-2 focus:ring-violet-500 text-sm"
+                value={avaliacaoDraft.comentario}
+                onChange={(e) => updateAvaliacaoDraft(tarefa.id, { comentario: e.target.value })}
+              />
+            </div>
+
+            <div className="md:col-span-3 flex justify-end">
+              <button
+                onClick={() => handleAvaliar(tarefa.id)}
+                disabled={actionLoadingId === tarefa.id}
+                className="px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-black uppercase hover:bg-violet-700 disabled:opacity-60 flex items-center gap-1"
+              >
+                <ClipboardCheck size={14} /> Avaliar tarefa
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tarefa.status === 'AVALIADA' && (
+          <div className="bg-violet-50 border border-violet-200 rounded-2xl p-3 text-xs text-slate-700">
+            <p>
+              <strong>Nota:</strong> {tarefa.avaliacaoNota || 'N/A'}
+            </p>
+            {tarefa.avaliacaoComentario && (
+              <p className="mt-1">
+                <strong>Comentário:</strong> {tarefa.avaliacaoComentario}
+              </p>
+            )}
+          </div>
+        )}
+      </article>
+    );
+  };
+
+  const renderTaskSection = (items: ZeladoriaTarefa[], emptyText: string) => {
+    if (items.length === 0) {
+      return (
+        <div className="bg-white border border-dashed border-slate-200 rounded-3xl py-14 text-center text-slate-400">
+          {emptyText}
+        </div>
+      );
+    }
+
+    return <div className="grid gap-4">{items.map(renderTaskCard)}</div>;
+  };
+
+  const renderChecklistSemanal = () => {
+    if (checklistLoading) {
+      return (
+        <div className="bg-white border border-slate-100 rounded-3xl p-6 text-sm text-slate-500">
+          Carregando tarefas diárias...
+        </div>
+      );
+    }
+
+    if (!checklistSemanal || checklistSemanal.items.length === 0) {
+      return (
+        <div className="bg-white border border-dashed border-slate-200 rounded-3xl p-6 text-sm text-slate-400">
+          Nenhuma tarefa diária cadastrada para a semana.
+        </div>
+      );
+    }
+
+    return (
+      <section className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
+        <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-base font-black text-slate-800">
+              {isMinhasTarefasView ? 'Tarefas Diárias' : 'Tarefas Diárias do Zelador'}
+            </h2>
+            <p className="text-xs text-slate-500">Acompanhamento das tarefas de rotina na semana.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="date"
+              value={checklistWeekStart}
+              onChange={(e) => setChecklistWeekStart(e.target.value)}
+              className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700"
+            />
+            <span className="text-[11px] font-bold text-slate-500">
+              Semana: {formatWeekRange(checklistSemanal.weekStartAt, checklistSemanal.weekEndAt)}
+            </span>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-2 mb-4">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <p className="text-[11px] text-slate-500 uppercase font-bold">Total</p>
+            <p className="text-lg font-black text-slate-800">{checklistSemanal.summary.total}</p>
+          </div>
+          <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-2">
+            <p className="text-[11px] text-green-700 uppercase font-bold">Concluídas</p>
+            <p className="text-lg font-black text-green-700">{checklistSemanal.summary.concluidas}</p>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
+            <p className="text-[11px] text-amber-700 uppercase font-bold">Pendentes</p>
+            <p className="text-lg font-black text-amber-700">{checklistSemanal.summary.pendentes}</p>
+          </div>
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2">
+            <p className="text-[11px] text-blue-700 uppercase font-bold">Progresso</p>
+            <p className="text-lg font-black text-blue-700">{checklistConcluidasPercentual}%</p>
+          </div>
+        </div>
+
+        {checklistResumoCategorias.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {checklistResumoCategorias.map((categoria) => (
+              <span
+                key={`cat-${categoria.categoria}`}
+                className="text-[11px] font-bold uppercase px-2 py-1 rounded-full border border-slate-200 bg-slate-50 text-slate-600"
+              >
+                {categoria.categoria}: {categoria.concluidas}/{categoria.total}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="space-y-3">
+          {checklistDias.map((dia) => (
+            <div key={`dia-${dia}`} className="border border-slate-200 rounded-2xl p-3 bg-slate-50">
+              <h3 className="text-sm font-black text-slate-700 mb-2">{DIA_SEMANA_LABEL[dia]}</h3>
+              <div className="space-y-2">
+                {(checklistAgrupadoPorDia[dia] || []).map((item) => (
+                  <label
+                    key={item.id}
+                    className={`flex items-start gap-3 rounded-xl border p-3 ${
+                      item.concluida ? 'border-green-200 bg-green-50' : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={item.concluida}
+                      onChange={() => handleToggleChecklist(item.id)}
+                      disabled={!isZelador || checklistActionId === item.id}
+                      className="mt-1 w-4 h-4 rounded border-slate-300 accent-blue-600 disabled:opacity-50"
+                    />
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-bold text-slate-800">{item.titulo}</p>
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                          {item.categoria}
+                        </span>
+                        {item.concluida && (
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-green-200 text-green-800">
+                            Concluída
+                          </span>
+                        )}
+                      </div>
+                      {item.descricao && <p className="text-xs text-slate-600 mt-1">{item.descricao}</p>}
+                      {item.concluidaAt && (
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Concluída em {new Date(item.concluidaAt).toLocaleString('pt-BR')}
+                          {item.concluidaPorNome ? ` por ${item.concluidaPorNome}` : ''}
+                        </p>
+                      )}
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
   };
 
   return (
@@ -345,7 +890,7 @@ export const Zeladoria = () => {
                 <Wrench className="text-blue-600" size={22} />
                 Zeladoria
               </h1>
-              <p className="text-slate-500 text-sm">Gestão de tarefas operacionais do condomínio</p>
+              <p className="text-slate-500 text-sm">{pageSubtitle}</p>
             </div>
           </div>
           <div
@@ -445,22 +990,26 @@ export const Zeladoria = () => {
           </form>
         )}
 
+        {isAdmin && <div className="mb-6">{renderChecklistSemanal()}</div>}
+
         <section className="bg-white border border-slate-100 rounded-3xl p-5 mb-6 shadow-sm">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <select
-              className="p-3 rounded-xl bg-slate-50 border border-slate-200"
-              value={filters.status || ''}
-              onChange={(e) =>
-                applyFilters({ status: (e.target.value || undefined) as StatusTarefa | undefined })
-              }
-            >
-              <option value="">Todos status</option>
-              <option value="CRIADA">Criada</option>
-              <option value="RECEBIDA">Recebida</option>
-              <option value="TRABALHANDO">Trabalhando</option>
-              <option value="FINALIZADA">Finalizada</option>
-              <option value="AVALIADA">Avaliada</option>
-            </select>
+          <div className={`grid grid-cols-1 ${hasFixedStatusByView ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-3`}>
+            {!hasFixedStatusByView && (
+              <select
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200"
+                value={filters.status || ''}
+                onChange={(e) =>
+                  applyFilters({ status: (e.target.value || undefined) as StatusTarefa | undefined })
+                }
+              >
+                <option value="">Todos status</option>
+                <option value="CRIADA">Criada</option>
+                <option value="RECEBIDA">Recebida</option>
+                <option value="TRABALHANDO">Trabalhando</option>
+                <option value="FINALIZADA">Finalizada</option>
+                <option value="AVALIADA">Avaliada</option>
+              </select>
+            )}
             <input
               placeholder="Buscar por título/descrição/local"
               className="p-3 rounded-xl bg-slate-50 border border-slate-200 md:col-span-2"
@@ -495,239 +1044,29 @@ export const Zeladoria = () => {
 
         {loading ? (
           <div className="text-center py-20 text-slate-400 font-medium">Carregando tarefas...</div>
+        ) : isMinhasTarefasView ? (
+          <div className="space-y-6">
+            {renderChecklistSemanal()}
+
+            <section>
+              <header className="mb-3">
+                <h2 className="text-base font-black text-slate-800">Histórico de Solicitações</h2>
+                <p className="text-xs text-slate-500">
+                  Acompanhe aqui o histórico das suas solicitações recebidas da administração.
+                </p>
+              </header>
+              {renderTaskSection(
+                tarefasHistorico,
+                'Nenhuma solicitação recebida no histórico até o momento.',
+              )}
+            </section>
+          </div>
         ) : tarefas.length === 0 ? (
           <div className="bg-white border border-dashed border-slate-200 rounded-3xl py-20 text-center text-slate-400">
             Nenhuma tarefa encontrada.
           </div>
         ) : (
-          <div className="grid gap-4">
-            {tarefas.map((tarefa) => {
-              const draft = getFinalizacaoDraft(tarefa.id);
-              const avaliacaoDraft = getAvaliacaoDraft(tarefa.id);
-
-              return (
-                <article
-                  key={tarefa.id}
-                  className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm flex flex-col gap-4"
-                >
-                  <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
-                    <div>
-                      <h3 className="text-lg font-bold text-slate-800">{tarefa.titulo}</h3>
-                      <p className="text-slate-600 text-sm">{tarefa.descricao}</p>
-                      {tarefa.local && (
-                        <p className="text-xs font-bold text-slate-400 uppercase mt-2">Local: {tarefa.local}</p>
-                      )}
-                      {tarefa.tipo === 'ACOMPANHAMENTO_PRESTADOR' && (
-                        <div className="mt-3 text-xs text-slate-600 space-y-1">
-                          {tarefa.empresaNome && (
-                            <p>
-                              <strong>Empresa:</strong> {tarefa.empresaNome}
-                            </p>
-                          )}
-                          {tarefa.responsavelNome && (
-                            <p>
-                              <strong>Responsável:</strong> {tarefa.responsavelNome}
-                            </p>
-                          )}
-                          {tarefa.servicoNome && (
-                            <p>
-                              <strong>Serviço:</strong> {tarefa.servicoNome}
-                            </p>
-                          )}
-                          {tarefa.previstoInicioAt && (
-                            <p>
-                              <strong>Serviço Agendado:</strong> {new Date(tarefa.previstoInicioAt).toLocaleString()}
-                            </p>
-                          )}
-                          {(tarefa.anexosAntes?.length || 0) > 0 && (
-                            <p>
-                              <strong>Anexos Antes:</strong>{' '}
-                              {tarefa.anexosAntes.map((url, index) => (
-                                <a
-                                  key={`antes-${tarefa.id}-${index}`}
-                                  href={resolveMediaUrl(url)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-blue-600 underline mr-2"
-                                >
-                                  Arquivo {index + 1}
-                                </a>
-                              ))}
-                            </p>
-                          )}
-                          {(tarefa.anexosDepois?.length || 0) > 0 && (
-                            <p>
-                              <strong>Anexos Depois:</strong>{' '}
-                              {tarefa.anexosDepois.map((url, index) => (
-                                <a
-                                  key={`depois-${tarefa.id}-${index}`}
-                                  href={resolveMediaUrl(url)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-blue-600 underline mr-2"
-                                >
-                                  Arquivo {index + 1}
-                                </a>
-                              ))}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <span
-                      className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${statusColorMap[tarefa.status]}`}
-                    >
-                      {statusLabelMap[tarefa.status]}
-                    </span>
-                  </div>
-
-                  <div className="text-xs text-slate-500 flex flex-wrap gap-4">
-                    <span>Criada: {new Date(tarefa.createdAt).toLocaleString()}</span>
-                    {tarefa.funcionarioId && <span>Responsável: {tarefa.funcionarioId}</span>}
-                    {tarefa.startedAt && <span>Início: {new Date(tarefa.startedAt).toLocaleString()}</span>}
-                    {tarefa.finishedAt && <span>Fim: {new Date(tarefa.finishedAt).toLocaleString()}</span>}
-                    {tarefa.avaliadoAt && <span>Avaliada: {new Date(tarefa.avaliadoAt).toLocaleString()}</span>}
-                  </div>
-
-                  {isZelador && (
-                    <div className="flex flex-col gap-3">
-                      <div className="flex flex-wrap gap-2">
-                        {tarefa.status === 'CRIADA' && (
-                          <button
-                            onClick={() => handleReceber(tarefa.id)}
-                            disabled={actionLoadingId === tarefa.id}
-                            className="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-black uppercase hover:bg-amber-700 disabled:opacity-60 flex items-center gap-1"
-                          >
-                            <Inbox size={14} /> Receber
-                          </button>
-                        )}
-                        {tarefa.status === 'RECEBIDA' && (
-                          <button
-                            onClick={() => handleIniciar(tarefa.id)}
-                            disabled={actionLoadingId === tarefa.id}
-                            className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-black uppercase hover:bg-blue-700 disabled:opacity-60 flex items-center gap-1"
-                          >
-                            <PlayCircle size={14} /> Iniciar
-                          </button>
-                        )}
-                        {tarefa.status === 'TRABALHANDO' && (
-                          <button
-                            onClick={() => handleFinalizar(tarefa.id)}
-                            disabled={actionLoadingId === tarefa.id}
-                            className="px-3 py-2 rounded-xl bg-green-600 text-white text-xs font-black uppercase hover:bg-green-700 disabled:opacity-60 flex items-center gap-1"
-                          >
-                            <CheckCircle2 size={14} /> Finalizar
-                          </button>
-                        )}
-                      </div>
-
-                      {tarefa.status === 'TRABALHANDO' && (
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
-                          <textarea
-                            placeholder="Observação de finalização"
-                            className="md:col-span-3 p-3 rounded-xl bg-white border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                            value={draft.observacaoFinal}
-                            onChange={(e) => updateFinalizacaoDraft(tarefa.id, { observacaoFinal: e.target.value })}
-                          />
-
-                          <div className="p-3 rounded-xl bg-white border border-slate-200">
-                            <p className="text-xs font-bold text-slate-600 mb-2">Anexos Antes (Zelador)</p>
-                            <input
-                              type="file"
-                              accept="image/*,video/*"
-                              multiple
-                              onChange={(e) =>
-                                updateFinalizacaoDraft(tarefa.id, {
-                                  anexosAntes: Array.from(e.target.files || []),
-                                })
-                              }
-                            />
-                            {draft.anexosAntes.length > 0 && (
-                              <p className="text-[11px] text-slate-500 mt-2">
-                                {draft.anexosAntes.length} arquivo(s) selecionado(s)
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="p-3 rounded-xl bg-white border border-slate-200 md:col-span-2">
-                            <p className="text-xs font-bold text-slate-600 mb-2">Anexos Depois (Zelador)</p>
-                            <input
-                              type="file"
-                              accept="image/*,video/*"
-                              multiple
-                              onChange={(e) =>
-                                updateFinalizacaoDraft(tarefa.id, {
-                                  anexosDepois: Array.from(e.target.files || []),
-                                })
-                              }
-                            />
-                            {draft.anexosDepois.length > 0 && (
-                              <p className="text-[11px] text-slate-500 mt-2">
-                                {draft.anexosDepois.length} arquivo(s) selecionado(s)
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {isAdmin && tarefa.status === 'FINALIZADA' && (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-violet-50 border border-violet-200 rounded-2xl p-3">
-                      <div className="md:col-span-1">
-                        <label className="text-xs font-bold text-slate-600 block mb-1">Nota da avaliação</label>
-                        <select
-                          className="w-full p-3 rounded-xl bg-white border border-slate-200"
-                          value={avaliacaoDraft.nota}
-                          onChange={(e) =>
-                            updateAvaliacaoDraft(tarefa.id, {
-                              nota: e.target.value as AvaliacaoDraft['nota'],
-                            })
-                          }
-                        >
-                          <option value="EXCELENTE">EXCELENTE</option>
-                          <option value="BOM">BOM</option>
-                        </select>
-                      </div>
-
-                      <div className="md:col-span-2">
-                        <label className="text-xs font-bold text-slate-600 block mb-1">Comentário</label>
-                        <textarea
-                          placeholder="Obrigatório quando a nota for BOM"
-                          className="w-full p-3 rounded-xl bg-white border border-slate-200 outline-none focus:ring-2 focus:ring-violet-500 text-sm"
-                          value={avaliacaoDraft.comentario}
-                          onChange={(e) => updateAvaliacaoDraft(tarefa.id, { comentario: e.target.value })}
-                        />
-                      </div>
-
-                      <div className="md:col-span-3 flex justify-end">
-                        <button
-                          onClick={() => handleAvaliar(tarefa.id)}
-                          disabled={actionLoadingId === tarefa.id}
-                          className="px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-black uppercase hover:bg-violet-700 disabled:opacity-60 flex items-center gap-1"
-                        >
-                          <ClipboardCheck size={14} /> Avaliar tarefa
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {tarefa.status === 'AVALIADA' && (
-                    <div className="bg-violet-50 border border-violet-200 rounded-2xl p-3 text-xs text-slate-700">
-                      <p>
-                        <strong>Nota:</strong> {tarefa.avaliacaoNota || 'N/A'}
-                      </p>
-                      {tarefa.avaliacaoComentario && (
-                        <p className="mt-1">
-                          <strong>Comentário:</strong> {tarefa.avaliacaoComentario}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
+          <div className="grid gap-4">{tarefas.map(renderTaskCard)}</div>
         )}
 
         <footer className="mt-6 flex items-center justify-between bg-white border border-slate-100 rounded-2xl px-4 py-3">

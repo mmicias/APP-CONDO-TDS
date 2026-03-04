@@ -180,6 +180,10 @@ model Ocorrencia {
   local     String
   fotoURL   String?  @default("")
   status    String   @default("ABERTO")
+  observacaoAtendimento String?
+  atendidoPorId         String?
+  atendidoPorNome       String?
+  atendidoEm            DateTime?
   moradorId String
   morador   User     @relation(fields: [moradorId], references: [id])
   createdAt DateTime @default(now())
@@ -248,6 +252,25 @@ model ZeladoriaTarefa {
   updatedAt           DateTime  @updatedAt
 
   @@index([tenantId, status, createdAt])
+}
+
+model ZeladoriaChecklistItem {
+  id             String   @id @default(uuid())
+  tenantId       String   @default("tenant-default")
+  weekStartAt    DateTime
+  diaSemana      Int
+  categoria      String
+  titulo         String
+  descricao      String?
+  concluida      Boolean  @default(false)
+  concluidaAt    DateTime?
+  concluidaPorId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([tenantId, weekStartAt, diaSemana, categoria, titulo])
+  @@index([tenantId, weekStartAt, diaSemana])
+  @@index([tenantId, concluida, updatedAt])
 }
 
 model MoradorAviso {

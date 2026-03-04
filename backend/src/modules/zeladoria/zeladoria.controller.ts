@@ -27,6 +27,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateTarefaDto } from './dto/create-tarefa.dto';
 import { FinalizarTarefaDto } from './dto/finalizar-tarefa.dto';
+import { ListChecklistSemanalDto } from './dto/list-checklist-semanal.dto';
 import { ListTarefasDto } from './dto/list-tarefas.dto';
 import { UpdateTarefaDto } from './dto/update-tarefa.dto';
 import { AvaliarTarefaDto } from './dto/avaliar-tarefa.dto';
@@ -126,6 +127,23 @@ export class ZeladoriaController {
   @Roles('ADMIN', 'ZELADOR')
   findAll(@Query() filters: ListTarefasDto, @Request() req: any) {
     return this.zeladoriaService.findAll(filters, req.user.tenantId);
+  }
+
+  @Get('checklist/semana')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ADMIN', 'ZELADOR')
+  listarChecklistSemanal(@Query() query: ListChecklistSemanalDto, @Request() req: any) {
+    return this.zeladoriaService.listarChecklistSemanal(req.user.tenantId, query.weekStart);
+  }
+
+  @Patch('checklist/items/:id/toggle')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ZELADOR')
+  alternarChecklistItem(
+    @Param('id') checklistItemId: string,
+    @Request() req: { user: { sub: string; tenantId: string } },
+  ) {
+    return this.zeladoriaService.alternarChecklistItem(checklistItemId, req.user.sub, req.user.tenantId);
   }
 
   @Patch('tarefas/:id')

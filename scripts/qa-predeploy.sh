@@ -2,7 +2,7 @@
 set -u
 
 API="${API_URL:-http://localhost:3001}"
-WAIT_TIMEOUT_SEC="${WAIT_TIMEOUT_SEC:-120}"
+WAIT_TIMEOUT_SEC="${WAIT_TIMEOUT_SEC:-240}"
 WAIT_INTERVAL_SEC="${WAIT_INTERVAL_SEC:-2}"
 
 PASS=0
@@ -55,7 +55,9 @@ run_step "Aguardar API /health" wait_for_api
 run_step "Criar/validar usuario sistemico" ./scripts/create-system-test-user.sh
 run_step "QA funcional base" ./scripts/qa-local.sh
 run_step "QA CRUD expandido" ./scripts/qa-crud-expandido.sh
-run_step "QA OTP (telefone)" ./scripts/qa-otp-login.sh
+run_step "QA regressao" ./scripts/qa-regression.sh
+run_step "QA seguranca" ./scripts/qa-security.sh
+run_step "QA OTP (telefone)" env API_BASE="$API" ./scripts/qa-otp-login.sh
 run_step "QA Onda1 (portais + servicos + whatsapp)" ./scripts/qa-onda1.sh
 run_step "QA UI Dashboard Admin" ./scripts/qa-ui-admin-dashboard.sh
 

@@ -13,6 +13,8 @@ github_access_token = "CHANGE_ME"
 vite_api_url               = "https://api.techuser.com.br"
 vite_enable_morador_portal = false
 vite_enable_morador_module = false
+vite_whatsapp_grupo_moradores = ""
+vite_whatsapp_casa_plan       = ""
 
 custom_domain_name   = "techuser.com.br"
 custom_domain_prefix = "app"

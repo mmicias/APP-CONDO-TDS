@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+set -u
+
+API="${API_URL:-http://localhost:3001}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@condo.com}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin123}"
+DASHBOARD_FILE="${DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
+
+PASS=0
+FAIL=0
+
+ok(){ echo "[PASS] $1"; PASS=$((PASS+1)); }
+ko(){ echo "[FAIL] $1"; FAIL=$((FAIL+1)); }
+check_code(){
+  local name="$1"; local got="$2"; local exp="$3"
+  if [ "$got" = "$exp" ]; then ok "$name (HTTP $got)"; else ko "$name (HTTP $got, esperado $exp)"; fi
+}
+
+base64 -d > /tmp/qa_reg_pixel.png <<'B64'
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WnN6P8AAAAASUVORK5CYII=
+B64
+
+code=$(curl -s -o /tmp/qa_reg_health.json -w "%{http_code}" "$API/health")
+check_code "API health" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_reg_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}")
+check_code "Admin login" "$code" "200"
+ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
+if [ -z "$ADMIN_TOKEN" ]; then
+  ko "Token admin ausente"
+  echo ""
+  echo "Resumo regressao: PASS=$PASS FAIL=$FAIL"
+  exit 1
+fi
+
+ts=$(date +%s)
+Z_EMAIL="qa.reg.zelador.$ts@condo.com"
+Z_CPF="5${ts}"
+M_EMAIL="qa.reg.morador.$ts@condo.com"
+M_CPF="4${ts}"
+
+code=$(curl -s -o /tmp/qa_reg_zelador_create.json -w "%{http_code}" -X POST "$API/users" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"nome\":\"QA Regressao Zelador\",\"email\":\"$Z_EMAIL\",\"cpf\":\"$Z_CPF\",\"apto\":\"00\",\"bloco\":\"ADM\",\"password\":\"12345678\",\"role\":\"ZELADOR\"}")
+check_code "Criar zelador" "$code" "201"
+
+code=$(curl -s -o /tmp/qa_reg_zelador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d "{\"matricula\":\"$Z_CPF\",\"password\":\"12345678\",\"portal\":\"ZELADOR\"}")
+check_code "Login zelador" "$code" "200"
+Z_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_zelador_login.json','utf8'));process.stdout.write(j.access_token||'')")
+if [ -z "$Z_TOKEN" ]; then
+  ko "Token zelador ausente"
+fi
+
+code=$(curl -s -o /tmp/qa_reg_morador_register.json -w "%{http_code}" -X POST "$API/auth/register" \
+  -H 'Content-Type: application/json' \
+  -d "{\"nome\":\"QA Regressao Morador\",\"email\":\"$M_EMAIL\",\"cpf\":\"$M_CPF\",\"apto\":\"101\",\"bloco\":\"A\",\"password\":\"12345678\"}")
+check_code "Registrar morador" "$code" "201"
+
+code=$(curl -s -o /tmp/qa_reg_morador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\"}")
+check_code "Login morador" "$code" "200"
+M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")
+if [ -z "$M_TOKEN" ]; then
+  ko "Token morador ausente"
+fi
+
+# Regressao 1: fluxo ocorrencias com atendimento
+code=$(curl -s -o /tmp/qa_reg_occ_create.json -w "%{http_code}" -X POST "$API/ocorrencias" \
+  -H "Authorization: Bearer $M_TOKEN" \
+  -F "titulo=Regressao ocorrencia" \
+  -F "descricao=Validar atendimento com observacao" \
+  -F "local=Bloco A" \
+  -F "file=@/tmp/qa_reg_pixel.png;type=image/png")
+check_code "Ocorrencia criada por morador" "$code" "201"
+OCC_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_occ_create.json','utf8'));process.stdout.write(j.id||'')")
+
+code=$(curl -s -o /tmp/qa_reg_occ_update.json -w "%{http_code}" -X PATCH "$API/ocorrencias/$OCC_ID/status" \
+  -H "Authorization: Bearer $Z_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"status":"EM_ANDAMENTO","observacaoAtendimento":"Equipe de zeladoria acionada."}')
+check_code "Ocorrencia atualizada por zelador" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_reg_occ_admin_list.json -w "%{http_code}" "$API/ocorrencias" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Admin lista ocorrencias" "$code" "200"
+
+occ_admin_check=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_reg_occ_admin_list.json','utf8'));const id='$OCC_ID';const item=(Array.isArray(list)?list:[]).find((x)=>x.id===id);const ok=item&&item.status==='EM_ANDAMENTO'&&String(item.observacaoAtendimento||'').length>0&&String(item.atendidoPorId||'').length>0;process.stdout.write(ok?'1':'0');")
+if [ "$occ_admin_check" = "1" ]; then
+  ok "Dados de atendimento persistidos na ocorrencia"
+else
+  ko "Dados de atendimento ausentes na ocorrencia"
+fi
+
+code=$(curl -s -o /tmp/qa_reg_occ_morador_list.json -w "%{http_code}" "$API/ocorrencias" \
+  -H "Authorization: Bearer $M_TOKEN")
+check_code "Morador lista ocorrencias" "$code" "200"
+occ_morador_check=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_reg_occ_morador_list.json','utf8'));const id='$OCC_ID';const item=(Array.isArray(list)?list:[]).find((x)=>x.id===id);const ok=item&&item.status==='EM_ANDAMENTO';process.stdout.write(ok?'1':'0');")
+if [ "$occ_morador_check" = "1" ]; then
+  ok "Morador enxerga status atualizado da ocorrencia"
+else
+  ko "Morador nao enxerga status atualizado da ocorrencia"
+fi
+
+# Regressao 2: checklist semanal zeladoria
+code=$(curl -s -o /tmp/qa_reg_tarefa_create.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"titulo":"Tarefa regressao checklist","descricao":"Validar checklist semanal","local":"Portaria"}')
+check_code "Admin cria tarefa zeladoria" "$code" "201"
+
+code=$(curl -s -o /tmp/qa_reg_checklist_zelador.json -w "%{http_code}" "$API/zeladoria/checklist/semana" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Zelador lista checklist semanal" "$code" "200"
+
+CHECKLIST_ITEM_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_zelador.json','utf8'));const item=(j.items||[])[0]||{};process.stdout.write(item.id||'')")
+CHECKLIST_WEEK_START=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_zelador.json','utf8'));process.stdout.write(j.weekStartAt||'')")
+CHECKLIST_BEFORE_DONE=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_zelador.json','utf8'));const item=(j.items||[]).find((x)=>x.id==='${CHECKLIST_ITEM_ID}')||{};process.stdout.write(item.concluida?'1':'0')")
+if [ -z "$CHECKLIST_ITEM_ID" ]; then
+  ko "Checklist semanal sem item para teste"
+else
+  ok "Checklist semanal retornou item para validacao"
+fi
+
+code=$(curl -s -o /tmp/qa_reg_checklist_toggle.json -w "%{http_code}" -X PATCH "$API/zeladoria/checklist/items/$CHECKLIST_ITEM_ID/toggle" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Zelador alterna checklist" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_reg_checklist_admin.json -w "%{http_code}" "$API/zeladoria/checklist/semana?weekStart=$CHECKLIST_WEEK_START" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Admin lista checklist apos toggle" "$code" "200"
+checklist_after=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_admin.json','utf8'));const item=(j.items||[]).find((x)=>x.id==='${CHECKLIST_ITEM_ID}')||{};const before='${CHECKLIST_BEFORE_DONE}'==='1';const after=!!item.concluida;const hasOwner=String(item.concluidaPorNome||'').length>0;const ok=(before!==after)&&(!after||hasOwner);process.stdout.write(ok?'1':'0');")
+if [ "$checklist_after" = "1" ]; then
+  ok "Toggle do checklist refletido para administracao"
+else
+  ko "Toggle do checklist nao refletiu para administracao"
+fi
+
+# Regressao 3: segregacao de solicitacoes do zelador
+code=$(curl -s -o /tmp/qa_reg_sol_zel_create.json -w "%{http_code}" -X POST "$API/ouvidoria/solicitacoes-zelador" \
+  -H "Authorization: Bearer $Z_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"assunto":"Regressao solicitacao zelador","mensagem":"Solicito materiais para limpeza.","tipo":"SOLICITACAO_ZELADOR"}')
+check_code "Zelador cria solicitacao dedicada" "$code" "201"
+SOL_ZEL_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_sol_zel_create.json','utf8'));process.stdout.write(j.id||'')")
+
+code=$(curl -s -o /tmp/qa_reg_ouv_moradores_admin.json -w "%{http_code}" "$API/ouvidoria/moradores" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Admin lista ouvidoria moradores" "$code" "200"
+segregacao_ok=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_reg_ouv_moradores_admin.json','utf8'));const id='$SOL_ZEL_ID';const found=(Array.isArray(list)?list:[]).some((x)=>x.id===id);process.stdout.write(found?'0':'1');")
+if [ "$segregacao_ok" = "1" ]; then
+  ok "Solicitacao zelador permanece segregada da ouvidoria moradores"
+else
+  ko "Solicitacao zelador apareceu na ouvidoria de moradores"
+fi
+
+code=$(curl -s -o /tmp/qa_reg_sol_zel_reply.json -w "%{http_code}" -X PATCH "$API/ouvidoria/solicitacoes-zelador/$SOL_ZEL_ID/responder" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"respostaAdmin":"Recebido e planejado para esta semana."}')
+check_code "Admin responde solicitacao do zelador" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_reg_sol_zel_list_zelador.json -w "%{http_code}" "$API/ouvidoria/solicitacoes-zelador" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Zelador consulta solicitacoes apos resposta" "$code" "200"
+sol_status_ok=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_reg_sol_zel_list_zelador.json','utf8'));const id='$SOL_ZEL_ID';const item=(Array.isArray(list)?list:[]).find((x)=>x.id===id);const ok=item&&item.status==='RESPONDIDO'&&String(item.respostaAdmin||'').length>0;process.stdout.write(ok?'1':'0');")
+if [ "$sol_status_ok" = "1" ]; then
+  ok "Fluxo de resposta admin<->zelador consistente"
+else
+  ko "Fluxo de resposta admin<->zelador inconsistente"
+fi
+
+# Regressao 4: SSE endpoints novos e existentes
+code=$(curl -s -o /tmp/qa_reg_sse_admin.json -w "%{http_code}" -X POST "$API/auth/sse-token" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Gerar SSE token admin" "$code" "200"
+ADMIN_SSE_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_sse_admin.json','utf8'));process.stdout.write(j.sse_token||'')")
+
+code=$(curl -s -o /tmp/qa_reg_sse_morador.json -w "%{http_code}" -X POST "$API/auth/sse-token" \
+  -H "Authorization: Bearer $M_TOKEN")
+check_code "Gerar SSE token morador" "$code" "200"
+MORADOR_SSE_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_sse_morador.json','utf8'));process.stdout.write(j.sse_token||'')")
+
+occ_sse_admin=$(curl -s --max-time 2 -o /tmp/qa_reg_occ_sse_admin.txt -w "%{http_code}" "$API/ocorrencias/stream?token=$ADMIN_SSE_TOKEN" || true)
+check_code "SSE ocorrencias para admin" "$occ_sse_admin" "200"
+
+occ_sse_morador=$(curl -s --max-time 2 -o /tmp/qa_reg_occ_sse_morador.txt -w "%{http_code}" "$API/ocorrencias/stream?token=$MORADOR_SSE_TOKEN" || true)
+check_code "SSE ocorrencias para morador" "$occ_sse_morador" "200"
+
+zel_sse_admin=$(curl -s --max-time 2 -o /tmp/qa_reg_zel_sse_admin.txt -w "%{http_code}" "$API/zeladoria/tarefas/stream?token=$ADMIN_SSE_TOKEN" || true)
+check_code "SSE zeladoria para admin" "$zel_sse_admin" "200"
+
+# Regressao 5: textos e opcoes do dashboard morador
+if [ -f "$DASHBOARD_FILE" ]; then
+  for pattern in \
+    "Canais de Contato" \
+    "Terra Do Sol Moradores" \
+    "Casa Plan" \
+    "Utilidade Pública" \
+    "Violência contra a Mulher" \
+    "Conselho Tutelar - Suzano/SP" \
+    "Links Úteis"; do
+    if grep -Fq "$pattern" "$DASHBOARD_FILE"; then
+      ok "Dashboard contém: $pattern"
+    else
+      ko "Dashboard não contém: $pattern"
+    fi
+  done
+else
+  ko "Arquivo de dashboard não encontrado: $DASHBOARD_FILE"
+fi
+
+echo ""
+echo "Resumo regressao: PASS=$PASS FAIL=$FAIL"
+if [ "$FAIL" -gt 0 ]; then
+  exit 1
+fi

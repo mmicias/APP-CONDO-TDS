@@ -85,6 +85,18 @@ variable "vite_enable_morador_module" {
   default     = false
 }
 
+variable "vite_whatsapp_grupo_moradores" {
+  description = "Optional value injected as VITE_WHATSAPP_GRUPO_MORADORES."
+  type        = string
+  default     = ""
+}
+
+variable "vite_whatsapp_casa_plan" {
+  description = "Optional value injected as VITE_WHATSAPP_CASA_PLAN."
+  type        = string
+  default     = ""
+}
+
 variable "custom_domain_name" {
   description = "Root domain to associate in Amplify (example: techuser.com.br). Leave empty to skip domain association."
   type        = string

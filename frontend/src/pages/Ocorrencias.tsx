@@ -18,7 +18,10 @@ export const Ocorrencias = () => {
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [form, setForm] = useState({ titulo: '', descricao: '', local: '' });
+  const [respostasDraft, setRespostasDraft] = useState<Record<string, string>>({});
+  const [statusLoadingId, setStatusLoadingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
 
   // URL base para renderizar anexos da API no mesmo ambiente do frontend/dispositivo móvel
   const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
@@ -32,6 +35,82 @@ export const Ocorrencias = () => {
   };
 
   useEffect(() => { loadData(); }, []);
+
+  useEffect(() => {
+    let eventSource: EventSource | null = null;
+    let reconnectTimer: number | null = null;
+    let cancelled = false;
+
+    const connect = async () => {
+      try {
+        const { data } = await api.post<{ sse_token: string }>('/auth/sse-token');
+        if (cancelled) return;
+
+        const streamUrl = `${API_URL}/ocorrencias/stream?token=${encodeURIComponent(data.sse_token)}`;
+        eventSource = new EventSource(streamUrl);
+
+        eventSource.onopen = () => {
+          setRealtimeConnected(true);
+        };
+
+        eventSource.onmessage = async () => {
+          await loadData();
+        };
+
+        eventSource.onerror = () => {
+          setRealtimeConnected(false);
+          eventSource?.close();
+          eventSource = null;
+
+          if (!cancelled) {
+            reconnectTimer = window.setTimeout(() => {
+              void connect();
+            }, 3000);
+          }
+        };
+      } catch {
+        setRealtimeConnected(false);
+        if (!cancelled) {
+          reconnectTimer = window.setTimeout(() => {
+            void connect();
+          }, 3000);
+        }
+      }
+    };
+
+    void connect();
+
+    return () => {
+      cancelled = true;
+      if (reconnectTimer) {
+        window.clearTimeout(reconnectTimer);
+      }
+      eventSource?.close();
+      setRealtimeConnected(false);
+    };
+  }, []);
+
+  const updateOcorrenciaStatus = async (id: string, status: 'ABERTO' | 'EM_ANDAMENTO' | 'RESOLVIDO') => {
+    try {
+      setStatusLoadingId(id);
+      const observacaoAtendimento = respostasDraft[id]?.trim();
+      await api.patch(`/ocorrencias/${id}/status`, {
+        status,
+        ...(observacaoAtendimento ? { observacaoAtendimento } : {}),
+      });
+      setRespostasDraft((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      await loadData();
+    } catch (error) {
+      console.error(error);
+      alert('Não foi possível atualizar o status da ocorrência.');
+    } finally {
+      setStatusLoadingId(null);
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -117,6 +196,13 @@ export const Ocorrencias = () => {
             <ArrowLeft size={20} />
           </button>
           <h1 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Ocorrências</h1>
+          <span
+            className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${
+              realtimeConnected ? 'bg-green-100 text-green-700' : 'bg-slate-200 text-slate-600'
+            }`}
+          >
+            {realtimeConnected ? 'Tempo real: conectado' : 'Tempo real: reconectando'}
+          </span>
         </header>
 
         {user?.role === 'MORADOR' && (
@@ -174,7 +260,11 @@ export const Ocorrencias = () => {
                 <div>
                   <div className="flex justify-between items-start mb-2">
                     <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${
-                      item.status === 'RESOLVIDO' ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'
+                      item.status === 'RESOLVIDO'
+                        ? 'bg-green-100 text-green-600'
+                        : item.status === 'EM_ANDAMENTO'
+                          ? 'bg-blue-100 text-blue-600'
+                          : 'bg-amber-100 text-amber-600'
                     }`}>
                       {item.status}
                     </span>
@@ -185,18 +275,60 @@ export const Ocorrencias = () => {
                   <h3 className="text-xl font-black text-slate-800 uppercase truncate">{item.titulo}</h3>
                   <p className="text-slate-400 text-[10px] font-bold flex items-center gap-1 mb-2 uppercase"><MapPin size={12}/> {item.local}</p>
                   <p className="text-slate-600 text-sm line-clamp-3 leading-relaxed">{item.descricao}</p>
+
+                  {(item.observacaoAtendimento || item.atendidoPorNome || item.atendidoEm) && (
+                    <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
+                      <p className="text-[10px] font-black uppercase tracking-wide text-blue-700">
+                        Retorno de Atendimento
+                      </p>
+                      {item.observacaoAtendimento && (
+                        <p className="text-xs text-slate-700 mt-1 whitespace-pre-line">{item.observacaoAtendimento}</p>
+                      )}
+                      {(item.atendidoPorNome || item.atendidoEm) && (
+                        <p className="text-[10px] text-slate-500 mt-1">
+                          {item.atendidoPorNome ? `Atendido por ${item.atendidoPorNome}` : 'Atendimento registrado'}
+                          {item.atendidoEm ? ` em ${new Date(item.atendidoEm).toLocaleString('pt-BR')}` : ''}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {user?.role === 'ADMIN' && (
+                {(user?.role === 'ADMIN' || user?.role === 'ZELADOR') && (
                   <div className="mt-4 pt-4 border-t border-slate-50 flex justify-between items-center">
                     <div className="text-[10px] font-black text-blue-600 bg-blue-50 px-3 py-1 rounded-lg">
                       👤 {item.morador?.nome} | Apto {item.morador?.apto}
                     </div>
-                    {item.status !== 'RESOLVIDO' && (
-                      <button onClick={() => api.patch(`/ocorrencias/${item.id}/status`, {status: 'RESOLVIDO'}).then(loadData)} className="bg-green-600 text-white px-5 py-2 rounded-xl text-[10px] font-black hover:bg-green-700">
-                        RESOLVER
-                      </button>
-                    )}
+                    <div className="flex-1 ml-3">
+                      <textarea
+                        placeholder="Resposta/observação de atendimento (visível ao morador)"
+                        className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs mb-2"
+                        value={respostasDraft[item.id] || ''}
+                        onChange={(e) =>
+                          setRespostasDraft((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                      />
+                      <div className="flex items-center justify-end gap-2">
+                        {item.status === 'ABERTO' && (
+                          <button
+                            onClick={() => updateOcorrenciaStatus(item.id, 'EM_ANDAMENTO')}
+                            disabled={statusLoadingId === item.id}
+                            className="bg-blue-600 text-white px-4 py-2 rounded-xl text-[10px] font-black hover:bg-blue-700 disabled:opacity-60"
+                          >
+                            ATENDER
+                          </button>
+                        )}
+                        {item.status !== 'RESOLVIDO' && (
+                          <button
+                            onClick={() => updateOcorrenciaStatus(item.id, 'RESOLVIDO')}
+                            disabled={statusLoadingId === item.id}
+                            className="bg-green-600 text-white px-4 py-2 rounded-xl text-[10px] font-black hover:bg-green-700 disabled:opacity-60"
+                          >
+                            RESOLVER
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>

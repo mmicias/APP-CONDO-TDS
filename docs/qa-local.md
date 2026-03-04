@@ -28,6 +28,12 @@ Para validação completa pré-deploy (base + CRUD + OTP + Onda1):
 make qa-predeploy
 ```
 
+Para ambientes onde o host não acessa `localhost:3001`/`localhost:5173` (ex.: sandbox isolado), execute a bateria dentro da rede Docker:
+
+```bash
+make qa-predeploy-docker
+```
+
 ## Variáveis opcionais
 
 ```bash
@@ -44,13 +50,40 @@ ADMIN_PASSWORD=admin123 \
 - Users (permissão por role)
 - Comunicados
 - Ocorrências (inclui upload)
-- Ouvidoria
+- Ouvidoria Moradores (`/ouvidoria/moradores`)
+- Solicitações do Zelador (`/ouvidoria/solicitacoes-zelador`)
 - Anúncios (inclui upload)
 - Zeladoria (inclui SSE)
 - Morador/Avisos (inclui upload antes/depois + SSE)
 - Áreas
 - Transparência
-- Frontend (root + rota do módulo morador)
+- Frontend (rotas principais, incluindo dashboard admin e solicitações do zelador)
+
+## Regressão
+
+Script dedicado para validar fluxos críticos recentes:
+- atendimento de ocorrências (observação + atendente)
+- checklist semanal do zelador refletindo para admin
+- segregação de solicitações do zelador em ouvidoria
+- SSE de ocorrências/zeladoria
+- textos-chave no dashboard do morador
+
+```bash
+./scripts/qa-regression.sh
+```
+
+## Segurança
+
+Script dedicado para validar hardening:
+- bloqueio sem token (`401`)
+- RBAC por perfil (`403`)
+- bloqueio de upload inválido
+- rejeição de token SSE/JWT inválido
+- varredura de padrões de segredo hardcoded
+
+```bash
+./scripts/qa-security.sh
+```
 
 ## Fluxo OTP Morador (telefone)
 

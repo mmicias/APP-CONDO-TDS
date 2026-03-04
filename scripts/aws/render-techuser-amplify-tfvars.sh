@@ -15,6 +15,8 @@ BRANCH_STAGE="${BRANCH_STAGE:-PRODUCTION}"
 VITE_API_URL="${VITE_API_URL:-https://api.techuser.com.br}"
 VITE_ENABLE_MORADOR_PORTAL="${VITE_ENABLE_MORADOR_PORTAL:-false}"
 VITE_ENABLE_MORADOR_MODULE="${VITE_ENABLE_MORADOR_MODULE:-false}"
+VITE_WHATSAPP_GRUPO_MORADORES="${VITE_WHATSAPP_GRUPO_MORADORES:-}"
+VITE_WHATSAPP_CASA_PLAN="${VITE_WHATSAPP_CASA_PLAN:-}"
 
 CUSTOM_DOMAIN_NAME="${CUSTOM_DOMAIN_NAME:-techuser.com.br}"
 CUSTOM_DOMAIN_PREFIX="${CUSTOM_DOMAIN_PREFIX:-app}"
@@ -36,6 +38,8 @@ branch_stage   = "${BRANCH_STAGE}"
 vite_api_url               = "${VITE_API_URL}"
 vite_enable_morador_portal = ${VITE_ENABLE_MORADOR_PORTAL}
 vite_enable_morador_module = ${VITE_ENABLE_MORADOR_MODULE}
+vite_whatsapp_grupo_moradores = "${VITE_WHATSAPP_GRUPO_MORADORES}"
+vite_whatsapp_casa_plan       = "${VITE_WHATSAPP_CASA_PLAN}"
 
 custom_domain_name   = "${CUSTOM_DOMAIN_NAME}"
 custom_domain_prefix = "${CUSTOM_DOMAIN_PREFIX}"

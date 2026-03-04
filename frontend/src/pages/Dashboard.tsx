@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -16,19 +16,20 @@ import {
   MessageCircle,
   Phone,
   Settings,
+  ShieldCheck,
   UserPlus,
   Users,
   Wrench,
   X,
-  XCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { WhatsappGrupoService } from '../services/whatsappGrupo';
 
 const DISK_DENUNCIAS = [
-  { label: 'Ouvidoria do Condomínio', phone: '(11) 4000-1090' },
-  { label: 'Canal Externo Anônimo', phone: '0800 555 0100' },
+  { label: 'Disque Denúncia (SP)', phone: '181' },
+  { label: 'Conselho Tutelar - Suzano/SP', phone: '(11) 4743-3313' },
+  { label: 'Crimes Ambientais (CETESB)', phone: '0800 500 1350' },
+  { label: 'Maus-tratos Animais (IBAMA)', phone: '0800 61 8080' },
 ];
 
 const CONTATOS_EMERGENCIA = [
@@ -36,12 +37,36 @@ const CONTATOS_EMERGENCIA = [
   { label: 'Bombeiros', phone: '193' },
   { label: 'SAMU', phone: '192' },
   { label: 'Defesa Civil', phone: '199' },
+  { label: 'Violência contra a Mulher', phone: '180' },
 ];
 
 const WHATSAPP_ADMINISTRACAO = '5511914781794';
 const WHATSAPP_SINDICA = '5511948847697';
 const WHATSAPP_PORTARIA = '5511942081533';
 const WHATSAPP_ZELADOR = '5511910454913';
+const WHATSAPP_GRUPO_MORADORES =
+  (import.meta.env.VITE_WHATSAPP_GRUPO_MORADORES as string | undefined)?.trim() ||
+  `https://wa.me/${WHATSAPP_ADMINISTRACAO}`;
+const WHATSAPP_CASA_PLAN =
+  (import.meta.env.VITE_WHATSAPP_CASA_PLAN as string | undefined)?.trim() ||
+  `https://wa.me/${WHATSAPP_ADMINISTRACAO}`;
+
+const CANAIS_CONTATO_WHATSAPP = [
+  { label: 'Administração', value: WHATSAPP_ADMINISTRACAO },
+  { label: 'Síndica', value: WHATSAPP_SINDICA },
+  { label: 'Portaria', value: WHATSAPP_PORTARIA },
+  { label: 'Zelador', value: WHATSAPP_ZELADOR },
+  { label: 'Terra Do Sol Moradores', value: WHATSAPP_GRUPO_MORADORES },
+  { label: 'Casa Plan', value: WHATSAPP_CASA_PLAN },
+];
+
+const LINKS_UTEIS = [
+  { label: 'Prefeitura de Suzano', url: 'https://www.suzano.sp.gov.br/' },
+  { label: 'Escolas Estaduais', url: 'https://desuzano.educacao.sp.gov.br/estaduais/' },
+  { label: 'Escolas Municipais', url: 'https://sme.suzano.sp.gov.br/' },
+  { label: 'Portal Sabesp', url: 'https://agenciavirtual.sabesp.com.br/' },
+  { label: 'Portal EDP Bandeirantes', url: 'https://www.edponline.com.br/' },
+];
 
 interface Comunicado {
   id: string;
@@ -53,23 +78,16 @@ interface Comunicado {
   removeAfterAt?: string | null;
 }
 
-interface WhatsappSolicitacao {
-  id: string;
-  telefoneContato: string;
-  observacaoMorador?: string | null;
-  observacaoAdmin?: string | null;
-  status: 'PENDENTE' | 'APROVADA' | 'REJEITADA';
-  createdAt: string;
-  morador?: {
-    id: string;
-    nome: string;
-    bloco: string;
-    apto: string;
-  };
-}
-
 function onlyDigits(value: string) {
   return value.replace(/\D/g, '');
+}
+
+function resolveWhatsappHref(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  return `https://wa.me/${onlyDigits(trimmed)}`;
 }
 
 function comunicadoTypeClass(tipo: string) {
@@ -98,14 +116,7 @@ export const Dashboard = () => {
   });
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const [myWhatsappRequests, setMyWhatsappRequests] = useState<WhatsappSolicitacao[]>([]);
-  const [requestPhone, setRequestPhone] = useState('');
-  const [requestNote, setRequestNote] = useState('');
-  const [requestSubmitting, setRequestSubmitting] = useState(false);
   const [showCreateUsersModal, setShowCreateUsersModal] = useState(false);
-
-  const latestMyWhatsappRequest = useMemo(() => myWhatsappRequests[0], [myWhatsappRequests]);
 
   const loadDashboardData = async () => {
     try {
@@ -162,46 +173,9 @@ export const Dashboard = () => {
     }
   };
 
-  const loadMyWhatsappRequests = async () => {
-    if (user?.role !== 'MORADOR') return;
-    try {
-      const res = await WhatsappGrupoService.listarMinhasSolicitacoes();
-      setMyWhatsappRequests(res.data);
-    } catch (error) {
-      console.error('Erro ao carregar solicitações do morador:', error);
-    }
-  };
-
   useEffect(() => {
     void loadDashboardData();
-    if (user?.role === 'MORADOR') {
-      void loadMyWhatsappRequests();
-    }
   }, [user?.role]);
-
-  const submitMoradorWhatsappRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!requestPhone.trim()) {
-      alert('Informe o número de telefone para contato.');
-      return;
-    }
-
-    try {
-      setRequestSubmitting(true);
-      await WhatsappGrupoService.criarSolicitacao({
-        telefoneContato: requestPhone,
-        observacaoMorador: requestNote.trim() || undefined,
-      });
-      setRequestNote('');
-      await loadMyWhatsappRequests();
-      alert('Solicitação enviada para aprovação da administração.');
-    } catch (error: any) {
-      console.error(error);
-      alert(error?.response?.data?.message || 'Não foi possível enviar a solicitação.');
-    } finally {
-      setRequestSubmitting(false);
-    }
-  };
 
   const openCreateUsersWindow = () => {
     setShowCreateUsersModal(true);
@@ -211,6 +185,9 @@ export const Dashboard = () => {
     setShowCreateUsersModal(false);
     navigate(`/admin/usuarios?perfil=${perfil}&novo=1`);
   };
+
+  const topActionBaseClass =
+    'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold leading-tight text-center shadow-sm transition-all';
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
@@ -230,46 +207,56 @@ export const Dashboard = () => {
       </nav>
 
       <main className="p-6 md:p-10 max-w-6xl mx-auto">
-        <header className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-black text-slate-800 tracking-tight">Olá, {user?.nome?.split(' ')[0]}</h1>
-            <p className="text-slate-500 font-medium italic">
+        <header className="mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="max-w-xl">
+            <h1 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-tight">
+              Olá, {user?.nome?.split(' ')[0]}
+            </h1>
+            <p className="text-slate-500 text-sm font-medium mt-1">
               Bem-vindo ao painel de {user?.role === 'ADMIN' ? 'Administração' : 'Morador'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div
+            className={`grid w-full gap-2 sm:gap-3 ${
+              user?.role === 'ADMIN' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:w-auto' : 'grid-cols-1 lg:w-auto'
+            }`}
+          >
             {user?.role === 'ADMIN' && (
               <button
                 type="button"
                 onClick={openCreateUsersWindow}
-                className="flex items-center gap-2 bg-blue-600 px-4 py-2 rounded-xl text-xs font-black text-white border border-blue-600 hover:bg-blue-700 shadow-sm transition-all uppercase"
+                className={`${topActionBaseClass} bg-blue-600 text-white border-blue-600 hover:bg-blue-700`}
               >
-                <UserPlus size={16} /> Criar Usuários
+                <UserPlus size={15} className="shrink-0" />
+                <span>Criar Usuários</span>
               </button>
             )}
             {user?.role === 'ADMIN' && (
               <button
                 type="button"
                 onClick={openCreateUsersWindow}
-                className="flex items-center gap-2 bg-amber-100 px-4 py-2 rounded-xl text-xs font-black text-amber-800 border border-amber-300 hover:bg-amber-200 shadow-sm transition-all uppercase"
+                className={`${topActionBaseClass} bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200`}
               >
-                <ClipboardList size={16} /> Status Solicitações
+                <ClipboardList size={15} className="shrink-0" />
+                <span>Status Solicitações</span>
               </button>
             )}
-            <Link
-              to="/ouvidoria"
-              className="flex items-center gap-2 bg-sky-100 px-4 py-2 rounded-xl text-xs font-bold text-sky-800 border border-sky-300 hover:bg-sky-200 shadow-sm transition-all"
-            >
-              <LifeBuoy size={16} className="text-sky-700" /> Ouvidoria / Sugestões
-            </Link>
             {user?.role === 'ADMIN' && (
               <Link
                 to="/admin/solicitacoes-zelador"
-                className="flex items-center gap-2 bg-emerald-100 px-4 py-2 rounded-xl text-xs font-bold text-emerald-800 border border-emerald-300 hover:bg-emerald-200 shadow-sm transition-all"
+                className={`${topActionBaseClass} bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200`}
               >
-                <Wrench size={16} className="text-emerald-700" /> Solicitações Zelador
+                <Wrench size={15} className="shrink-0 text-emerald-700" />
+                <span>Solicitações Zelador</span>
               </Link>
             )}
+            <Link
+              to="/ouvidoria"
+              className={`${topActionBaseClass} bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-200`}
+            >
+              <LifeBuoy size={15} className="shrink-0 text-sky-700" />
+              <span>Ouvidoria / Sugestões</span>
+            </Link>
           </div>
         </header>
 
@@ -331,70 +318,6 @@ export const Dashboard = () => {
           )}
         </div>
 
-        <section className="mb-10">
-          <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 px-2">
-            <Phone size={14} className="text-blue-600" /> Canais de Contato
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-            <a
-              href={`https://wa.me/${WHATSAPP_ADMINISTRACAO}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
-            >
-              <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
-                <MessageCircle size={20} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
-                <span className="text-xs font-bold text-slate-700">Administração</span>
-              </div>
-            </a>
-            <a
-              href={`https://wa.me/${WHATSAPP_SINDICA}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
-            >
-              <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
-                <MessageCircle size={20} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
-                <span className="text-xs font-bold text-slate-700">Síndica</span>
-              </div>
-            </a>
-            <a
-              href={`https://wa.me/${WHATSAPP_PORTARIA}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
-            >
-              <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
-                <MessageCircle size={20} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
-                <span className="text-xs font-bold text-slate-700">Portaria</span>
-              </div>
-            </a>
-            <a
-              href={`https://wa.me/${WHATSAPP_ZELADOR}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
-            >
-              <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
-                <MessageCircle size={20} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
-                <span className="text-xs font-bold text-slate-700">Zelador</span>
-              </div>
-            </a>
-          </div>
-        </section>
-
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <section className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
             <div className="flex justify-between items-center mb-6">
@@ -439,7 +362,9 @@ export const Dashboard = () => {
               <div className="relative z-10">
                 <h2 className="text-lg font-black mb-1.5">Central de Ocorrências</h2>
                 <p className="text-amber-900 text-xs mb-4 leading-relaxed">
-                  Visualize e responda os reportes feito pelos moradores
+                  {user?.role === 'MORADOR'
+                    ? 'Registre aqui ocorrências do condomínio'
+                    : 'Visualize e responda os reportes feito pelos moradores'}
                 </p>
                 <Link
                   to="/ocorrencias"
@@ -522,56 +447,29 @@ export const Dashboard = () => {
         </div>
 
         {user?.role === 'MORADOR' && (
-          <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-5">
-            <h3 className="text-[11px] font-black text-slate-700 uppercase tracking-[0.2em] mb-3">
-              Grupo WhatsApp do Condomínio
+          <section className="mt-8">
+            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 px-2">
+              <Phone size={14} className="text-blue-600" /> Canais de Contato
             </h3>
-            <form onSubmit={submitMoradorWhatsappRequest} className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <input
-                required
-                placeholder="Telefone com DDD"
-                className="p-3 rounded-xl border border-slate-200 bg-slate-50"
-                value={requestPhone}
-                onChange={(e) => setRequestPhone(e.target.value)}
-              />
-              <input
-                placeholder="Observação (opcional)"
-                className="p-3 rounded-xl border border-slate-200 bg-slate-50 md:col-span-2"
-                value={requestNote}
-                onChange={(e) => setRequestNote(e.target.value)}
-              />
-              <button
-                disabled={requestSubmitting}
-                className="md:col-span-3 justify-self-start px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-black uppercase hover:bg-blue-700 disabled:opacity-60"
-              >
-                {requestSubmitting ? 'Enviando...' : 'Solicitar participação no grupo'}
-              </button>
-            </form>
-
-            {latestMyWhatsappRequest && (
-              <div className="mt-4 border border-slate-200 rounded-xl p-3 bg-slate-50">
-                <p className="text-xs text-slate-600">
-                  Última solicitação: {new Date(latestMyWhatsappRequest.createdAt).toLocaleString('pt-BR')}
-                </p>
-                <div className="flex items-center gap-2 mt-1">
-                  {latestMyWhatsappRequest.status === 'APROVADA' && (
-                    <CheckCircle size={14} className="text-green-600" />
-                  )}
-                  {latestMyWhatsappRequest.status === 'REJEITADA' && (
-                    <XCircle size={14} className="text-red-600" />
-                  )}
-                  {latestMyWhatsappRequest.status === 'PENDENTE' && (
-                    <Clock size={14} className="text-amber-600" />
-                  )}
-                  <span className="text-xs font-bold text-slate-700">
-                    Status: {latestMyWhatsappRequest.status}
-                  </span>
-                </div>
-                {latestMyWhatsappRequest.observacaoAdmin && (
-                  <p className="text-xs text-slate-500 mt-1">{latestMyWhatsappRequest.observacaoAdmin}</p>
-                )}
-              </div>
-            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {CANAIS_CONTATO_WHATSAPP.map((canal) => (
+                <a
+                  key={canal.label}
+                  href={resolveWhatsappHref(canal.value)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
+                >
+                  <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
+                    <MessageCircle size={20} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
+                    <span className="text-xs font-bold text-slate-700">{canal.label}</span>
+                  </div>
+                </a>
+              ))}
+            </div>
           </section>
         )}
 
@@ -579,12 +477,14 @@ export const Dashboard = () => {
           <section className="mt-8 rounded-3xl border border-slate-200 bg-slate-100/70 p-4 md:p-5">
             <div className="mb-4">
               <h3 className="text-[11px] font-black text-slate-700 uppercase tracking-[0.2em] flex items-center gap-2">
-                <ShieldCheck size={14} className="text-red-600" /> Rodapé de Segurança
+                <ShieldCheck size={14} className="text-red-600" /> Utilidade Pública
               </h3>
-              <p className="text-[11px] text-slate-500 mt-1">Acesso rápido para denúncias e contatos de emergência.</p>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Para disk denúncias, contatos de emergência e acesso aos órgãos públicos da cidade.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               <article className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
                 <h4 className="text-sm font-black text-slate-800 mb-3">Disk Denúncias</h4>
                 <div className="space-y-2">
@@ -620,6 +520,27 @@ export const Dashboard = () => {
                       <span className="text-[9px] font-black text-red-600 uppercase border border-red-200 rounded px-1.5 py-0.5">
                         Ligar
                       </span>
+                    </a>
+                  ))}
+                </div>
+              </article>
+
+              <article className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
+                <h4 className="text-sm font-black text-slate-800 mb-2">Links Úteis</h4>
+                <p className="text-[11px] text-slate-500 mb-3">
+                  Prefeitura, educação e serviços públicos da cidade.
+                </p>
+                <div className="space-y-2">
+                  {LINKS_UTEIS.map((item) => (
+                    <a
+                      key={item.label}
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 hover:bg-blue-100 transition-all"
+                    >
+                      <span className="text-xs font-bold text-slate-700">{item.label}</span>
+                      <ArrowRight size={14} className="text-blue-600" />
                     </a>
                   ))}
                 </div>
@@ -684,9 +605,12 @@ export const Dashboard = () => {
                       setShowCreateUsersModal(false);
                       navigate('/ocorrencias');
                     }}
-                    className="w-full h-14 rounded-2xl border border-amber-200 bg-amber-50 px-4 flex items-center justify-between gap-3 hover:bg-amber-100 transition-all"
+                    className="w-full h-16 rounded-2xl border border-amber-200 bg-amber-50 px-4 flex items-center justify-between gap-3 hover:bg-amber-100 transition-all"
                   >
-                    <span className="text-xs font-black text-amber-700 uppercase">Abertas</span>
+                    <span className="text-xs font-black text-amber-700 uppercase inline-flex items-center gap-2">
+                      <Clock size={13} />
+                      Abertas
+                    </span>
                     <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.abertas}</span>
                   </button>
                   <button
@@ -695,9 +619,12 @@ export const Dashboard = () => {
                       setShowCreateUsersModal(false);
                       navigate('/ocorrencias');
                     }}
-                    className="w-full h-14 rounded-2xl border border-green-200 bg-green-50 px-4 flex items-center justify-between gap-3 hover:bg-green-100 transition-all"
+                    className="w-full h-16 rounded-2xl border border-green-200 bg-green-50 px-4 flex items-center justify-between gap-3 hover:bg-green-100 transition-all"
                   >
-                    <span className="text-xs font-black text-green-700 uppercase">Resolvidas</span>
+                    <span className="text-xs font-black text-green-700 uppercase inline-flex items-center gap-2">
+                      <CheckCircle size={13} />
+                      Resolvidas
+                    </span>
                     <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.resolvidas}</span>
                   </button>
                   <button
@@ -706,9 +633,12 @@ export const Dashboard = () => {
                       setShowCreateUsersModal(false);
                       navigate('/zeladoria?status=CRIADA');
                     }}
-                    className="w-full h-14 rounded-2xl border border-violet-200 bg-violet-50 px-4 flex items-center justify-between gap-3 hover:bg-violet-100 transition-all"
+                    className="w-full h-16 rounded-2xl border border-violet-200 bg-violet-50 px-4 flex items-center justify-between gap-3 hover:bg-violet-100 transition-all"
                   >
-                    <span className="text-xs font-black text-violet-700 uppercase">Tarefas Zelador</span>
+                    <span className="text-xs font-black text-violet-700 uppercase inline-flex items-center gap-2">
+                      <Wrench size={13} />
+                      Tarefas Zelador
+                    </span>
                     <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.tarefasZelador}</span>
                   </button>
                   <button
@@ -717,9 +647,12 @@ export const Dashboard = () => {
                       setShowCreateUsersModal(false);
                       navigate('/admin/solicitacoes-zelador');
                     }}
-                    className="w-full h-14 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 flex items-center justify-between gap-3 hover:bg-emerald-100 transition-all"
+                    className="w-full h-16 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 flex items-center justify-between gap-3 hover:bg-emerald-100 transition-all"
                   >
-                    <span className="text-xs font-black text-emerald-700 uppercase">Solicitações Zelador</span>
+                    <span className="text-xs font-black text-emerald-700 uppercase inline-flex items-center gap-2">
+                      <LifeBuoy size={13} />
+                      Solicitações Zelador
+                    </span>
                     <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.solicitacoesZeladorAbertas}</span>
                   </button>
                 </div>

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
+import { AlertCircle, Bell, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const ZeladorDashboard = () => {
@@ -33,22 +33,22 @@ export const ZeladorDashboard = () => {
           </p>
         </header>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <button
-            onClick={() => navigate('/zeladoria')}
+            onClick={() => navigate('/zeladoria?view=minhas')}
             className="text-left bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
           >
             <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4">
               <ClipboardList size={22} />
             </div>
-            <h2 className="text-lg font-black text-slate-800">Minhas Tarefas</h2>
+            <h2 className="text-lg font-black text-slate-800">Tarefas Diárias e Histórico</h2>
             <p className="text-slate-500 text-sm mt-1">
-              Receber, iniciar e finalizar as tarefas enviadas pelo síndico/admin.
+              Visualize sua rotina diária definida pela síndica e o histórico das tarefas concluídas.
             </p>
           </button>
 
           <Link
-            to="/zeladoria?status=CRIADA"
+            to="/zeladoria?view=solicitacoes"
             className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
           >
             <div className="w-12 h-12 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-center text-amber-600 mb-4">
@@ -56,7 +56,7 @@ export const ZeladorDashboard = () => {
             </div>
             <h2 className="text-lg font-black text-slate-800">Solicitações da Administração</h2>
             <p className="text-slate-500 text-sm mt-1">
-              Acesse aqui as solicitações do Sindico e equipe administrartiva do condomínio.
+              Acesse aqui as solicitações novas enviadas pela síndica e equipe administrativa.
             </p>
           </Link>
 
@@ -70,6 +70,19 @@ export const ZeladorDashboard = () => {
             <h2 className="text-lg font-black text-slate-800">Solicitações Zelador</h2>
             <p className="text-slate-500 text-sm mt-1">
               Solicite aqui materiais e recursos necessários para o condominio.
+            </p>
+          </Link>
+
+          <Link
+            to="/ocorrencias"
+            className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
+          >
+            <div className="w-12 h-12 bg-orange-50 border border-orange-100 rounded-2xl flex items-center justify-center text-orange-600 mb-4">
+              <AlertCircle size={22} />
+            </div>
+            <h2 className="text-lg font-black text-slate-800">Central de Ocorrências</h2>
+            <p className="text-slate-500 text-sm mt-1">
+              Visualize ocorrências dos moradores e atenda os chamados do condomínio.
             </p>
           </Link>
         </section>

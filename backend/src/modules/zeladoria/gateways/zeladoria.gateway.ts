@@ -21,7 +21,23 @@ export type ZeladoriaNotificacaoEvent = {
   timestamp: string;
 };
 
-export type ZeladoriaStreamEvent = ZeladoriaTarefaAtualizadaEvent | ZeladoriaNotificacaoEvent;
+export type ZeladoriaChecklistAtualizadoEvent = {
+  kind: 'checklist_atualizado';
+  tenantId: string;
+  targetRoles: Array<'ADMIN' | 'ZELADOR'>;
+  checklistItemId: string;
+  weekStartAt: string;
+  categoria: string;
+  titulo: string;
+  concluida: boolean;
+  atualizadoPorNome: string | null;
+  timestamp: string;
+};
+
+export type ZeladoriaStreamEvent =
+  | ZeladoriaTarefaAtualizadaEvent
+  | ZeladoriaNotificacaoEvent
+  | ZeladoriaChecklistAtualizadoEvent;
 
 @Injectable()
 export class ZeladoriaGateway {
@@ -40,14 +56,22 @@ export class ZeladoriaGateway {
     this.events$.next(event);
   }
 
+  emitChecklistAtualizado(payload: Omit<ZeladoriaChecklistAtualizadoEvent, 'kind'>): void {
+    const event: ZeladoriaChecklistAtualizadoEvent = { kind: 'checklist_atualizado', ...payload };
+    this.logger.debug(`Evento checklist_zeladoria: ${JSON.stringify(event)}`);
+    this.events$.next(event);
+  }
+
   stream(tenantId: string, role: string) {
     const normalizedRole = role.toUpperCase();
 
     return this.events$.asObservable().pipe(
       filter((event) => event.tenantId === tenantId),
       filter((event) => {
-        if (event.kind !== 'notificacao') return true;
-        return event.targetRoles.includes(normalizedRole as 'ADMIN' | 'ZELADOR');
+        if (event.kind === 'notificacao' || event.kind === 'checklist_atualizado') {
+          return event.targetRoles.includes(normalizedRole as 'ADMIN' | 'ZELADOR');
+        }
+        return true;
       }),
     );
   }

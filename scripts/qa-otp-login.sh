@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-API_BASE="${API_BASE:-http://localhost:3001}"
+API_BASE="${API_BASE:-${API_URL:-http://localhost:3001}}"
 CHECK_COOLDOWN="${CHECK_COOLDOWN:-true}"
 SUFFIX="$(date +%s)"
 PHONE="+55119${SUFFIX: -8}"

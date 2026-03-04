@@ -18,6 +18,7 @@ import { AvaliarTarefaDto } from './dto/avaliar-tarefa.dto';
 import { ZeladoriaGateway, ZeladoriaStatus } from './gateways/zeladoria.gateway';
 import { NotificacaoService } from './services/notificacao.service';
 import { PrismaService } from '../../database/prisma.service';
+import { CHECKLIST_SEMANAL_TEMPLATE } from './constants/checklist-semanal';
 
 type UploadGroups = { anexosAntes?: Express.Multer.File[]; anexosDepois?: Express.Multer.File[] };
 type ZeladoriaEvento =
@@ -26,6 +27,20 @@ type ZeladoriaEvento =
   | 'TAREFA_TRABALHANDO'
   | 'TAREFA_FINALIZADA'
   | 'TAREFA_AVALIADA';
+
+type ZeladoriaChecklistItemOutput = {
+  id: string;
+  weekStartAt: string;
+  diaSemana: number;
+  categoria: string;
+  titulo: string;
+  descricao: string | null;
+  concluida: boolean;
+  concluidaAt: string | null;
+  concluidaPorId: string | null;
+  concluidaPorNome: string | null;
+  updatedAt: string;
+};
 
 @Injectable()
 export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
@@ -157,6 +172,133 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
         sortBy,
         sortOrder,
       },
+    };
+  }
+
+  async listarChecklistSemanal(tenantId: string, weekStartInput?: string) {
+    const weekStartAt = this.resolveWeekStart(weekStartInput);
+    await this.ensureChecklistSemanal(tenantId, weekStartAt);
+
+    const items = await this.prisma.zeladoriaChecklistItem.findMany({
+      where: { tenantId, weekStartAt },
+      orderBy: [{ diaSemana: 'asc' }, { categoria: 'asc' }, { titulo: 'asc' }],
+    });
+
+    const userIds = Array.from(
+      new Set(
+        items
+          .map((item) => item.concluidaPorId)
+          .filter((value): value is string => typeof value === 'string' && value.length > 0),
+      ),
+    );
+
+    const users = userIds.length
+      ? await this.prisma.user.findMany({
+          where: { tenantId, id: { in: userIds } },
+          select: { id: true, nome: true },
+        })
+      : [];
+
+    const userMap = new Map(users.map((user) => [user.id, user.nome]));
+    const mappedItems: ZeladoriaChecklistItemOutput[] = items.map((item) => ({
+      id: item.id,
+      weekStartAt: item.weekStartAt.toISOString(),
+      diaSemana: item.diaSemana,
+      categoria: item.categoria,
+      titulo: item.titulo,
+      descricao: item.descricao,
+      concluida: item.concluida,
+      concluidaAt: item.concluidaAt ? item.concluidaAt.toISOString() : null,
+      concluidaPorId: item.concluidaPorId,
+      concluidaPorNome: item.concluidaPorId ? userMap.get(item.concluidaPorId) || null : null,
+      updatedAt: item.updatedAt.toISOString(),
+    }));
+
+    const total = mappedItems.length;
+    const concluidas = mappedItems.filter((item) => item.concluida).length;
+    const pendentes = total - concluidas;
+
+    const categoriaEntries = Array.from(
+      mappedItems.reduce(
+        (acc, item) => {
+          const current = acc.get(item.categoria) || { total: 0, concluidas: 0, pendentes: 0 };
+          current.total += 1;
+          if (item.concluida) {
+            current.concluidas += 1;
+          } else {
+            current.pendentes += 1;
+          }
+          acc.set(item.categoria, current);
+          return acc;
+        },
+        new Map<string, { total: number; concluidas: number; pendentes: number }>(),
+      ),
+    ).map(([categoria, value]) => ({
+      categoria,
+      ...value,
+    }));
+
+    return {
+      weekStartAt: weekStartAt.toISOString(),
+      weekEndAt: this.resolveWeekEnd(weekStartAt).toISOString(),
+      items: mappedItems,
+      summary: {
+        total,
+        concluidas,
+        pendentes,
+        categorias: categoriaEntries,
+      },
+    };
+  }
+
+  async alternarChecklistItem(checklistItemId: string, executorId: string, tenantId: string) {
+    const checklistItem = await this.prisma.zeladoriaChecklistItem.findFirst({
+      where: { id: checklistItemId, tenantId },
+    });
+
+    if (!checklistItem) {
+      throw new NotFoundException('Item de checklist não encontrado.');
+    }
+
+    const concluida = !checklistItem.concluida;
+    const now = new Date();
+
+    const updatedItem = await this.prisma.zeladoriaChecklistItem.update({
+      where: { id: checklistItem.id },
+      data: {
+        concluida,
+        concluidaAt: concluida ? now : null,
+        concluidaPorId: concluida ? executorId : null,
+      },
+    });
+
+    const executor = await this.prisma.user.findFirst({
+      where: { id: executorId, tenantId },
+      select: { nome: true },
+    });
+
+    await this.notificacaoService.notificarChecklistAtualizado({
+      tenantId,
+      checklistItemId: updatedItem.id,
+      weekStartAt: updatedItem.weekStartAt.toISOString(),
+      categoria: updatedItem.categoria,
+      titulo: updatedItem.titulo,
+      concluida: updatedItem.concluida,
+      atualizadoPorNome: executor?.nome || null,
+    });
+
+    return {
+      id: updatedItem.id,
+      weekStartAt: updatedItem.weekStartAt.toISOString(),
+      diaSemana: updatedItem.diaSemana,
+      categoria: updatedItem.categoria,
+      titulo: updatedItem.titulo,
+      descricao: updatedItem.descricao,
+      concluida: updatedItem.concluida,
+      concluidaAt: updatedItem.concluidaAt ? updatedItem.concluidaAt.toISOString() : null,
+      concluidaPorId: updatedItem.concluidaPorId,
+      concluidaPorNome: executor?.nome || null,
+      updatedAt: updatedItem.updatedAt.toISOString(),
     };
   }
 
@@ -319,6 +461,47 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     }
 
     return tarefa;
+  }
+
+  private async ensureChecklistSemanal(tenantId: string, weekStartAt: Date) {
+    const checklistBase = CHECKLIST_SEMANAL_TEMPLATE.map((item) => ({
+      tenantId,
+      weekStartAt,
+      diaSemana: item.diaSemana,
+      categoria: item.categoria,
+      titulo: item.titulo,
+      descricao: item.descricao,
+      concluida: false,
+    }));
+
+    await this.prisma.zeladoriaChecklistItem.createMany({
+      data: checklistBase,
+      skipDuplicates: true,
+    });
+  }
+
+  private resolveWeekStart(weekStartInput?: string): Date {
+    const baseDate = weekStartInput ? new Date(weekStartInput) : new Date();
+    if (Number.isNaN(baseDate.getTime())) {
+      throw new BadRequestException('Data da semana inválida.');
+    }
+
+    const start = new Date(baseDate);
+    start.setHours(0, 0, 0, 0);
+
+    const currentDay = start.getDay();
+    const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+    start.setDate(start.getDate() + diffToMonday);
+    start.setHours(0, 0, 0, 0);
+
+    return start;
+  }
+
+  private resolveWeekEnd(weekStartAt: Date): Date {
+    const end = new Date(weekStartAt);
+    end.setDate(end.getDate() + 6);
+    end.setHours(23, 59, 59, 999);
+    return end;
   }
 
   private parseOptionalDate(value: string | undefined, invalidMessage: string): Date | null {
