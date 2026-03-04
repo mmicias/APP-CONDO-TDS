@@ -1,8 +1,10 @@
 SHELL := /bin/bash
 ENV_FILE ?= .env.dev
+ENV_FILE_TEST ?= .env.test
 COMPOSE_DEV := docker compose --env-file $(ENV_FILE) -f docker-compose.dev.yml
+COMPOSE_TEST := docker compose --env-file $(ENV_FILE_TEST) -f docker-compose.test.yml
 
-.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed qa qa-crud qa-all test-user qa-full docs-serve
+.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-all qa-onda1 qa-otp qa-predeploy test-user qa-full docs-serve
 
 help:
 	@echo "Targets disponiveis:"
@@ -11,10 +13,18 @@ help:
 	@echo "  make dev-logs     # acompanha logs dos servicos"
 	@echo "  make dev-migrate  # aplica migrations no backend"
 	@echo "  make dev-seed     # executa seed do banco"
+	@echo "  make test-up      # sobe ambiente de teste/CI local"
+	@echo "  make test-down    # derruba ambiente de teste/CI local"
+	@echo "  make test-logs    # acompanha logs do ambiente de teste"
+	@echo "  make test-migrate # aplica migrations no ambiente de teste"
+	@echo "  make test-seed    # executa seed no ambiente de teste"
 	@echo "  make test-user    # cria/valida usuario sistemico de teste"
 	@echo "  make qa           # executa QA funcional base"
 	@echo "  make qa-crud      # executa QA funcional CRUD expandido"
 	@echo "  make qa-all       # executa QA base + CRUD expandido"
+	@echo "  make qa-otp       # executa QA de login OTP (telefone)"
+	@echo "  make qa-onda1     # executa QA da Onda1 (portais/servicos/whatsapp)"
+	@echo "  make qa-predeploy # executa bateria completa pre-deploy"
 	@echo "  make qa-full      # cria usuario sistemico e roda QA base"
 	@echo "  make docs-serve   # serve docs localmente em http://localhost:8090"
 
@@ -33,6 +43,21 @@ dev-migrate:
 dev-seed:
 	$(COMPOSE_DEV) exec -T backend npx ts-node prisma/seed.ts
 
+test-up:
+	$(COMPOSE_TEST) up -d --build
+
+test-down:
+	$(COMPOSE_TEST) down
+
+test-logs:
+	$(COMPOSE_TEST) logs -f
+
+test-migrate:
+	$(COMPOSE_TEST) exec -T backend npx prisma migrate deploy
+
+test-seed:
+	$(COMPOSE_TEST) exec -T backend npx ts-node prisma/seed.ts
+
 test-user:
 	./scripts/create-system-test-user.sh
 
@@ -43,6 +68,15 @@ qa-crud:
 	./scripts/qa-crud-expandido.sh
 
 qa-all: qa qa-crud
+
+qa-otp:
+	./scripts/qa-otp-login.sh
+
+qa-onda1:
+	./scripts/qa-onda1.sh
+
+qa-predeploy:
+	./scripts/qa-predeploy.sh
 
 qa-full: test-user qa
 

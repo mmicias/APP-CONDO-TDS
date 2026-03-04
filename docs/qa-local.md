@@ -22,6 +22,12 @@ make test-seed
 ./scripts/qa-local.sh
 ```
 
+Para validação completa pré-deploy (base + CRUD + OTP + Onda1):
+
+```bash
+make qa-predeploy
+```
+
 ## Variáveis opcionais
 
 ```bash
@@ -61,4 +67,23 @@ Variável opcional:
 
 ```bash
 API_BASE=http://localhost:3001 ./scripts/qa-otp-login.sh
+```
+
+O script também valida o cooldown de reenvio (espera `HTTP 429` no segundo request imediato).
+Para desabilitar essa verificação em cenários específicos:
+
+```bash
+CHECK_COOLDOWN=false ./scripts/qa-otp-login.sh
+```
+
+## Onda 1 (portais + serviços + WhatsApp)
+
+Script dedicado para validar:
+- login por portal (ADMIN, ZELADOR, MORADOR)
+- fluxo de zeladoria (`receber -> iniciar -> finalizar`)
+- serviços agendados (`criar -> listar -> fechar`)
+- solicitação de grupo de WhatsApp (`morador solicita`, `admin aprova`)
+
+```bash
+./scripts/qa-onda1.sh
 ```
