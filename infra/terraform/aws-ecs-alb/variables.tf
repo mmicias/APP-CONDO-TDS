@@ -92,11 +92,29 @@ variable "certificate_arn" {
 variable "backend_container_image" {
   description = "ECR (or other registry) image URI for backend service."
   type        = string
+
+  validation {
+    condition = (
+      length(trimspace(var.backend_container_image)) > 0 &&
+      !endswith(trimspace(var.backend_container_image), ":") &&
+      !endswith(trimspace(var.backend_container_image), ":None")
+    )
+    error_message = "backend_container_image must be a valid image URI with non-empty tag (cannot be empty, end with ':' or ':None')."
+  }
 }
 
 variable "frontend_container_image" {
   description = "ECR (or other registry) image URI for frontend service."
   type        = string
+
+  validation {
+    condition = (
+      length(trimspace(var.frontend_container_image)) > 0 &&
+      !endswith(trimspace(var.frontend_container_image), ":") &&
+      !endswith(trimspace(var.frontend_container_image), ":None")
+    )
+    error_message = "frontend_container_image must be a valid image URI with non-empty tag (cannot be empty, end with ':' or ':None')."
+  }
 }
 
 variable "backend_desired_count" {

@@ -18,6 +18,26 @@ ensure_cmd() {
   fi
 }
 
+validate_image_ref() {
+  local image_ref="$1"
+  local label="$2"
+
+  if [ -z "$image_ref" ]; then
+    echo "Erro: ${label} vazio." >&2
+    exit 1
+  fi
+
+  if [[ "$image_ref" =~ [[:space:]] ]]; then
+    echo "Erro: ${label} invalido (contem espacos): ${image_ref}" >&2
+    exit 1
+  fi
+
+  if [[ "$image_ref" == *":" ]] || [[ "$image_ref" == *":None" ]]; then
+    echo "Erro: ${label} invalido (tag ausente ou None): ${image_ref}" >&2
+    exit 1
+  fi
+}
+
 register_from_service() {
   local service_name="$1"
   local container_name="$2"
@@ -56,6 +76,8 @@ register_from_service() {
 
 ensure_cmd aws
 ensure_cmd jq
+validate_image_ref "$BACKEND_IMAGE" "BACKEND_IMAGE"
+validate_image_ref "$FRONTEND_IMAGE" "FRONTEND_IMAGE"
 
 tmp_backend="$(mktemp)"
 tmp_frontend="$(mktemp)"

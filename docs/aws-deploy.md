@@ -54,6 +54,7 @@ Scripts criados:
 - `scripts/aws/build-and-push-ecr.sh`
 - `scripts/aws/deploy-ecs-services.sh`
 - `scripts/aws/run-backend-migrations.sh`
+- `scripts/aws/sync-ecs-image-tfvars.sh`
 
 Ordem sugerida:
 1. Popular SSM/Secrets
@@ -85,6 +86,8 @@ Execucao manual equivalente (terminal):
    - `AWS_REGION=us-east-1 ECS_CLUSTER=app-condo-darly-staging-cluster ECS_SERVICE_BACKEND=app-condo-darly-staging-backend-svc ECS_SERVICE_FRONTEND=app-condo-darly-staging-frontend-svc BACKEND_IMAGE=<backend_image_uri> FRONTEND_IMAGE=<frontend_image_uri> ENABLE_MORADOR_MODULE=false ./scripts/aws/deploy-ecs-services.sh`
 3. (Opcional manual) Rodar migrations de forma explícita:
    - `AWS_REGION=us-east-1 ECS_CLUSTER=app-condo-darly-staging-cluster ECS_SERVICE_BACKEND=app-condo-darly-staging-backend-svc BACKEND_IMAGE=<backend_image_uri> ./scripts/aws/run-backend-migrations.sh`
+4. Sincronizar `terraform.tfvars` com as tags mais recentes do ECR (evita `:None`):
+   - `AWS_REGION=us-east-1 PROJECT_NAME=app-condo-darly TFVARS_FILE=infra/terraform/aws-ecs-alb/terraform.tfvars ./scripts/aws/sync-ecs-image-tfvars.sh`
 
 ### Automacao por Terraform (recomendado)
 

@@ -34,6 +34,8 @@ Pacote de infraestrutura para provisionar o ambiente base da solução SaaS em A
      - `create_route53_records = false`
      - `create_app_route53_record = false`
      - `create_api_route53_record = true`
+   - As imagens devem ter tag valida (nao pode `:`, `:None` ou vazio)
+   - Opcional (na raiz do repo): `AWS_REGION=us-east-1 PROJECT_NAME=app-condo-darly TFVARS_FILE=infra/terraform/aws-ecs-alb/terraform.tfvars ./scripts/aws/sync-ecs-image-tfvars.sh`
 4. Inicialize:
    - `terraform init`
 5. Valide e veja plano:

@@ -37,6 +37,16 @@ if [ -z "${DB_MASTER_PASSWORD:-}" ]; then
   exit 1
 fi
 
+if [ "$BACKEND_IMAGE_TAG" = "None" ] || [ -z "${BACKEND_IMAGE_TAG// }" ]; then
+  echo "Erro: BACKEND_IMAGE_TAG invalido (None/vazio)." >&2
+  exit 1
+fi
+
+if [ "$FRONTEND_IMAGE_TAG" = "None" ] || [ -z "${FRONTEND_IMAGE_TAG// }" ]; then
+  echo "Erro: FRONTEND_IMAGE_TAG invalido (None/vazio)." >&2
+  exit 1
+fi
+
 AWS_OPTS=()
 if [ -n "$AWS_PROFILE" ]; then
   AWS_OPTS+=(--profile "$AWS_PROFILE")
