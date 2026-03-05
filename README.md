@@ -43,6 +43,8 @@ Outros atalhos:
 - `make test-down`
 - `make test-migrate`
 - `make docs-serve` (abre docs em `http://localhost:8090`)
+- `make mobile-prepare-android` (prepara app Android via Capacitor)
+- `make mobile-build-android-release` (gera AAB/APK de release)
 
 ## QA Rapido
 

@@ -47,7 +47,44 @@ Abrir no IDE nativo:
 1. Android Studio: `npm run mobile:open:android`
 2. Xcode: `npm run mobile:open:ios`
 
+Fluxo automatizado (raiz do repo):
+1. Preparar Android:
+   - `make mobile-prepare-android`
+2. Preparar Android + iOS:
+   - `make mobile-prepare-all`
+
+Scripts utilitários:
+- `scripts/mobile/prepare-capacitor.sh`
+- `scripts/mobile/build-android-release.sh`
+
 ## 3) Realtime (SSE)
 
 As telas realtime agora usam token efêmero (`/auth/sse-token`) antes de abrir o stream.
 Isso reduz exposição do `access_token` nas URLs e melhora segurança em mobile.
+
+## 4) Build para instalacao (Android)
+
+Pré-requisitos no host:
+- Android Studio + SDK
+- Java 17
+- Keystore de assinatura de release
+
+Gerar artefatos:
+1. `make mobile-build-android-release`
+2. Saídas esperadas:
+   - `frontend/android/app/build/outputs/bundle/release/app-release.aab`
+   - `frontend/android/app/build/outputs/apk/release/app-release.apk`
+
+## 5) Publicacao em lojas (plano)
+
+Google Play:
+1. Assinar `AAB` com keystore de produção
+2. Criar app no Play Console
+3. Enviar `app-release.aab` (trilha interna primeiro)
+4. Validar login, notificações e links externos
+
+Apple App Store:
+1. Gerar build iOS no Xcode (macOS)
+2. Assinar com Apple Distribution
+3. Subir via Transporter/App Store Connect
+4. Publicar via TestFlight antes de release final

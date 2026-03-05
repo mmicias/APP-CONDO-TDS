@@ -4,7 +4,7 @@ ENV_FILE_TEST ?= .env.test
 COMPOSE_DEV := docker compose --env-file $(ENV_FILE) -f docker-compose.dev.yml
 COMPOSE_TEST := docker compose --env-file $(ENV_FILE_TEST) -f docker-compose.test.yml
 
-.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-predeploy qa-predeploy-docker test-user qa-full docs-serve
+.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-predeploy qa-predeploy-docker test-user qa-full docs-serve mobile-prepare-android mobile-prepare-all mobile-build-android-release
 
 help:
 	@echo "Targets disponiveis:"
@@ -31,6 +31,9 @@ help:
 	@echo "  make qa-predeploy-docker # executa bateria pre-deploy dentro da rede docker de teste"
 	@echo "  make qa-full      # cria usuario sistemico e roda QA base"
 	@echo "  make docs-serve   # serve docs localmente em http://localhost:8090"
+	@echo "  make mobile-prepare-android   # prepara frontend para Android (Capacitor)"
+	@echo "  make mobile-prepare-all       # prepara frontend para Android e iOS (Capacitor)"
+	@echo "  make mobile-build-android-release # gera AAB/APK de release Android"
 
 dev-up:
 	$(COMPOSE_DEV) up -d --build
@@ -98,3 +101,12 @@ qa-full: test-user qa
 
 docs-serve:
 	python3 -m http.server 8090 --directory docs
+
+mobile-prepare-android:
+	./scripts/mobile/prepare-capacitor.sh
+
+mobile-prepare-all:
+	MOBILE_TARGETS=android,ios ./scripts/mobile/prepare-capacitor.sh
+
+mobile-build-android-release:
+	./scripts/mobile/build-android-release.sh
