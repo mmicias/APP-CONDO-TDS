@@ -55,6 +55,8 @@ Scripts criados:
 - `scripts/aws/deploy-ecs-services.sh`
 - `scripts/aws/run-backend-migrations.sh`
 - `scripts/aws/sync-ecs-image-tfvars.sh`
+- `scripts/aws/seed-admin-user.sh`
+- `scripts/aws/deploy-staging-end-to-end.sh`
 
 Ordem sugerida:
 1. Popular SSM/Secrets
@@ -88,6 +90,16 @@ Execucao manual equivalente (terminal):
    - `AWS_REGION=us-east-1 ECS_CLUSTER=app-condo-darly-staging-cluster ECS_SERVICE_BACKEND=app-condo-darly-staging-backend-svc BACKEND_IMAGE=<backend_image_uri> ./scripts/aws/run-backend-migrations.sh`
 4. Sincronizar `terraform.tfvars` com as tags mais recentes do ECR (evita `:None`):
    - `AWS_REGION=us-east-1 PROJECT_NAME=app-condo-darly TFVARS_FILE=infra/terraform/aws-ecs-alb/terraform.tfvars ./scripts/aws/sync-ecs-image-tfvars.sh`
+5. Seed/upsert do admin no banco atual:
+   - `AWS_REGION=us-east-1 ECS_CLUSTER=app-condo-darly-staging-cluster ECS_SERVICE_BACKEND=app-condo-darly-staging-backend-svc ADMIN_EMAIL=admin@condo.com ADMIN_PASSWORD='Admin@12345678' ./scripts/aws/seed-admin-user.sh`
+
+### Deploy unificado (staging)
+
+Script único (build + push + tfvars + terraform + deploy ECS + migrations + seed admin + smoke):
+- `scripts/aws/deploy-staging-end-to-end.sh`
+
+Exemplo:
+- `AWS_REGION=us-east-1 PROJECT_NAME=app-condo-darly VITE_API_URL=https://api.techuser.com.br ADMIN_EMAIL=admin@condo.com ADMIN_PASSWORD='Admin@12345678' ./scripts/aws/deploy-staging-end-to-end.sh`
 
 ### Automacao por Terraform (recomendado)
 
