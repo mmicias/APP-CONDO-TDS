@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { ThemeToggle } from '../components/ThemeToggle';
+import { FEATURE_THEME_TOGGLE } from '../utils/features';
 
 const DISK_DENUNCIAS = [
   { label: 'Disque Denúncia (SP)', phone: '181' },
@@ -209,9 +211,12 @@ export const Dashboard = () => {
       <main className="p-6 md:p-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="max-w-xl">
-            <h1 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-tight">
-              Olá, {user?.nome?.split(' ')[0]}
-            </h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-tight">
+                Olá, {user?.nome?.split(' ')[0]}
+              </h1>
+              {FEATURE_THEME_TOGGLE && <ThemeToggle />}
+            </div>
             <p className="text-slate-500 text-sm font-medium mt-1">
               Bem-vindo ao painel de {user?.role === 'ADMIN' ? 'Administração' : 'Morador'}
             </p>

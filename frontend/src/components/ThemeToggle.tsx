@@ -1,78 +1,43 @@
-import React, { useState } from 'react';
-import { Laptop, Moon, Sun } from 'lucide-react';
-import { ThemePreference, useTheme } from '../context/ThemeContext';
+import React from 'react';
+import { Moon, Sun } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
-const THEME_OPTIONS: Array<{
-  id: ThemePreference;
-  label: string;
-  icon: React.ComponentType<{ size?: number }>;
-}> = [
-  { id: 'system', label: 'Sistema', icon: Laptop },
-  { id: 'light', label: 'Claro', icon: Sun },
-  { id: 'dark', label: 'Noturno', icon: Moon },
-];
+type ThemeToggleProps = {
+  className?: string;
+};
 
-function currentIcon(theme: ThemePreference) {
-  if (theme === 'light') return Sun;
-  if (theme === 'dark') return Moon;
-  return Laptop;
-}
-
-export const ThemeToggle: React.FC = () => {
-  const { theme, resolvedTheme, setTheme } = useTheme();
-  const [open, setOpen] = useState(false);
-  const CurrentIcon = currentIcon(theme);
-  const currentLabel = theme === 'system' ? 'Sistema' : theme === 'dark' ? 'Noturno' : 'Claro';
+export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
 
   return (
-    <div className="fixed right-4 top-[max(1rem,env(safe-area-inset-top))] z-[120]">
-      {open && (
-        <div
-          className={`mt-2 w-48 rounded-xl border shadow-lg p-2 ${
-            resolvedTheme === 'dark' ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
-          }`}
-        >
-          {THEME_OPTIONS.map((option) => {
-            const Icon = option.icon;
-            const active = option.id === theme;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => {
-                  setTheme(option.id);
-                  setOpen(false);
-                }}
-                className={`w-full rounded-lg px-3 py-2 mb-1 last:mb-0 text-sm font-semibold flex items-center gap-2 transition-colors ${
-                  active
-                    ? 'bg-blue-600 text-white'
-                    : resolvedTheme === 'dark'
-                      ? 'text-slate-200 hover:bg-slate-800'
-                      : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <Icon size={16} />
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className={`h-11 rounded-full border shadow-lg flex items-center gap-2 px-3 font-semibold text-sm transition-colors ${
-          resolvedTheme === 'dark'
-            ? 'bg-slate-900 text-slate-100 border-slate-700 hover:bg-slate-800'
-            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      aria-pressed={isDark}
+      aria-label={isDark ? 'Desativar modo noturno' : 'Ativar modo noturno'}
+      className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-bold shadow-sm transition-colors ${
+        isDark
+          ? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
+          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+      } ${className}`}
+      title={isDark ? 'Modo noturno ligado' : 'Modo noturno desligado'}
+    >
+      <span
+        className={`relative h-5 w-9 rounded-full transition-colors ${
+          isDark ? 'bg-blue-500' : 'bg-slate-300'
         }`}
-        aria-label="Alternar tema"
-        title="Tema do aplicativo"
       >
-        <CurrentIcon size={18} />
-        <span>Tema: {currentLabel}</span>
-      </button>
-    </div>
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+            isDark ? 'translate-x-4' : 'translate-x-0.5'
+          }`}
+        />
+      </span>
+      <span className="inline-flex items-center gap-1">
+        {isDark ? <Moon size={14} /> : <Sun size={14} />}
+        <span>{isDark ? 'Ligado' : 'Desligado'}</span>
+      </span>
+    </button>
   );
 };

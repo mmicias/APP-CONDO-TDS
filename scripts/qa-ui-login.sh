@@ -4,6 +4,8 @@ set -u
 LOGIN_FILE="${LOGIN_FILE:-frontend/src/pages/Login.tsx}"
 APP_FILE="${APP_FILE:-frontend/src/App.tsx}"
 MAIN_FILE="${MAIN_FILE:-frontend/src/main.tsx}"
+ADMIN_DASHBOARD_FILE="${ADMIN_DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
+ZELADOR_DASHBOARD_FILE="${ZELADOR_DASHBOARD_FILE:-frontend/src/pages/ZeladorDashboard.tsx}"
 THEME_TOGGLE_FILE="${THEME_TOGGLE_FILE:-frontend/src/components/ThemeToggle.tsx}"
 FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
 
@@ -56,7 +58,7 @@ check_not_contains() {
   fi
 }
 
-for required_file in "$LOGIN_FILE" "$APP_FILE" "$MAIN_FILE" "$THEME_TOGGLE_FILE" "$FEATURES_FILE"; do
+for required_file in "$LOGIN_FILE" "$APP_FILE" "$MAIN_FILE" "$ADMIN_DASHBOARD_FILE" "$ZELADOR_DASHBOARD_FILE" "$THEME_TOGGLE_FILE" "$FEATURES_FILE"; do
   if [ ! -f "$required_file" ]; then
     echo "[FAIL] Arquivo nao encontrado: $required_file"
     exit 1
@@ -74,12 +76,14 @@ check_not_contains "$LOGIN_FILE" "Texto antigo de otimização removido" "Interf
 check_not_contains "$LOGIN_FILE" "Texto antigo de separação removido" "Separação de acesso por perfil com validação no backend."
 
 check_contains "$FEATURES_FILE" "Feature flag de tema declarada" "FEATURE_THEME_TOGGLE"
-check_contains "$APP_FILE" "ThemeToggle condicionado por feature flag" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
+check_contains "$ADMIN_DASHBOARD_FILE" "Tema ao lado do boas-vindas (dashboard principal)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
+check_contains "$ZELADOR_DASHBOARD_FILE" "Tema ao lado do boas-vindas (dashboard zelador)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
+check_not_contains "$APP_FILE" "Sem toggle de tema flutuante global no App" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
 check_contains "$MAIN_FILE" "ThemeProvider aplicado no bootstrap" "<ThemeProvider>"
 
-check_contains "$THEME_TOGGLE_FILE" "Opcao Sistema presente" "label: 'Sistema'"
-check_contains "$THEME_TOGGLE_FILE" "Opcao Claro presente" "label: 'Claro'"
-check_contains "$THEME_TOGGLE_FILE" "Opcao Noturno presente" "label: 'Noturno'"
+check_contains "$THEME_TOGGLE_FILE" "Tema compacto com switch liga/desliga" "setTheme(isDark ? 'light' : 'dark')"
+check_contains "$THEME_TOGGLE_FILE" "Switch com estado acessivel" "aria-pressed={isDark}"
+check_contains "$THEME_TOGGLE_FILE" "Texto ligado/desligado presente" "{isDark ? 'Ligado' : 'Desligado'}"
 
 echo ""
 echo "Resumo QA UI Login + Tema: PASS=$PASS FAIL=$FAIL"

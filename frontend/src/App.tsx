@@ -20,8 +20,7 @@ import { ZeladorSolicitacoes } from './pages/ZeladorSolicitacoes';
 import { AdminSolicitacoesZelador } from './pages/AdminSolicitacoesZelador';
 import { ServicosAgendados } from './pages/ServicosAgendados';
 import { AppRole, getHomeRouteForRole } from './utils/access';
-import { FEATURE_MORADOR_MODULE, FEATURE_THEME_TOGGLE } from './utils/features';
-import { ThemeToggle } from './components/ThemeToggle';
+import { FEATURE_MORADOR_MODULE } from './utils/features';
 
 const PrivateRoute = ({ children, roles }: { children: JSX.Element; roles?: AppRole[] }) => {
   const { signed, user, loading } = useAuth();
@@ -58,15 +57,11 @@ const FloatingLogout = () => {
   const hiddenPaths = ['/', '/register', '/recuperar-senha', '/reset-password', '/dashboard', '/admin/dashboard', '/zelador/dashboard'];
   if (hiddenPaths.includes(location.pathname)) return null;
 
-  const topClass = FEATURE_THEME_TOGGLE
-    ? 'top-[calc(max(1rem,env(safe-area-inset-top))+3.25rem)]'
-    : 'top-[max(1rem,env(safe-area-inset-top))]';
-
   return (
     <button
       type="button"
       onClick={logout}
-      className={`fixed right-4 z-[119] ${topClass} inline-flex h-10 items-center gap-2 rounded-full border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 shadow-lg transition-colors hover:bg-red-50`}
+      className="fixed right-4 top-[max(1rem,env(safe-area-inset-top))] z-[119] inline-flex h-10 items-center gap-2 rounded-full border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 shadow-lg transition-colors hover:bg-red-50"
       aria-label="Sair da sessão"
       title="Sair"
     >
@@ -93,7 +88,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        {FEATURE_THEME_TOGGLE && <ThemeToggle />}
         <FloatingLogout />
         <Routes>
           <Route path="/" element={<LoginEntry />} />

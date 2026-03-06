@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Bell, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ThemeToggle } from '../components/ThemeToggle';
+import { FEATURE_THEME_TOGGLE } from '../utils/features';
 
 export const ZeladorDashboard = () => {
   const { user, logout } = useAuth();
@@ -25,9 +27,12 @@ export const ZeladorDashboard = () => {
 
       <main className="p-6 md:p-10 max-w-4xl mx-auto">
         <header className="mb-8">
-          <h1 className="text-3xl font-black text-slate-800 tracking-tight">
-            Olá, {user?.nome?.split(' ')[0]}!
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-black text-slate-800 tracking-tight">
+              Olá, {user?.nome?.split(' ')[0]}!
+            </h1>
+            {FEATURE_THEME_TOGGLE && <ThemeToggle />}
+          </div>
           <p className="text-slate-500 font-medium">
             Painel principal para acompanhar e executar tarefas de zeladoria.
           </p>
