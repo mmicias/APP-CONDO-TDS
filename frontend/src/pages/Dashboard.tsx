@@ -26,6 +26,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { WeatherClockWidget } from '../components/WeatherClockWidget';
 import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
 
 const DISK_DENUNCIAS = [
@@ -276,6 +277,8 @@ export const Dashboard = () => {
             </Link>
           </div>
         </header>
+
+        <WeatherClockWidget className="mb-8" />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div

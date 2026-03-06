@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Bell, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { WeatherClockWidget } from '../components/WeatherClockWidget';
 import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
 
 export const ZeladorDashboard = () => {
@@ -37,6 +38,8 @@ export const ZeladorDashboard = () => {
             Painel principal para acompanhar e executar tarefas de zeladoria.
           </p>
         </header>
+
+        <WeatherClockWidget className="mb-8" />
 
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <button

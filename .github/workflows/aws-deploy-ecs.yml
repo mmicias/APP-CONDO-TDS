@@ -46,6 +46,9 @@ jobs:
       VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
       VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
       VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
+      VITE_WEATHER_LAT: ${{ vars.VITE_WEATHER_LAT }}
+      VITE_WEATHER_LON: ${{ vars.VITE_WEATHER_LON }}
+      VITE_WEATHER_LOCATION_LABEL: ${{ vars.VITE_WEATHER_LOCATION_LABEL }}
 
     steps:
       - name: Checkout
@@ -116,6 +119,9 @@ jobs:
           VITE_ENABLE_ESTOQUE_MODULE: ${{ env.VITE_ENABLE_ESTOQUE_MODULE }}
           VITE_WHATSAPP_GRUPO_MORADORES: ${{ env.VITE_WHATSAPP_GRUPO_MORADORES }}
           VITE_WHATSAPP_CASA_PLAN: ${{ env.VITE_WHATSAPP_CASA_PLAN }}
+          VITE_WEATHER_LAT: ${{ env.VITE_WEATHER_LAT }}
+          VITE_WEATHER_LON: ${{ env.VITE_WEATHER_LON }}
+          VITE_WEATHER_LOCATION_LABEL: ${{ env.VITE_WEATHER_LOCATION_LABEL }}
         run: |
           set -euo pipefail
           ./scripts/aws/build-and-push-ecr.sh | tee /tmp/ecr-build.out
@@ -169,4 +175,7 @@ jobs:
             echo "- ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}"
             echo "- VITE_ENABLE_THEME_TOGGLE: ${VITE_ENABLE_THEME_TOGGLE:-true}"
             echo "- VITE_ENABLE_ESTOQUE_MODULE: ${VITE_ENABLE_ESTOQUE_MODULE:-true}"
+            echo "- VITE_WEATHER_LAT: ${VITE_WEATHER_LAT:--23.5425}"
+            echo "- VITE_WEATHER_LON: ${VITE_WEATHER_LON:--46.3108}"
+            echo "- VITE_WEATHER_LOCATION_LABEL: ${VITE_WEATHER_LOCATION_LABEL:-Suzano/SP}"
           } >> "$GITHUB_STEP_SUMMARY"
