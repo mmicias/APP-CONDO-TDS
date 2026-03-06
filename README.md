@@ -170,7 +170,7 @@ Arquivos:
 - `docs/github-security-baseline.md`
 
 Controles automatizados:
-- Dependency Review em PR (bloqueio por severidade alta)
+- Dependency Review em PR (publico por padrao; privado via `ENABLE_GITHUB_CODEQL=true`)
 - Secret scan com Gitleaks
 - Vulnerability scan com Trivy
 - CodeQL (SAST) para JavaScript/TypeScript (publico por padrao; privado via `ENABLE_GITHUB_CODEQL=true`)

@@ -6,6 +6,8 @@ Este projeto adota um baseline minimo de seguranca na esteira GitHub.
 
 - Workflow `.github/workflows/security-baseline.yml`
   - `Dependency Review` em `pull_request` (bloqueia severidade `high` ou maior)
+    - Executa automaticamente em repositorio publico
+    - Em repositorio privado, habilitar com `vars.ENABLE_GITHUB_CODEQL=true`
   - `Gitleaks` em `push` e `pull_request` (segredos expostos)
   - `Trivy` em `push` e `pull_request` (vulnerabilidades `HIGH/CRITICAL`)
   - `CodeQL` (SAST) para `javascript-typescript`
@@ -32,5 +34,6 @@ Este projeto adota um baseline minimo de seguranca na esteira GitHub.
 ## Observacao de licenciamento
 
 - `CodeQL` em repositorio privado exige licenca de GitHub Code Security.
+- `Dependency Review` em repositorio privado exige licenca de GitHub Code Security.
 - Secret Scanning/Push Protection em repositorio privado exige GitHub Secret Protection.
 - Sem esses add-ons, o baseline continua funcional com `Dependency Review + Gitleaks + Trivy + Dependabot`.
