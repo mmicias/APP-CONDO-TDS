@@ -26,10 +26,10 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
       <span
         className={`relative h-5 w-9 rounded-full transition-colors ${
           isDark ? 'bg-blue-500' : 'bg-slate-300'
-        }`}
+        } overflow-hidden`}
       >
         <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+          className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
             isDark ? 'translate-x-4' : 'translate-x-0.5'
           }`}
         />
