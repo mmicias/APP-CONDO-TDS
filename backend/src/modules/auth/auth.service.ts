@@ -353,7 +353,7 @@ export class AuthService {
       };
     } catch (error) {
       if (error?.code === 'P2002') {
-        throw new ConflictException('E-mail, CPF ou telefone já existe.');
+        throw new ConflictException(this.buildMoradorRegisterConflictMessage(error));
       }
       throw error;
     }
@@ -535,6 +535,38 @@ export class AuthService {
     if (!ip) return undefined;
     const normalized = ip.split(',')[0]?.trim() || '';
     return this.truncateText(normalized, 80);
+  }
+
+  private buildMoradorRegisterConflictMessage(error: any): string {
+    const targets = this.extractUniqueTargets(error);
+    const hasEmail = this.hasUniqueTarget(targets, 'email');
+    const hasCpf = this.hasUniqueTarget(targets, 'cpf');
+    const hasPhone = this.hasUniqueTarget(targets, 'phonee164') || this.hasUniqueTarget(targets, 'phone');
+
+    if (hasEmail && hasCpf && hasPhone) return 'E-mail, CPF e telefone já cadastrados.';
+    if (hasEmail && hasCpf) return 'E-mail e CPF já cadastrados.';
+    if (hasEmail && hasPhone) return 'E-mail e telefone já cadastrados.';
+    if (hasCpf && hasPhone) return 'CPF e telefone já cadastrados.';
+    if (hasEmail) return 'E-mail já cadastrado.';
+    if (hasCpf) return 'CPF já cadastrado.';
+    if (hasPhone) return 'Telefone já cadastrado.';
+    return 'Já existe um cadastro com esses dados.';
+  }
+
+  private extractUniqueTargets(error: any): string[] {
+    const target = error?.meta?.target;
+    if (Array.isArray(target)) {
+      return target.map((item) => String(item || '').toLowerCase());
+    }
+    if (typeof target === 'string') {
+      return [target.toLowerCase()];
+    }
+    return [];
+  }
+
+  private hasUniqueTarget(targets: string[], field: string): boolean {
+    const needle = field.toLowerCase();
+    return targets.some((target) => target === needle || target.includes(needle));
   }
 
   private truncateText(value?: string, max = 255): string | undefined {

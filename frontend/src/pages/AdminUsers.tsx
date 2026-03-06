@@ -223,7 +223,11 @@ export const AdminUsers = () => {
       closeModal();
       setFormData(buildEmptyForm(activeRole));
       loadUsers();
-    } catch (err: any) { alert(err.response?.data?.message || "Erro na operação"); }
+    } catch (err: any) {
+      const backendMessage = err?.response?.data?.message;
+      const message = Array.isArray(backendMessage) ? backendMessage[0] : backendMessage;
+      alert(message || 'Erro na operação');
+    }
   };
 
   const handleEdit = (user: AdminUser) => {

@@ -39,7 +39,9 @@ export class UsersService {
         },
       });
     } catch (e) {
-      if (e?.code === 'P2002') throw new ConflictException('E-mail ou CPF já existe.');
+      if (e?.code === 'P2002') {
+        throw new ConflictException(this.buildConflictMessage(e, role));
+      }
       throw e;
     }
   }
@@ -109,7 +111,9 @@ export class UsersService {
     try {
       return await this.prisma.user.update({ where: { id }, data: updateData });
     } catch (e) {
-      if (e?.code === 'P2002') throw new ConflictException('E-mail ou CPF já existe.');
+      if (e?.code === 'P2002') {
+        throw new ConflictException(this.buildConflictMessage(e, targetRole));
+      }
       throw e;
     }
   }
@@ -157,5 +161,46 @@ export class UsersService {
       throw new BadRequestException(`${fieldLabel} é obrigatório`);
     }
     return normalized;
+  }
+
+  private buildConflictMessage(error: any, role: 'ADMIN' | 'MORADOR' | 'ZELADOR'): string {
+    const targets = this.extractUniqueTargets(error);
+    const hasEmail = this.hasUniqueTarget(targets, 'email');
+    const hasCpf = this.hasUniqueTarget(targets, 'cpf');
+
+    if (role === 'ZELADOR') {
+      if (hasCpf || hasEmail) {
+        return 'Matrícula (login) já cadastrada para outro zelador.';
+      }
+      return 'Já existe um zelador com os mesmos dados de acesso.';
+    }
+
+    if (hasEmail && hasCpf) {
+      return 'E-mail e CPF já cadastrados.';
+    }
+    if (hasEmail) {
+      return 'E-mail já cadastrado.';
+    }
+    if (hasCpf) {
+      return 'CPF já cadastrado.';
+    }
+
+    return 'Já existe um usuário com os mesmos dados.';
+  }
+
+  private extractUniqueTargets(error: any): string[] {
+    const target = error?.meta?.target;
+    if (Array.isArray(target)) {
+      return target.map((item) => String(item || '').toLowerCase());
+    }
+    if (typeof target === 'string') {
+      return [target.toLowerCase()];
+    }
+    return [];
+  }
+
+  private hasUniqueTarget(targets: string[], field: string): boolean {
+    const needle = field.toLowerCase();
+    return targets.some((target) => target === needle || target.includes(needle));
   }
 }
