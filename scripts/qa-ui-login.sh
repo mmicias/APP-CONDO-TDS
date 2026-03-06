@@ -76,8 +76,10 @@ check_not_contains "$LOGIN_FILE" "Texto antigo de otimização removido" "Interf
 check_not_contains "$LOGIN_FILE" "Texto antigo de separação removido" "Separação de acesso por perfil com validação no backend."
 
 check_contains "$FEATURES_FILE" "Feature flag de tema declarada" "FEATURE_THEME_TOGGLE"
-check_contains "$ADMIN_DASHBOARD_FILE" "Tema ao lado do boas-vindas (dashboard principal)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
-check_contains "$ZELADOR_DASHBOARD_FILE" "Tema ao lado do boas-vindas (dashboard zelador)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
+check_contains "$ADMIN_DASHBOARD_FILE" "Tema abaixo do botao sair (dashboard principal)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
+check_contains "$ADMIN_DASHBOARD_FILE" "Container vertical para sair + tema (dashboard principal)" "flex flex-col items-end gap-2"
+check_contains "$ZELADOR_DASHBOARD_FILE" "Tema abaixo do botao sair (dashboard zelador)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
+check_contains "$ZELADOR_DASHBOARD_FILE" "Container vertical para sair + tema (dashboard zelador)" "flex flex-col items-end gap-2"
 check_not_contains "$APP_FILE" "Sem toggle de tema flutuante global no App" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
 check_contains "$MAIN_FILE" "ThemeProvider aplicado no bootstrap" "<ThemeProvider>"
 

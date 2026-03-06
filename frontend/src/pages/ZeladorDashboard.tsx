@@ -17,22 +17,22 @@ export const ZeladorDashboard = () => {
           </div>
           <span className="font-bold text-slate-800 text-xl tracking-tight">Portal Zelador</span>
         </div>
-        <button
-          onClick={logout}
-          className="flex items-center gap-2 text-sm font-bold text-red-500 hover:bg-red-50 px-4 py-2 rounded-xl transition-all"
-        >
-          <LogOut size={18} /> Sair
-        </button>
+        <div className="flex flex-col items-end gap-2">
+          <button
+            onClick={logout}
+            className="flex items-center gap-2 text-sm font-bold text-red-500 hover:bg-red-50 px-4 py-2 rounded-xl transition-all"
+          >
+            <LogOut size={18} /> Sair
+          </button>
+          {FEATURE_THEME_TOGGLE && <ThemeToggle />}
+        </div>
       </nav>
 
       <main className="p-6 md:p-10 max-w-4xl mx-auto">
         <header className="mb-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-black text-slate-800 tracking-tight">
-              Olá, {user?.nome?.split(' ')[0]}!
-            </h1>
-            {FEATURE_THEME_TOGGLE && <ThemeToggle />}
-          </div>
+          <h1 className="text-3xl font-black text-slate-800 tracking-tight">
+            Olá, {user?.nome?.split(' ')[0]}!
+          </h1>
           <p className="text-slate-500 font-medium">
             Painel principal para acompanhar e executar tarefas de zeladoria.
           </p>

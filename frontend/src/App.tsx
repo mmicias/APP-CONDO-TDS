@@ -1,6 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LoginPage } from './pages/Login';
 import { RegisterPage } from './pages/Register';
@@ -48,28 +47,6 @@ const RoleHomeRedirect = () => {
   return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
 };
 
-const FloatingLogout = () => {
-  const { signed, loading, logout } = useAuth();
-  const location = useLocation();
-
-  if (loading || !signed) return null;
-
-  const hiddenPaths = ['/', '/register', '/recuperar-senha', '/reset-password', '/dashboard', '/admin/dashboard', '/zelador/dashboard'];
-  if (hiddenPaths.includes(location.pathname)) return null;
-
-  return (
-    <button
-      type="button"
-      onClick={logout}
-      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[119] inline-flex h-10 w-10 items-center justify-center rounded-full border border-red-200 bg-white text-red-600 shadow-lg transition-colors hover:bg-red-50"
-      aria-label="Sair da sessão"
-      title="Sair"
-    >
-      <LogOut size={16} />
-    </button>
-  );
-};
-
 const RegisterEntry = () => {
   const { signed, user, loading } = useAuth();
   if (loading) return null;
@@ -87,7 +64,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <FloatingLogout />
         <Routes>
           <Route path="/" element={<LoginEntry />} />
           <Route path="/register" element={<RegisterEntry />} />
