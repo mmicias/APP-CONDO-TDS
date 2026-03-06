@@ -50,7 +50,7 @@ check_code_in_set "Frontend root" "$front_code" "$FRONT_EXPECTED_CODES"
 # Auth admin
 admin_login_code=$(curl -s -o /tmp/qa_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}")
+  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\",\"portal\":\"ADMIN\"}")
 check_code "Admin login" "$admin_login_code" "200"
 
 ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
@@ -92,7 +92,7 @@ check_code "Morador register" "$morador_reg_code" "201"
 
 morador_login_code=$(curl -s -o /tmp/qa_morador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\"}")
+  -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\",\"portal\":\"MORADOR\"}")
 check_code "Morador login" "$morador_login_code" "200"
 
 M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")

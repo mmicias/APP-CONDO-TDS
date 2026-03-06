@@ -2,6 +2,7 @@
 set -u
 
 DASHBOARD_FILE="${DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
+WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClockWidget.tsx}"
 
 PASS=0
 FAIL=0
@@ -20,7 +21,7 @@ check_contains() {
   local label="$1"
   local pattern="$2"
 
-  if rg -Fq "$pattern" "$DASHBOARD_FILE"; then
+  if has_fixed_pattern "$pattern" "$DASHBOARD_FILE"; then
     ok "$label"
   else
     ko "$label (padrao nao encontrado: $pattern)"
@@ -31,7 +32,43 @@ check_not_contains() {
   local label="$1"
   local pattern="$2"
 
-  if rg -Fq "$pattern" "$DASHBOARD_FILE"; then
+  if has_fixed_pattern "$pattern" "$DASHBOARD_FILE"; then
+    ko "$label (padrao deveria estar ausente: $pattern)"
+  else
+    ok "$label"
+  fi
+}
+
+has_fixed_pattern() {
+  local pattern="$1"
+  local file="$2"
+
+  if command -v rg >/dev/null 2>&1; then
+    rg -Fq -- "$pattern" "$file"
+    return $?
+  fi
+
+  grep -Fq -- "$pattern" "$file"
+}
+
+check_contains_in_file() {
+  local file="$1"
+  local label="$2"
+  local pattern="$3"
+
+  if has_fixed_pattern "$pattern" "$file"; then
+    ok "$label"
+  else
+    ko "$label (padrao nao encontrado: $pattern)"
+  fi
+}
+
+check_not_contains_in_file() {
+  local file="$1"
+  local label="$2"
+  local pattern="$3"
+
+  if has_fixed_pattern "$pattern" "$file"; then
     ko "$label (padrao deveria estar ausente: $pattern)"
   else
     ok "$label"
@@ -40,6 +77,11 @@ check_not_contains() {
 
 if [ ! -f "$DASHBOARD_FILE" ]; then
   echo "[FAIL] Arquivo nao encontrado: $DASHBOARD_FILE"
+  exit 1
+fi
+
+if [ ! -f "$WEATHER_WIDGET_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $WEATHER_WIDGET_FILE"
   exit 1
 fi
 
@@ -66,6 +108,11 @@ check_contains "Modal Criar Usuarios e Status" "Criar Usuários e Status"
 check_contains "Status de tarefas do zelador" "Tarefas Zelador"
 check_contains "Status de solicitações do zelador" "Solicitações Zelador"
 check_contains "Atalho para tela admin de solicitações zelador" "/admin/solicitacoes-zelador"
+check_contains "Widget clima/hora importado no dashboard" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
+check_contains "Widget clima/hora renderizado no dashboard" "<WeatherClockWidget className=\"mb-8\" />"
+check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe bloco de clima atual" "Clima agora"
+check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe previsao de 3 dias" "mt-4 grid grid-cols-3 gap-2"
+check_not_contains_in_file "$WEATHER_WIDGET_FILE" "Layout antigo em dois paineis removido" "xl:grid-cols-[1.1fr_1fr]"
 check_not_contains "Card Aprovação WhatsApp removido" "Aprovação WhatsApp"
 check_not_contains "Rodapé de Segurança removido" "Rodapé de Segurança"
 check_not_contains "Solicitar participação removido" "Solicitar participação no grupo"

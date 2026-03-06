@@ -59,7 +59,7 @@ code=$(curl -s -o /tmp/qa_docs.out -w "%{http_code}" "$API/docs"); check "API do
 code=$(curl_front_code /tmp/qa_front.out "$FRONT"); check_in_set "Frontend root" "$code" "$FRONT_EXPECTED_CODES"
 
 # login admin
-code=$(curl -s -o /tmp/qa_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}")
+code=$(curl -s -o /tmp/qa_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\",\"portal\":\"ADMIN\"}")
 check "Auth login admin" "$code" "200"
 ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
 [ -n "$ADMIN_TOKEN" ] && ok "Token admin presente" || { ko "Token admin ausente"; echo "Resumo: PASS=$PASS FAIL=$FAIL"; exit 1; }
@@ -80,7 +80,7 @@ M_EMAIL="qa.full.$TS@condo.com"
 M_CPF="8$TS"
 code=$(curl -s -o /tmp/qa_m_reg.json -w "%{http_code}" -X POST "$API/auth/register" -H 'Content-Type: application/json' -d "{\"nome\":\"QA Full Morador\",\"email\":\"$M_EMAIL\",\"cpf\":\"$M_CPF\",\"apto\":\"101\",\"bloco\":\"A\",\"password\":\"12345678\"}")
 check "Auth register morador" "$code" "201"
-code=$(curl -s -o /tmp/qa_m_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\"}")
+code=$(curl -s -o /tmp/qa_m_login.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\",\"portal\":\"MORADOR\"}")
 check "Auth login morador" "$code" "200"
 M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_m_login.json','utf8'));process.stdout.write(j.access_token||'')")
 [ -n "$M_TOKEN" ] && ok "Token morador presente" || ko "Token morador ausente"
@@ -93,8 +93,17 @@ check "Users create" "$code" "201"
 U_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_u_create.json','utf8'));process.stdout.write(j.id||'')")
 code=$(curl -s -o /tmp/qa_u_list.json -w "%{http_code}" "$API/users" -H "Authorization: Bearer $ADMIN_TOKEN")
 check "Users list" "$code" "200"
-code=$(curl -s -o /tmp/qa_u_patch.json -w "%{http_code}" -X PATCH "$API/users/$U_ID" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"nome":"CRUD User Atualizado"}')
+
+U_NEW_PASSWORD="NovaSenha@123"
+code=$(curl -s -o /tmp/qa_u_patch.json -w "%{http_code}" -X PATCH "$API/users/$U_ID" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d "{\"nome\":\"CRUD User Atualizado\",\"password\":\"$U_NEW_PASSWORD\"}")
 check "Users update" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_u_login_new_password.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$U_EMAIL\",\"password\":\"$U_NEW_PASSWORD\",\"portal\":\"MORADOR\"}")
+check "Users login com nova senha" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_u_login_old_password.json -w "%{http_code}" -X POST "$API/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$U_EMAIL\",\"password\":\"12345678\",\"portal\":\"MORADOR\"}")
+check "Users login com senha antiga bloqueado" "$code" "401"
+
 code=$(curl -s -o /tmp/qa_u_del.json -w "%{http_code}" -X DELETE "$API/users/$U_ID" -H "Authorization: Bearer $ADMIN_TOKEN")
 check "Users delete" "$code" "200"
 

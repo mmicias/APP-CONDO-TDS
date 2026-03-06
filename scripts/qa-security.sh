@@ -31,7 +31,7 @@ check_code "API health" "$code" "200"
 
 code=$(curl -s -o /tmp/qa_sec_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}")
+  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\",\"portal\":\"ADMIN\"}")
 check_code "Admin login" "$code" "200"
 ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_sec_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
 if [ -z "$ADMIN_TOKEN" ]; then
@@ -65,7 +65,7 @@ check_code "Registrar morador de seguranca" "$code" "201"
 
 code=$(curl -s -o /tmp/qa_sec_morador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\"}")
+  -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\",\"portal\":\"MORADOR\"}")
 check_code "Login morador" "$code" "200"
 M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_sec_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")
 
@@ -118,7 +118,7 @@ check_code "Admin nao cria solicitacao dedicada do zelador" "$code" "403"
 # Validacao de entrada / hardening
 code=$(curl -s -o /tmp/qa_sec_injection_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"' OR '1'='1\",\"password\":\"qualquer\"}")
+  -d "{\"email\":\"' OR '1'='1\",\"password\":\"qualquer\",\"portal\":\"MORADOR\"}")
 check_code_set "Login com payload de injecao bloqueado" "$code" "400,401"
 
 code=$(curl -s -o /tmp/qa_sec_invalid_upload.json -w "%{http_code}" -X POST "$API/ocorrencias" \

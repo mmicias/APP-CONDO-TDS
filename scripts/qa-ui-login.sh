@@ -4,10 +4,17 @@ set -u
 LOGIN_FILE="${LOGIN_FILE:-frontend/src/pages/Login.tsx}"
 APP_FILE="${APP_FILE:-frontend/src/App.tsx}"
 MAIN_FILE="${MAIN_FILE:-frontend/src/main.tsx}"
+PAGES_DIR="${PAGES_DIR:-frontend/src/pages}"
 ADMIN_DASHBOARD_FILE="${ADMIN_DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
 ZELADOR_DASHBOARD_FILE="${ZELADOR_DASHBOARD_FILE:-frontend/src/pages/ZeladorDashboard.tsx}"
 THEME_TOGGLE_FILE="${THEME_TOGGLE_FILE:-frontend/src/components/ThemeToggle.tsx}"
 FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
+WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClockWidget.tsx}"
+DEPLOY_WORKFLOW_FILE="${DEPLOY_WORKFLOW_FILE:-.github/workflows/aws-deploy-ecs.yml}"
+BUILD_PUSH_SCRIPT="${BUILD_PUSH_SCRIPT:-scripts/aws/build-and-push-ecr.sh}"
+DEPLOY_ECS_SCRIPT="${DEPLOY_ECS_SCRIPT:-scripts/aws/deploy-ecs-services.sh}"
+RENDER_STAGING_TFVARS_SCRIPT="${RENDER_STAGING_TFVARS_SCRIPT:-scripts/aws/render-techuser-staging-tfvars.sh}"
+RENDER_AMPLIFY_TFVARS_SCRIPT="${RENDER_AMPLIFY_TFVARS_SCRIPT:-scripts/aws/render-techuser-amplify-tfvars.sh}"
 
 PASS=0
 FAIL=0
@@ -58,12 +65,73 @@ check_not_contains() {
   fi
 }
 
-for required_file in "$LOGIN_FILE" "$APP_FILE" "$MAIN_FILE" "$ADMIN_DASHBOARD_FILE" "$ZELADOR_DASHBOARD_FILE" "$THEME_TOGGLE_FILE" "$FEATURES_FILE"; do
+assert_pattern_only_in_files() {
+  local pattern="$1"
+  shift
+  local expected_files=("$@")
+  local matches=()
+
+  if command -v rg >/dev/null 2>&1; then
+    while IFS= read -r line; do
+      [ -n "$line" ] && matches+=("$line")
+    done < <(rg -l -F -- "$pattern" "$PAGES_DIR" 2>/dev/null | sort)
+  else
+    while IFS= read -r line; do
+      [ -n "$line" ] && matches+=("$line")
+    done < <(grep -R -l -F --include='*.tsx' -- "$pattern" "$PAGES_DIR" 2>/dev/null | sort)
+  fi
+
+  if [ "${#matches[@]}" -ne "${#expected_files[@]}" ]; then
+    return 1
+  fi
+
+  local index
+  for index in "${!expected_files[@]}"; do
+    if [ "${matches[$index]}" != "${expected_files[$index]}" ]; then
+      return 1
+    fi
+  done
+
+  return 0
+}
+
+check_pattern_only_in_pages() {
+  local label="$1"
+  local pattern="$2"
+  shift 2
+  local expected_files=("$@")
+
+  if assert_pattern_only_in_files "$pattern" "${expected_files[@]}"; then
+    ok "$label"
+  else
+    ko "$label (padrao '$pattern' nao esta restrito aos arquivos esperados)"
+  fi
+}
+
+for required_file in \
+  "$LOGIN_FILE" \
+  "$APP_FILE" \
+  "$MAIN_FILE" \
+  "$ADMIN_DASHBOARD_FILE" \
+  "$ZELADOR_DASHBOARD_FILE" \
+  "$THEME_TOGGLE_FILE" \
+  "$FEATURES_FILE" \
+  "$WEATHER_WIDGET_FILE" \
+  "$DEPLOY_WORKFLOW_FILE" \
+  "$BUILD_PUSH_SCRIPT" \
+  "$DEPLOY_ECS_SCRIPT" \
+  "$RENDER_STAGING_TFVARS_SCRIPT" \
+  "$RENDER_AMPLIFY_TFVARS_SCRIPT"; do
   if [ ! -f "$required_file" ]; then
     echo "[FAIL] Arquivo nao encontrado: $required_file"
     exit 1
   fi
 done
+
+if [ ! -d "$PAGES_DIR" ]; then
+  echo "[FAIL] Diretório nao encontrado: $PAGES_DIR"
+  exit 1
+fi
 
 echo "== QA UI Login + Tema =="
 
@@ -87,6 +155,43 @@ check_contains "$THEME_TOGGLE_FILE" "Tema compacto com switch liga/desliga" "set
 check_contains "$THEME_TOGGLE_FILE" "Switch com estado acessivel" "aria-pressed={isDark}"
 check_contains "$THEME_TOGGLE_FILE" "Icone Lua no modo noturno" "{isDark ? <Moon size={14} /> : <Sun size={14} />}"
 check_not_contains "$THEME_TOGGLE_FILE" "Sem texto Ligado/Desligado no toggle" "{isDark ? 'Ligado' : 'Desligado'}"
+
+check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard admin integra widget de clima/hora" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
+check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard admin renderiza widget de clima/hora" "<WeatherClockWidget className=\"mb-8\" />"
+check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador integra widget de clima/hora" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
+check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador renderiza widget de clima/hora" "<WeatherClockWidget className=\"mb-8\" />"
+check_contains "$WEATHER_WIDGET_FILE" "Widget unificado exibe clima atual" "Clima agora"
+check_contains "$WEATHER_WIDGET_FILE" "Widget unificado exibe previsao em grade" "mt-4 grid grid-cols-3 gap-2"
+check_not_contains "$WEATHER_WIDGET_FILE" "Widget nao usa mais layout antigo em dois paineis" "xl:grid-cols-[1.1fr_1fr]"
+check_pattern_only_in_pages \
+  "ThemeToggle usado apenas nos dashboards principais" \
+  "ThemeToggle" \
+  "$ADMIN_DASHBOARD_FILE" \
+  "$ZELADOR_DASHBOARD_FILE"
+check_pattern_only_in_pages \
+  "Widget de clima usado apenas nos dashboards principais" \
+  "WeatherClockWidget" \
+  "$ADMIN_DASHBOARD_FILE" \
+  "$ZELADOR_DASHBOARD_FILE"
+check_pattern_only_in_pages \
+  "Acao de logout presente apenas nos dashboards principais" \
+  "logout" \
+  "$ADMIN_DASHBOARD_FILE" \
+  "$ZELADOR_DASHBOARD_FILE"
+check_pattern_only_in_pages \
+  "Botao Sair presente apenas nos dashboards principais" \
+  "<LogOut size={18} /> Sair" \
+  "$ADMIN_DASHBOARD_FILE" \
+  "$ZELADOR_DASHBOARD_FILE"
+
+check_contains "$DEPLOY_WORKFLOW_FILE" "Workflow usa input de modulo morador" "enable_morador_module:"
+check_contains "$DEPLOY_WORKFLOW_FILE" "Workflow com modulo morador ativo por padrao" "default: true"
+check_contains "$BUILD_PUSH_SCRIPT" "Build ECR default com portal morador ativo" "VITE_ENABLE_MORADOR_PORTAL=\"\${VITE_ENABLE_MORADOR_PORTAL:-true}\""
+check_contains "$BUILD_PUSH_SCRIPT" "Build ECR default com modulo morador ativo" "VITE_ENABLE_MORADOR_MODULE=\"\${VITE_ENABLE_MORADOR_MODULE:-true}\""
+check_contains "$DEPLOY_ECS_SCRIPT" "Deploy ECS default com modulo morador ativo" "ENABLE_MORADOR_MODULE=\"\${ENABLE_MORADOR_MODULE:-true}\""
+check_contains "$RENDER_STAGING_TFVARS_SCRIPT" "Render tfvars staging default com modulo morador ativo" "ENABLE_MORADOR_MODULE=\"\${ENABLE_MORADOR_MODULE:-true}\""
+check_contains "$RENDER_AMPLIFY_TFVARS_SCRIPT" "Render tfvars amplify default com portal morador ativo" "VITE_ENABLE_MORADOR_PORTAL=\"\${VITE_ENABLE_MORADOR_PORTAL:-true}\""
+check_contains "$RENDER_AMPLIFY_TFVARS_SCRIPT" "Render tfvars amplify default com modulo morador ativo" "VITE_ENABLE_MORADOR_MODULE=\"\${VITE_ENABLE_MORADOR_MODULE:-true}\""
 
 echo ""
 echo "Resumo QA UI Login + Tema: PASS=$PASS FAIL=$FAIL"

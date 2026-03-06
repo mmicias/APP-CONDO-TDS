@@ -18,7 +18,7 @@ login_admin() {
   local code
   code=$(curl -s -o /tmp/system_admin_login.json -w "%{http_code}" -X POST "${API_URL}/auth/login" \
     -H "Content-Type: application/json" \
-    -d "{\"email\":\"${ADMIN_EMAIL}\",\"password\":\"${ADMIN_PASSWORD}\"}")
+    -d "{\"email\":\"${ADMIN_EMAIL}\",\"password\":\"${ADMIN_PASSWORD}\",\"portal\":\"ADMIN\"}")
 
   if [ "$code" != "200" ]; then
     log "FAIL" "Nao foi possivel autenticar admin para fallback. HTTP ${code}"
@@ -71,8 +71,8 @@ if [ "${register_code}" = "201" ]; then
   log "PASS" "Usuario criado com sucesso via /auth/register: ${TEST_USER_EMAIL}"
 elif [ "${register_code}" = "409" ]; then
   log "PASS" "Usuario ja existe e sera reutilizado: ${TEST_USER_EMAIL}"
-elif [ "${register_code}" = "404" ]; then
-  log "INFO" "Endpoint /auth/register indisponivel; aplicando fallback via /users (admin)."
+elif [ "${register_code}" = "404" ] || [ "${register_code}" = "403" ]; then
+  log "INFO" "Cadastro publico indisponivel/bloqueado; aplicando fallback via /users (admin)."
 
   admin_create_code=$(create_via_users_admin)
 
@@ -93,7 +93,7 @@ fi
 
 login_code=$(curl -s -o /tmp/system_user_login.json -w "%{http_code}" -X POST "${API_URL}/auth/login" \
   -H "Content-Type: application/json" \
-  -d "{\"email\":\"${TEST_USER_EMAIL}\",\"password\":\"${TEST_USER_PASSWORD}\"}")
+  -d "{\"email\":\"${TEST_USER_EMAIL}\",\"password\":\"${TEST_USER_PASSWORD}\",\"portal\":\"MORADOR\"}")
 
 if [ "${login_code}" != "200" ]; then
   log "FAIL" "Nao foi possivel autenticar o usuario sistemico. HTTP ${login_code}"

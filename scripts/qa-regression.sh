@@ -25,7 +25,7 @@ check_code "API health" "$code" "200"
 
 code=$(curl -s -o /tmp/qa_reg_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}")
+  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\",\"portal\":\"ADMIN\"}")
 check_code "Admin login" "$code" "200"
 ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
 if [ -z "$ADMIN_TOKEN" ]; then
@@ -62,7 +62,7 @@ check_code "Registrar morador" "$code" "201"
 
 code=$(curl -s -o /tmp/qa_reg_morador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\"}")
+  -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\",\"portal\":\"MORADOR\"}")
 check_code "Login morador" "$code" "200"
 M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")
 if [ -z "$M_TOKEN" ]; then
