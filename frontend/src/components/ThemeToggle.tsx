@@ -34,9 +34,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
           }`}
         />
       </span>
-      <span className="inline-flex items-center gap-1">
+      <span className="inline-flex items-center">
         {isDark ? <Moon size={14} /> : <Sun size={14} />}
-        <span>{isDark ? 'Ligado' : 'Desligado'}</span>
       </span>
     </button>
   );

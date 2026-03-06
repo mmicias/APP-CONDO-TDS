@@ -83,7 +83,8 @@ check_contains "$MAIN_FILE" "ThemeProvider aplicado no bootstrap" "<ThemeProvide
 
 check_contains "$THEME_TOGGLE_FILE" "Tema compacto com switch liga/desliga" "setTheme(isDark ? 'light' : 'dark')"
 check_contains "$THEME_TOGGLE_FILE" "Switch com estado acessivel" "aria-pressed={isDark}"
-check_contains "$THEME_TOGGLE_FILE" "Texto ligado/desligado presente" "{isDark ? 'Ligado' : 'Desligado'}"
+check_contains "$THEME_TOGGLE_FILE" "Icone Lua no modo noturno" "{isDark ? <Moon size={14} /> : <Sun size={14} />}"
+check_not_contains "$THEME_TOGGLE_FILE" "Sem texto Ligado/Desligado no toggle" "{isDark ? 'Ligado' : 'Desligado'}"
 
 echo ""
 echo "Resumo QA UI Login + Tema: PASS=$PASS FAIL=$FAIL"
