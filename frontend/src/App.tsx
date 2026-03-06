@@ -1,5 +1,6 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LoginPage } from './pages/Login';
 import { RegisterPage } from './pages/Register';
@@ -48,6 +49,33 @@ const RoleHomeRedirect = () => {
   return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
 };
 
+const FloatingLogout = () => {
+  const { signed, loading, logout } = useAuth();
+  const location = useLocation();
+
+  if (loading || !signed) return null;
+
+  const hiddenPaths = ['/', '/register', '/recuperar-senha', '/reset-password'];
+  if (hiddenPaths.includes(location.pathname)) return null;
+
+  const topClass = FEATURE_THEME_TOGGLE
+    ? 'top-[calc(max(1rem,env(safe-area-inset-top))+3.25rem)]'
+    : 'top-[max(1rem,env(safe-area-inset-top))]';
+
+  return (
+    <button
+      type="button"
+      onClick={logout}
+      className={`fixed right-4 z-[119] ${topClass} inline-flex h-10 items-center gap-2 rounded-full border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 shadow-lg transition-colors hover:bg-red-50`}
+      aria-label="Sair da sessão"
+      title="Sair"
+    >
+      <LogOut size={16} />
+      <span>Sair</span>
+    </button>
+  );
+};
+
 const RegisterEntry = () => {
   const { signed, user, loading } = useAuth();
   if (loading) return null;
@@ -66,6 +94,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         {FEATURE_THEME_TOGGLE && <ThemeToggle />}
+        <FloatingLogout />
         <Routes>
           <Route path="/" element={<LoginEntry />} />
           <Route path="/register" element={<RegisterEntry />} />
