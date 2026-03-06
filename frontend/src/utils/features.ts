@@ -7,6 +7,7 @@ function readFlag(value: string | undefined, defaultValue: boolean): boolean {
 
 export const FEATURE_MORADOR_PORTAL = readFlag(env.VITE_ENABLE_MORADOR_PORTAL, true);
 export const FEATURE_MORADOR_MODULE = readFlag(env.VITE_ENABLE_MORADOR_MODULE, true);
+export const FEATURE_THEME_TOGGLE = readFlag(env.VITE_ENABLE_THEME_TOGGLE, true);
 
 export const FEATURE_LOGIN_PHONE_OTP = env.VITE_ENABLE_LOGIN_PHONE_OTP === 'true';
 export const FEATURE_LOGIN_PHONE_OTP_WHATSAPP =

@@ -10,6 +10,10 @@ export class UsersService {
 
   async create(data: CreateUserDto, tenantId: string) {
     const role = this.normalizeRole(data.role);
+    const nome = this.normalizeRequiredText(data.nome, 'Nome');
+    const apto = this.normalizeRequiredText(data.apto, role === 'ZELADOR' ? 'Condomínio' : 'Apto');
+    const bloco = this.normalizeRequiredText(data.bloco, role === 'ZELADOR' ? 'Empresa/Bloco' : 'Bloco');
+    const normalizedEmail = this.normalizeEmail(data.email);
     const normalizedCpf = role === 'ZELADOR' ? this.normalizeMatricula(data.cpf) : this.normalizeCpf(data.cpf);
 
     if (role !== 'ZELADOR' && normalizedCpf.length !== 11) {
@@ -24,9 +28,11 @@ export class UsersService {
       const hashedPassword = await bcrypt.hash(data.password, 10);
       return await this.prisma.user.create({
         data: {
-          ...data,
+          nome,
+          apto,
+          bloco,
           tenantId,
-          email: this.normalizeEmail(data.email),
+          email: normalizedEmail,
           cpf: normalizedCpf,
           role,
           password: hashedPassword,
@@ -53,6 +59,26 @@ export class UsersService {
 
     const updateData: any = { ...data };
     const targetRole = this.normalizeRole(updateData.role ?? existing.role);
+    const roleChanged = Boolean(updateData.role) && targetRole !== existing.role;
+
+    if (roleChanged && !updateData.cpf) {
+      throw new BadRequestException('Informe CPF/matrícula ao alterar o perfil do usuário');
+    }
+
+    if (typeof updateData.nome === 'string') {
+      updateData.nome = this.normalizeRequiredText(updateData.nome, 'Nome');
+    }
+
+    if (typeof updateData.apto === 'string') {
+      updateData.apto = this.normalizeRequiredText(updateData.apto, targetRole === 'ZELADOR' ? 'Condomínio' : 'Apto');
+    }
+
+    if (typeof updateData.bloco === 'string') {
+      updateData.bloco = this.normalizeRequiredText(
+        updateData.bloco,
+        targetRole === 'ZELADOR' ? 'Empresa/Bloco' : 'Bloco',
+      );
+    }
 
     if (updateData.email) {
       updateData.email = this.normalizeEmail(updateData.email);
@@ -98,7 +124,11 @@ export class UsersService {
   }
 
   private normalizeEmail(email: string): string {
-    return (email || '').trim().toLowerCase();
+    const normalized = (email || '').trim().toLowerCase();
+    if (!normalized) {
+      throw new BadRequestException('E-mail inválido');
+    }
+    return normalized;
   }
 
   private normalizeCpf(cpf: string): string {
@@ -119,5 +149,13 @@ export class UsersService {
       return normalizedRole;
     }
     return 'MORADOR';
+  }
+
+  private normalizeRequiredText(value: string, fieldLabel: string): string {
+    const normalized = (value || '').trim();
+    if (!normalized) {
+      throw new BadRequestException(`${fieldLabel} é obrigatório`);
+    }
+    return normalized;
   }
 }

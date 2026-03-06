@@ -1,8 +1,8 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react';
+import { Building2, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, User, Wrench } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { OtpChannel, useAuth } from '../context/AuthContext';
 import { AppRole, getHomeRouteForRole } from '../utils/access';
@@ -48,10 +48,16 @@ const portalOptions: Array<{
   {
     role: 'ADMIN',
     label: 'Módulo Síndico',
-    visibility: 'Perfil ADMIN',
+    visibility: 'Perfil SÍNDICO',
     helper: 'Gestão administrativa e operacional do condomínio.',
   },
 ];
+
+const portalVisuals: Record<AppRole, { accent: string; icon: typeof User }> = {
+  MORADOR: { accent: 'text-emerald-700 bg-emerald-100 border-emerald-200', icon: User },
+  ZELADOR: { accent: 'text-amber-700 bg-amber-100 border-amber-200', icon: Wrench },
+  ADMIN: { accent: 'text-sky-700 bg-sky-100 border-sky-200', icon: ShieldCheck },
+};
 
 type PortalLoginCardProps = {
   role: AppRole;
@@ -123,6 +129,8 @@ const PortalLoginCard = ({
   onSuccess,
 }: PortalLoginCardProps) => {
   const { login, requestLoginOtp, verifyLoginOtp } = useAuth();
+  const portalVisual = portalVisuals[role] ?? portalVisuals.ADMIN;
+  const PortalIcon = portalVisual.icon;
 
   const isMoradorPortal = role === 'MORADOR';
   const phoneOtpAvailable =
@@ -150,10 +158,6 @@ const PortalLoginCard = ({
     FEATURE_LOGIN_PHONE_OTP_WHATSAPP ? 'WHATSAPP' : 'SMS',
   );
 
-  const emailInputRef = useRef<HTMLInputElement | null>(null);
-  const phoneInputRef = useRef<HTMLInputElement | null>(null);
-  const otpCodeInputRef = useRef<HTMLInputElement | null>(null);
-
   const portalKey = role.toLowerCase();
   const triggerId = `portal-trigger-${portalKey}`;
   const panelId = `portal-panel-${portalKey}`;
@@ -179,21 +183,6 @@ const PortalLoginCard = ({
       setMoradorMethod('EMAIL');
     }
   }, [moradorMethod, phoneOtpAvailable]);
-
-  useEffect(() => {
-    if (!active) return;
-
-    if (phoneOtpAvailable && moradorMethod === 'PHONE_OTP') {
-      if (otpStep === 'VERIFY') {
-        otpCodeInputRef.current?.focus();
-        return;
-      }
-      phoneInputRef.current?.focus();
-      return;
-    }
-
-    emailInputRef.current?.focus();
-  }, [active, moradorMethod, otpStep, phoneOtpAvailable]);
 
   useEffect(() => {
     if (otpStep !== 'VERIFY') return;
@@ -337,8 +326,8 @@ const PortalLoginCard = ({
 
   return (
     <div
-      className={`rounded-2xl border bg-white shadow-sm transition-all ${
-        active ? 'border-blue-400' : 'border-slate-200'
+      className={`rounded-2xl border bg-white/90 shadow-sm transition-all overflow-hidden ${
+        active ? 'border-blue-400 shadow-blue-100/70 shadow-lg' : 'border-slate-200'
       }`}
     >
       <button
@@ -347,28 +336,28 @@ const PortalLoginCard = ({
         onClick={onActivate}
         aria-expanded={active}
         aria-controls={panelId}
-        className={`w-full text-left p-5 rounded-2xl transition-colors ${active ? 'bg-blue-50/60' : 'hover:bg-slate-50'}`}
+        className={`w-full text-left p-4 sm:p-5 transition-colors ${active ? 'bg-blue-50/60' : 'hover:bg-slate-50'}`}
       >
-        <div className="flex items-center justify-between gap-3 mb-1">
-          <h3 className="text-base font-bold text-slate-800">{label}</h3>
+        <div className="flex items-start justify-between gap-3 mb-1">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${portalVisual.accent}`}>
+              <PortalIcon size={16} />
+            </span>
+            <h3 className="text-sm sm:text-base font-bold text-slate-800 leading-tight">{label}</h3>
+          </div>
           <span
-            className={`text-[11px] font-semibold rounded-full px-2 py-1 border ${
+            className={`text-[10px] sm:text-[11px] font-semibold rounded-full px-2 py-1 border shrink-0 ${
               active ? 'text-blue-700 bg-blue-100 border-blue-300' : 'text-slate-600 bg-slate-100 border-slate-200'
             }`}
           >
             {visibility}
           </span>
         </div>
-        <p className="text-xs text-slate-500">{helper}</p>
+        <p className="text-xs text-slate-500 leading-relaxed">{helper}</p>
       </button>
 
-      <div
-        id={panelId}
-        role="region"
-        aria-labelledby={triggerId}
-        hidden={!active}
-        className={active ? 'px-5 pb-5' : 'hidden'}
-      >
+      {active && (
+        <div id={panelId} role="region" aria-labelledby={triggerId} className="px-4 sm:px-5 pb-5">
         {isMoradorPortal && phoneOtpAvailable && (
           <div className="mb-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Método de Acesso</p>
@@ -436,7 +425,6 @@ const PortalLoginCard = ({
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Telefone</label>
                   <input
-                    ref={phoneInputRef}
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
                     type="tel"
@@ -481,7 +469,6 @@ const PortalLoginCard = ({
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Código de verificação</label>
                   <input
-                    ref={otpCodeInputRef}
                     value={otpCode}
                     onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
                     type="text"
@@ -542,10 +529,6 @@ const PortalLoginCard = ({
                 )}
                 <input
                   {...identifierRegister}
-                  ref={(el) => {
-                    identifierRegister.ref(el);
-                    emailInputRef.current = el;
-                  }}
                   type={role === 'ZELADOR' ? 'text' : 'email'}
                   placeholder={role === 'ZELADOR' ? 'Informe sua matrícula' : 'seu@email.com'}
                   autoComplete="username"
@@ -622,39 +605,67 @@ const PortalLoginCard = ({
             </Link>
           </p>
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 };
 
 export const LoginPage = () => {
   const navigate = useNavigate();
-  const [activePortal, setActivePortal] = useState<AppRole>(portalOptions[0]?.role ?? 'ADMIN');
+  const [activePortal, setActivePortal] = useState<AppRole | null>(null);
+
+  useEffect(() => {
+    const resetPortal = () => setActivePortal(null);
+    resetPortal();
+    window.addEventListener('pageshow', resetPortal);
+    return () => window.removeEventListener('pageshow', resetPortal);
+  }, []);
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-slate-50 p-4">
-      <div className="max-w-5xl w-full bg-white rounded-2xl shadow-xl p-8 border border-slate-100">
-        <div className="text-center mb-8">
-          <div className="bg-blue-600 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
-            <Lock className="text-white" size={24} />
-          </div>
-          <h2 className="text-2xl font-bold text-slate-800">Condomínio Terra do Sol</h2>
-          <p className="text-slate-500 mt-2">Escolha o portal no menu e faça login com o perfil correspondente</p>
-        </div>
+    <div className="min-h-dvh bg-gradient-to-br from-slate-100 via-white to-blue-100 px-4 py-5 sm:py-8">
+      <div className="mx-auto max-w-6xl rounded-3xl border border-slate-200/80 bg-white/90 shadow-2xl backdrop-blur-sm overflow-hidden">
+        <div className="grid lg:grid-cols-[1.05fr_1.2fr]">
+          <section className="relative bg-slate-900 px-5 py-8 sm:px-8 sm:py-10 text-white">
+            <div className="absolute -top-16 -left-16 h-48 w-48 rounded-full bg-blue-500/25 blur-3xl" />
+            <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-cyan-400/20 blur-3xl" />
+            <div className="relative">
+              <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10">
+                <Building2 size={24} />
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black leading-tight">Condomínio Terra do Sol</h1>
+              <p className="mt-3 text-sm sm:text-base text-slate-200">
+                Acesso seguro por portal para Morador, Zelador e Síndico com autenticação segmentada por perfil.
+              </p>
+            </div>
+          </section>
 
-        <div className="space-y-4">
-          {portalOptions.map((option) => (
-            <PortalLoginCard
-              key={option.role}
-              role={option.role}
-              label={option.label}
-              visibility={option.visibility}
-              helper={option.helper}
-              active={activePortal === option.role}
-              onActivate={() => setActivePortal(option.role)}
-              onSuccess={(role) => navigate(getHomeRouteForRole(role))}
-            />
-          ))}
+          <section className="p-4 sm:p-6 lg:p-8">
+            <div className="text-center mb-6 sm:mb-8">
+              <div className="bg-blue-600 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
+                <Lock className="text-white" size={24} />
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-800">Entrar no sistema</h2>
+              <p className="text-slate-500 mt-2 text-sm sm:text-base leading-relaxed">
+                Selecione o portal adequado e autentique com as credenciais correspondentes.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {portalOptions.map((option) => (
+                <PortalLoginCard
+                  key={option.role}
+                  role={option.role}
+                  label={option.label}
+                  visibility={option.visibility}
+                  helper={option.helper}
+                  active={activePortal === option.role}
+                  onActivate={() => setActivePortal((current) => (current === option.role ? null : option.role))}
+                  onSuccess={(role) => navigate(getHomeRouteForRole(role))}
+                />
+              ))}
+            </div>
+          </section>
         </div>
       </div>
     </div>

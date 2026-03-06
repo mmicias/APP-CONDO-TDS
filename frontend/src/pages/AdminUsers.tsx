@@ -39,6 +39,11 @@ const CONDOMINIO_OPTIONS = ['Terra Do Sol', 'Recanto Do Sol', 'Seleto'] as const
 const ZELADOR_EMAIL_DOMAIN = 'zelador.local';
 
 const normalizeMatricula = (value: string) => value.trim().toUpperCase();
+const normalizeCpf = (value: string) => value.replace(/\D/g, '');
+const normalizeEmail = (value: string) => value.trim().toLowerCase();
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const cpfPattern = /^\d{11}$/;
+const matriculaPattern = /^[A-Z0-9._-]{3,40}$/;
 
 const sanitizeMatriculaForEmail = (value: string) =>
   normalizeMatricula(value)
@@ -135,25 +140,74 @@ export const AdminUsers = () => {
     e.preventDefault();
     try {
       const isZeladorForm = formData.role === 'ZELADOR';
+      const normalizedNome = formData.nome.trim();
+      const normalizedPassword = formData.password.trim();
+      if (!normalizedNome) {
+        alert('Informe o nome completo.');
+        return;
+      }
+
+      if (!editingId && normalizedPassword.length < 8) {
+        alert('A senha deve ter no mínimo 8 caracteres.');
+        return;
+      }
+
+      if (editingId && normalizedPassword.length > 0 && normalizedPassword.length < 8) {
+        alert('A nova senha deve ter no mínimo 8 caracteres.');
+        return;
+      }
+
       const payload: Record<string, any> = isZeladorForm
         ? {
-            nome: formData.nome.trim(),
+            nome: normalizedNome,
             email: buildZeladorEmail(formData.matricula),
             cpf: normalizeMatricula(formData.matricula),
             apto: formData.condominio,
             bloco: formData.empresa.trim(),
-            password: formData.password,
+            password: normalizedPassword,
             role: 'ZELADOR',
           }
         : {
-            nome: formData.nome.trim(),
-            email: formData.email.trim(),
-            cpf: formData.cpf.trim(),
+            nome: normalizedNome,
+            email: normalizeEmail(formData.email),
+            cpf: normalizeCpf(formData.cpf),
             apto: formData.apto.trim(),
             bloco: formData.bloco.trim(),
-            password: formData.password,
+            password: normalizedPassword,
             role: formData.role,
           };
+
+      if (isZeladorForm) {
+        if (!formData.condominio.trim()) {
+          alert('Informe o condomínio para o cadastro do zelador.');
+          return;
+        }
+        if (!formData.empresa.trim()) {
+          alert('Informe a empresa para o cadastro do zelador.');
+          return;
+        }
+        if (!matriculaPattern.test(payload.cpf)) {
+          alert('Matrícula inválida. Use 3 a 40 caracteres (A-Z, 0-9, ponto, hífen ou underscore).');
+          return;
+        }
+      } else {
+        if (!emailPattern.test(payload.email)) {
+          alert('E-mail inválido.');
+          return;
+        }
+        if (!cpfPattern.test(payload.cpf)) {
+          alert('CPF inválido. Informe 11 dígitos.');
+          return;
+        }
+        if (!payload.apto) {
+          alert(formData.role === 'ADMIN' ? 'Informe a unidade/setor.' : 'Informe o apartamento.');
+          return;
+        }
+        if (!payload.bloco) {
+          alert(formData.role === 'ADMIN' ? 'Informe o bloco/torre.' : 'Informe o bloco.');
+          return;
+        }
+      }
 
       if (editingId && !String(payload.password || '').trim()) {
         delete payload.password;
@@ -195,8 +249,12 @@ export const AdminUsers = () => {
   const handleDelete = async (id: string) => {
     const roleLabel = ROLE_CONFIG[activeRole].singular.toLowerCase();
     if (window.confirm(`Eliminar este ${roleLabel}?`)) {
-      await api.delete(`/users/${id}`);
-      loadUsers();
+      try {
+        await api.delete(`/users/${id}`);
+        loadUsers();
+      } catch (err: any) {
+        alert(err?.response?.data?.message || 'Erro ao eliminar usuário.');
+      }
     }
   };
 
@@ -371,21 +429,27 @@ export const AdminUsers = () => {
                     </select>
                   </div>
 
-                  <input
-                    required
-                    placeholder="Nome Completo"
-                    className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
-                    value={formData.nome}
-                    onChange={e => setFormData({ ...formData, nome: e.target.value })}
-                  />
+                  <div>
+                    <label className="block text-slate-700 text-sm font-bold mb-1">Nome completo</label>
+                    <input
+                      required
+                      placeholder="Nome Completo"
+                      className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
+                      value={formData.nome}
+                      onChange={e => setFormData({ ...formData, nome: e.target.value })}
+                    />
+                  </div>
 
-                  <input
-                    required
-                    placeholder="Empresa"
-                    className="w-full p-3 border rounded-xl"
-                    value={formData.empresa}
-                    onChange={e => setFormData({ ...formData, empresa: e.target.value })}
-                  />
+                  <div>
+                    <label className="block text-slate-700 text-sm font-bold mb-1">Empresa</label>
+                    <input
+                      required
+                      placeholder="Empresa terceirizada ou equipe interna"
+                      className="w-full p-3 border rounded-xl"
+                      value={formData.empresa}
+                      onChange={e => setFormData({ ...formData, empresa: e.target.value })}
+                    />
+                  </div>
 
                   <div>
                     <label className="block text-slate-700 text-sm font-bold mb-1">Matrícula</label>
@@ -403,39 +467,55 @@ export const AdminUsers = () => {
                 </>
               ) : (
                 <>
-                  <input
-                    required
-                    placeholder="Nome Completo"
-                    className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
-                    value={formData.nome}
-                    onChange={e => setFormData({ ...formData, nome: e.target.value })}
-                  />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-slate-700 text-sm font-bold mb-1">Nome completo</label>
                     <input
                       required
-                      placeholder="Apto"
-                      className="w-full p-3 border rounded-xl"
-                      value={formData.apto}
-                      onChange={e => setFormData({ ...formData, apto: e.target.value })}
-                    />
-                    <input
-                      required
-                      placeholder="Bloco"
-                      className="w-full p-3 border rounded-xl"
-                      value={formData.bloco}
-                      onChange={e => setFormData({ ...formData, bloco: e.target.value })}
+                      placeholder="Nome Completo"
+                      className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
+                      value={formData.nome}
+                      onChange={e => setFormData({ ...formData, nome: e.target.value })}
                     />
                   </div>
 
-                  <input
-                    required
-                    type="email"
-                    placeholder="E-mail"
-                    className="w-full p-3 border rounded-xl"
-                    value={formData.email}
-                    onChange={e => setFormData({ ...formData, email: e.target.value })}
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-700 text-sm font-bold mb-1">
+                        {formData.role === 'ADMIN' ? 'Unidade/Setor' : 'Apartamento'}
+                      </label>
+                      <input
+                        required
+                        placeholder={formData.role === 'ADMIN' ? 'Ex: Sala administrativa' : 'Apto'}
+                        className="w-full p-3 border rounded-xl"
+                        value={formData.apto}
+                        onChange={e => setFormData({ ...formData, apto: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-700 text-sm font-bold mb-1">
+                        {formData.role === 'ADMIN' ? 'Bloco/Torre' : 'Bloco'}
+                      </label>
+                      <input
+                        required
+                        placeholder={formData.role === 'ADMIN' ? 'Ex: Torre A' : 'Bloco'}
+                        className="w-full p-3 border rounded-xl"
+                        value={formData.bloco}
+                        onChange={e => setFormData({ ...formData, bloco: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 text-sm font-bold mb-1">E-mail</label>
+                    <input
+                      required
+                      type="email"
+                      placeholder="E-mail"
+                      className="w-full p-3 border rounded-xl"
+                      value={formData.email}
+                      onChange={e => setFormData({ ...formData, email: e.target.value })}
+                    />
+                  </div>
 
                   <div>
                     <label className="block text-slate-700 text-sm font-bold mb-1">CPF</label>
@@ -450,17 +530,27 @@ export const AdminUsers = () => {
                 </>
               )}
 
-              <input
-                type="password"
-                placeholder={editingId ? "Nova senha (opcional)" : "Senha"}
-                className="w-full p-3 border rounded-xl"
-                onChange={e => setFormData({ ...formData, password: e.target.value })}
-                required={!editingId}
-              />
+              <div>
+                <label className="block text-slate-700 text-sm font-bold mb-1">
+                  {editingId ? 'Nova senha (opcional)' : 'Senha'}
+                </label>
+                <input
+                  type="password"
+                  placeholder={editingId ? 'Nova senha (opcional)' : 'Senha'}
+                  className="w-full p-3 border rounded-xl"
+                  onChange={e => setFormData({ ...formData, password: e.target.value })}
+                  required={!editingId}
+                />
+              </div>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                 <p className="text-[11px] text-slate-500 uppercase font-black tracking-wide">Perfil de acesso</p>
                 <p className="text-sm font-bold text-slate-700">{ROLE_CONFIG[formData.role].singular}</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  {formData.role === 'ZELADOR'
+                    ? 'Login por matrícula.'
+                    : 'Login por e-mail e senha.'}
+                </p>
               </div>
 
               <button type="submit" className="w-full bg-blue-600 text-white p-3 rounded-xl font-bold hover:bg-blue-700 transition-all">

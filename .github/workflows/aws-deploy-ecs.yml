@@ -41,6 +41,7 @@ jobs:
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       PROJECT_NAME: ${{ vars.PROJECT_NAME }}
       VITE_API_URL: ${{ vars.API_URL }}
+      VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
       VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
       VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
 
@@ -55,6 +56,19 @@ jobs:
           : "${AWS_REGION:?Defina vars.AWS_REGION no ambiente do GitHub}"
           : "${AWS_ACCOUNT_ID:?Defina vars.AWS_ACCOUNT_ID no ambiente do GitHub}"
           : "${VITE_API_URL:?Defina vars.API_URL no ambiente do GitHub}"
+
+      - name: UI contract checks (login + tema)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/qa-ui-login.sh
+
+      - name: Build validation (frontend + backend)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -f frontend/Dockerfile -t app-condo-darly-frontend-validate ./frontend
+          docker build -f backend/Dockerfile -t app-condo-darly-backend-validate ./backend
 
       - name: Configure AWS Credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -96,6 +110,7 @@ jobs:
           IMAGE_TAG: ${{ steps.prep.outputs.image_tag }}
           VITE_ENABLE_MORADOR_PORTAL: ${{ steps.prep.outputs.enable_morador }}
           VITE_ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}
+          VITE_ENABLE_THEME_TOGGLE: ${{ env.VITE_ENABLE_THEME_TOGGLE }}
           VITE_WHATSAPP_GRUPO_MORADORES: ${{ env.VITE_WHATSAPP_GRUPO_MORADORES }}
           VITE_WHATSAPP_CASA_PLAN: ${{ env.VITE_WHATSAPP_CASA_PLAN }}
         run: |
@@ -149,4 +164,5 @@ jobs:
             echo "- Backend service: ${{ steps.prep.outputs.ecs_service_backend }}"
             echo "- Frontend service: ${{ steps.prep.outputs.ecs_service_frontend }}"
             echo "- ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}"
+            echo "- VITE_ENABLE_THEME_TOGGLE: ${VITE_ENABLE_THEME_TOGGLE:-true}"
           } >> "$GITHUB_STEP_SUMMARY"

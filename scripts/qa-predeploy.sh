@@ -60,6 +60,7 @@ run_step "QA seguranca" ./scripts/qa-security.sh
 run_step "QA OTP (telefone)" env API_BASE="$API" ./scripts/qa-otp-login.sh
 run_step "QA Onda1 (portais + servicos + whatsapp)" ./scripts/qa-onda1.sh
 run_step "QA UI Dashboard Admin" ./scripts/qa-ui-admin-dashboard.sh
+run_step "QA UI Login + Tema" ./scripts/qa-ui-login.sh
 
 echo ""
 echo "Resumo QA pre-deploy: PASS=$PASS FAIL=$FAIL"

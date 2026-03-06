@@ -45,6 +45,7 @@ Outros atalhos:
 - `make docs-serve` (abre docs em `http://localhost:8090`)
 - `make mobile-prepare-android` (prepara app Android via Capacitor)
 - `make mobile-build-android-release` (gera AAB/APK de release)
+- `make qa-ui-login` (valida contrato da tela de login e módulo de tema)
 
 ## QA Rapido
 
@@ -138,7 +139,7 @@ Fluxo:
 - Swagger em producao: `ENABLE_SWAGGER=false`
 - `TRUST_PROXY=1` recomendado atras de ALB/Nginx
 - Rollout por portal:
-  - frontend: `VITE_ENABLE_MORADOR_PORTAL` e `VITE_ENABLE_MORADOR_MODULE`
+  - frontend: `VITE_ENABLE_MORADOR_PORTAL`, `VITE_ENABLE_MORADOR_MODULE` e `VITE_ENABLE_THEME_TOGGLE`
   - backend: `ENABLE_MORADOR_MODULE`
 - Nunca versionar segredos reais
 - Em dev/teste, `MAIL_MODE=log` evita envio externo de e-mail

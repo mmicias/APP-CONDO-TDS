@@ -4,7 +4,7 @@ ENV_FILE_TEST ?= .env.test
 COMPOSE_DEV := docker compose --env-file $(ENV_FILE) -f docker-compose.dev.yml
 COMPOSE_TEST := docker compose --env-file $(ENV_FILE_TEST) -f docker-compose.test.yml
 
-.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-predeploy qa-predeploy-docker test-user qa-full docs-serve mobile-prepare-android mobile-prepare-all mobile-build-android-release
+.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-ui-login qa-predeploy qa-predeploy-docker test-user qa-full docs-serve mobile-prepare-android mobile-prepare-all mobile-build-android-release
 
 help:
 	@echo "Targets disponiveis:"
@@ -27,6 +27,7 @@ help:
 	@echo "  make qa-otp       # executa QA de login OTP (telefone)"
 	@echo "  make qa-onda1     # executa QA da Onda1 (portais/servicos/whatsapp)"
 	@echo "  make qa-ui        # valida textos e botoes-chave do dashboard admin"
+	@echo "  make qa-ui-login  # valida contrato da tela de login e modulo de tema"
 	@echo "  make qa-predeploy # executa bateria completa pre-deploy"
 	@echo "  make qa-predeploy-docker # executa bateria pre-deploy dentro da rede docker de teste"
 	@echo "  make qa-full      # cria usuario sistemico e roda QA base"
@@ -90,6 +91,9 @@ qa-onda1:
 
 qa-ui:
 	./scripts/qa-ui-admin-dashboard.sh
+
+qa-ui-login:
+	./scripts/qa-ui-login.sh
 
 qa-predeploy:
 	./scripts/qa-predeploy.sh

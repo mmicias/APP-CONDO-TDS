@@ -27,6 +27,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: UI contract checks (login + tema)
+        run: ./scripts/qa-ui-login.sh
+
       - name: Prepare test env
         shell: bash
         run: |
@@ -55,6 +58,7 @@ jobs:
           MAIL_SECURE=false
           FRONTEND_PORT=5173
           VITE_API_URL=http://localhost:3001
+          VITE_ENABLE_THEME_TOGGLE=true
           ENV
           fi
 
@@ -76,6 +80,9 @@ jobs:
           docker compose --env-file .env.test -f docker-compose.test.yml ps
           docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color backend
           exit 1
+
+      - name: Frontend production build smoke
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T frontend npm run build
 
       - name: Run migrations
         run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx prisma migrate deploy

@@ -60,6 +60,7 @@ services:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:3001}
       VITE_ENABLE_MORADOR_PORTAL: ${VITE_ENABLE_MORADOR_PORTAL:-true}
       VITE_ENABLE_MORADOR_MODULE: ${VITE_ENABLE_MORADOR_MODULE:-true}
+      VITE_ENABLE_THEME_TOGGLE: ${VITE_ENABLE_THEME_TOGGLE:-true}
     depends_on:
       backend:
         condition: service_started

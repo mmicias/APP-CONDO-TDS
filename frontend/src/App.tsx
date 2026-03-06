@@ -19,7 +19,8 @@ import { ZeladorSolicitacoes } from './pages/ZeladorSolicitacoes';
 import { AdminSolicitacoesZelador } from './pages/AdminSolicitacoesZelador';
 import { ServicosAgendados } from './pages/ServicosAgendados';
 import { AppRole, getHomeRouteForRole } from './utils/access';
-import { FEATURE_MORADOR_MODULE } from './utils/features';
+import { FEATURE_MORADOR_MODULE, FEATURE_THEME_TOGGLE } from './utils/features';
+import { ThemeToggle } from './components/ThemeToggle';
 
 const PrivateRoute = ({ children, roles }: { children: JSX.Element; roles?: AppRole[] }) => {
   const { signed, user, loading } = useAuth();
@@ -48,6 +49,9 @@ const RoleHomeRedirect = () => {
 };
 
 const RegisterEntry = () => {
+  const { signed, user, loading } = useAuth();
+  if (loading) return null;
+  if (signed) return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   if (!FEATURE_MORADOR_MODULE) return <Navigate to="/" replace />;
   return <RegisterPage />;
 };
@@ -61,6 +65,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        {FEATURE_THEME_TOGGLE && <ThemeToggle />}
         <Routes>
           <Route path="/" element={<LoginEntry />} />
           <Route path="/register" element={<RegisterEntry />} />

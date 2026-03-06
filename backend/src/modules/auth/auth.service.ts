@@ -308,9 +308,20 @@ export class AuthService {
   }
 
   async register(data: RegisterDto) {
+    const moradorModuleEnabled = this.configService.get<string>('ENABLE_MORADOR_MODULE') !== 'false';
+    if (!moradorModuleEnabled) {
+      throw new UnauthorizedException('Cadastro de morador temporariamente indisponível');
+    }
+
     const normalizedEmail = this.normalizeEmail(data.email);
+    if (!normalizedEmail) {
+      throw new BadRequestException('E-mail inválido');
+    }
     const normalizedPhone = data.phone ? this.normalizePhoneE164(data.phone) : undefined;
     const normalizedCpf = this.normalizeCpf(data.cpf);
+    const nome = this.normalizeRequiredText(data.nome, 'Nome');
+    const apto = this.normalizeRequiredText(data.apto, 'Apartamento');
+    const bloco = this.normalizeRequiredText(data.bloco, 'Bloco');
 
     if (normalizedCpf.length !== 11) {
       throw new BadRequestException('CPF inválido');
@@ -320,11 +331,11 @@ export class AuthService {
       const hashedPassword = await bcrypt.hash(data.password, 10);
       const user = await this.prisma.user.create({
         data: {
-          nome: data.nome,
+          nome,
           email: normalizedEmail,
           cpf: normalizedCpf,
-          apto: data.apto,
-          bloco: data.bloco,
+          apto,
+          bloco,
           phoneE164: normalizedPhone,
           password: hashedPassword,
           role: 'MORADOR',
@@ -771,5 +782,13 @@ export class AuthService {
 
   private getDefaultTenantId(): string {
     return (this.configService.get<string>('TENANT_DEFAULT_ID') || 'tenant-default').trim() || 'tenant-default';
+  }
+
+  private normalizeRequiredText(value: string, fieldLabel: string): string {
+    const normalized = (value || '').trim();
+    if (!normalized) {
+      throw new BadRequestException(`${fieldLabel} é obrigatório`);
+    }
+    return normalized;
   }
 }

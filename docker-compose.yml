@@ -63,6 +63,7 @@ services:
         VITE_API_URL: ${VITE_API_URL:?VITE_API_URL is required in production}
         VITE_ENABLE_MORADOR_PORTAL: ${VITE_ENABLE_MORADOR_PORTAL:-false}
         VITE_ENABLE_MORADOR_MODULE: ${VITE_ENABLE_MORADOR_MODULE:-false}
+        VITE_ENABLE_THEME_TOGGLE: ${VITE_ENABLE_THEME_TOGGLE:-true}
     restart: always
     depends_on:
       backend:
