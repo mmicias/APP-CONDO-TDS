@@ -7,6 +7,7 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { User } from '@prisma/client';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../database/prisma.service';
 import { MailService } from './mail.service';
@@ -48,9 +49,10 @@ export class AuthService {
 
   async signIn(identifier: string, password: string, portal?: AppPortal) {
     const requestedPortal = portal ? this.normalizePortal(portal) : undefined;
-    const user = await this.findUserForSignIn(identifier, requestedPortal);
+    const candidates = await this.findUsersForSignIn(identifier, requestedPortal);
+    const user = await this.resolveUserByPassword(candidates, password);
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    if (!user) {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
@@ -438,35 +440,68 @@ export class AuthService {
     return (matricula || '').trim().toUpperCase();
   }
 
-  private async findUserForSignIn(identifier: string, portal?: AppPortal) {
+  private async findUsersForSignIn(identifier: string, portal?: AppPortal): Promise<User[]> {
     const rawIdentifier = (identifier || '').trim();
 
     if (!rawIdentifier) {
-      return null;
+      return [];
     }
 
     if (portal === 'ZELADOR' && !rawIdentifier.includes('@')) {
       const matricula = this.normalizeMatricula(rawIdentifier);
-      if (!matricula) return null;
+      if (!matricula) return [];
 
-      return this.prisma.user.findFirst({
+      const defaultTenantId = this.getDefaultTenantId();
+      const userFromDefaultTenant = await this.prisma.user.findFirst({
         where: {
-          tenantId: this.getDefaultTenantId(),
+          tenantId: defaultTenantId,
           role: 'ZELADOR',
           cpf: matricula,
         },
       });
+
+      if (userFromDefaultTenant) {
+        return [userFromDefaultTenant];
+      }
+
+      return this.prisma.user.findMany({
+        where: {
+          role: 'ZELADOR',
+          cpf: matricula,
+        },
+        take: 10,
+      });
     }
 
     const normalizedEmail = this.normalizeEmail(rawIdentifier);
-    return this.prisma.user.findUnique({
+    const defaultTenantId = this.getDefaultTenantId();
+    const userFromDefaultTenant = await this.prisma.user.findUnique({
       where: {
         tenantId_email: {
-          tenantId: this.getDefaultTenantId(),
+          tenantId: defaultTenantId,
           email: normalizedEmail,
         },
       },
     });
+
+    if (userFromDefaultTenant) {
+      return [userFromDefaultTenant];
+    }
+
+    return this.prisma.user.findMany({
+      where: { email: normalizedEmail },
+      take: 10,
+    });
+  }
+
+  private async resolveUserByPassword(users: User[], password: string): Promise<User | null> {
+    for (const user of users) {
+      if (await bcrypt.compare(password, user.password)) {
+        return user;
+      }
+    }
+
+    return null;
   }
 
   private normalizeCpf(cpf: string): string {
