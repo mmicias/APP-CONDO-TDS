@@ -368,7 +368,14 @@ export class AuthService {
     }
 
     try {
-      const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
+      const user = await this.prisma.user.findUnique({
+        where: {
+          tenantId_email: {
+            tenantId: this.getDefaultTenantId(),
+            email: normalizedEmail,
+          },
+        },
+      });
       if (!user) {
         return genericResponse;
       }
@@ -444,6 +451,7 @@ export class AuthService {
 
       return this.prisma.user.findFirst({
         where: {
+          tenantId: this.getDefaultTenantId(),
           role: 'ZELADOR',
           cpf: matricula,
         },
@@ -451,7 +459,14 @@ export class AuthService {
     }
 
     const normalizedEmail = this.normalizeEmail(rawIdentifier);
-    return this.prisma.user.findUnique({ where: { email: normalizedEmail } });
+    return this.prisma.user.findUnique({
+      where: {
+        tenantId_email: {
+          tenantId: this.getDefaultTenantId(),
+          email: normalizedEmail,
+        },
+      },
+    });
   }
 
   private normalizeCpf(cpf: string): string {

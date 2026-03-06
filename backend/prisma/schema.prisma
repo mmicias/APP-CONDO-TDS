@@ -75,14 +75,14 @@ enum StatusWhatsappGrupoSolicitacao {
 model User {
   id              String    @id @default(uuid())
   tenantId        String    @default("tenant-default")
-  email           String    @unique
+  email           String
   phoneE164       String?
   phoneVerifiedAt DateTime?
   password        String
   nome            String
   apto            String
   bloco           String
-  cpf             String    @unique
+  cpf             String
   role            Role      @default(MORADOR)
 
   // Campos adicionais de validação do usuário
@@ -98,6 +98,8 @@ model User {
   otpChallenges AuthOtpChallenge[]
   createdAt     DateTime           @default(now())
 
+  @@unique([tenantId, email])
+  @@unique([tenantId, cpf])
   @@unique([tenantId, phoneE164])
   @@index([tenantId, role])
 }
@@ -132,11 +134,12 @@ model AuthOtpChallenge {
 model Area {
   id        String   @id @default(uuid())
   tenantId  String   @default("tenant-default")
-  nome      String   @unique
+  nome      String
   descricao String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([tenantId, nome])
   @@index([tenantId, createdAt])
 }
 
