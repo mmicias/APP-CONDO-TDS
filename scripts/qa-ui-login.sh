@@ -10,6 +10,18 @@ FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
 PASS=0
 FAIL=0
 
+has_fixed_pattern() {
+  local pattern="$1"
+  local file="$2"
+
+  if command -v rg >/dev/null 2>&1; then
+    rg -Fq -- "$pattern" "$file"
+    return $?
+  fi
+
+  grep -Fq -- "$pattern" "$file"
+}
+
 ok() {
   echo "[PASS] $1"
   PASS=$((PASS + 1))
@@ -25,7 +37,7 @@ check_contains() {
   local label="$2"
   local pattern="$3"
 
-  if rg -Fq "$pattern" "$file"; then
+  if has_fixed_pattern "$pattern" "$file"; then
     ok "$label"
   else
     ko "$label (padrao nao encontrado: $pattern)"
@@ -37,7 +49,7 @@ check_not_contains() {
   local label="$2"
   local pattern="$3"
 
-  if rg -Fq "$pattern" "$file"; then
+  if has_fixed_pattern "$pattern" "$file"; then
     ko "$label (padrao deveria estar ausente: $pattern)"
   else
     ok "$label"
