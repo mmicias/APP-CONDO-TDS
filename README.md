@@ -147,7 +147,7 @@ Fluxo:
 
 ## CI (GitHub Actions)
 
-Pipeline adicionada em `.github/workflows/ci-qa.yml`.
+Pipeline principal em `.github/workflows/ci-qa.yml`.
 
 Executa automaticamente em:
 - `push` para `main`, `master`, `develop` e `feature/**`
@@ -159,9 +159,22 @@ Fluxo da pipeline:
 2. Aguarda backend responder (`/health`)
 3. Aplica migrations
 4. Executa seed do admin
-5. Roda `make qa-full` (usuário sistêmico + QA funcional base)
-6. Roda `make qa-crud` (CRUD expandido em todos os módulos)
-7. Em falha, publica logs do Docker como artifact
+5. Executa QA completo pre-deploy (`make qa-predeploy`)
+6. Em falha, publica logs do Docker como artifact
+
+## Security Baseline (GitHub)
+
+Arquivos:
+- `.github/workflows/security-baseline.yml`
+- `.github/dependabot.yml`
+- `docs/github-security-baseline.md`
+
+Controles automatizados:
+- Dependency Review em PR (bloqueio por severidade alta)
+- Secret scan com Gitleaks
+- Vulnerability scan com Trivy
+- CodeQL (SAST) para JavaScript/TypeScript (publico por padrao; privado via `ENABLE_GITHUB_CODEQL=true`)
+- Dependabot semanal (Actions + backend + frontend)
 
 ## QA CRUD Expandido
 
