@@ -149,57 +149,59 @@ export const WeatherClockWidget = ({ className = '' }: { className?: string }) =
 
   return (
     <section className={`bg-white border border-slate-100 rounded-3xl p-4 md:p-5 shadow-sm ${className}`}>
-      <div className="grid grid-cols-1 xl:grid-cols-[1.1fr_1fr] gap-4 items-stretch">
-        <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-          <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">Agora no condomínio</p>
-          <h3 className="text-lg md:text-xl font-black text-slate-800 mt-1">{todayLabel}</h3>
-          <p className="text-3xl md:text-4xl font-black text-slate-800 leading-tight mt-2 tabular-nums">{hourLabel}</p>
-          <p className="text-xs text-slate-500 mt-2">Local: {WEATHER_LOCATION_LABEL}</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">Clima</p>
-            {weather ? (
-              <WeatherIcon code={weather.weatherCode} className={weather.isDay ? 'text-amber-500' : 'text-blue-500'} />
-            ) : (
-              <Cloud size={18} className="text-slate-400" />
-            )}
+      <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 md:p-5">
+        <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">Agora no condomínio</p>
+            <h3 className="text-lg md:text-xl font-black text-slate-800 mt-1">{todayLabel}</h3>
+            <p className="text-3xl md:text-4xl font-black text-slate-800 leading-tight mt-2 tabular-nums">{hourLabel}</p>
+            <p className="text-xs text-slate-500 mt-2">Local: {WEATHER_LOCATION_LABEL}</p>
           </div>
 
-          {loading ? (
-            <p className="text-sm text-slate-500 mt-3">Carregando previsão...</p>
-          ) : error ? (
-            <p className="text-sm text-slate-500 mt-3">{error}</p>
-          ) : weather ? (
-            <>
-              <div className="mt-2">
+          <div className="w-full xl:w-auto xl:min-w-[240px] rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">Clima agora</p>
+              {weather ? (
+                <WeatherIcon code={weather.weatherCode} className={weather.isDay ? 'text-amber-500' : 'text-blue-500'} />
+              ) : (
+                <Cloud size={18} className="text-slate-400" />
+              )}
+            </div>
+
+            {loading ? (
+              <p className="text-sm text-slate-500 mt-2">Carregando previsão...</p>
+            ) : error ? (
+              <p className="text-sm text-slate-500 mt-2">{error}</p>
+            ) : weather ? (
+              <div className="mt-1">
                 <p className="text-3xl font-black text-slate-800 leading-tight">{Math.round(weather.temperature)}°C</p>
                 <p className="text-xs text-slate-500">{getWeatherLabel(weather.weatherCode)}</p>
               </div>
-
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {weather.forecast.map((day) => {
-                  const dayLabel = new Date(`${day.date}T12:00:00`).toLocaleDateString('pt-BR', {
-                    weekday: 'short',
-                  });
-
-                  return (
-                    <div key={day.date} className="rounded-xl border border-slate-200 bg-white p-2 text-center">
-                      <p className="text-[10px] font-black uppercase text-slate-500">{dayLabel.replace('.', '')}</p>
-                      <div className="flex justify-center mt-1">
-                        <WeatherIcon code={day.weatherCode} className="text-blue-600" />
-                      </div>
-                      <p className="text-[11px] font-bold text-slate-700 mt-1">
-                        {Math.round(day.tempMax)}° / {Math.round(day.tempMin)}°
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          ) : null}
+            ) : null}
+          </div>
         </div>
+
+        {!loading && !error && weather && (
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {weather.forecast.map((day) => {
+              const dayLabel = new Date(`${day.date}T12:00:00`).toLocaleDateString('pt-BR', {
+                weekday: 'short',
+              });
+
+              return (
+                <div key={day.date} className="rounded-xl border border-slate-200 bg-white p-2 text-center">
+                  <p className="text-[10px] font-black uppercase text-slate-500">{dayLabel.replace('.', '')}</p>
+                  <div className="flex justify-center mt-1">
+                    <WeatherIcon code={day.weatherCode} className="text-blue-600" />
+                  </div>
+                  <p className="text-[11px] font-bold text-slate-700 mt-1">
+                    {Math.round(day.tempMax)}° / {Math.round(day.tempMin)}°
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );
