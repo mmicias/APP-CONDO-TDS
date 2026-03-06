@@ -28,7 +28,7 @@ SSM_PREFIX="${SSM_PREFIX:-/app-condo-darly/staging/backend}"
 
 BACKEND_IMAGE_TAG="${BACKEND_IMAGE_TAG:-bootstrap}"
 FRONTEND_IMAGE_TAG="${FRONTEND_IMAGE_TAG:-bootstrap}"
-ENABLE_MORADOR_MODULE="${ENABLE_MORADOR_MODULE:-false}"
+ENABLE_MORADOR_MODULE="${ENABLE_MORADOR_MODULE:-true}"
 
 OUT_FILE="${OUT_FILE:-infra/terraform/aws-ecs-alb/terraform.tfvars}"
 

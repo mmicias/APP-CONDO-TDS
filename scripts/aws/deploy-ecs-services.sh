@@ -8,7 +8,7 @@ set -euo pipefail
 : "${BACKEND_IMAGE:?BACKEND_IMAGE is required}"
 : "${FRONTEND_IMAGE:?FRONTEND_IMAGE is required}"
 
-ENABLE_MORADOR_MODULE="${ENABLE_MORADOR_MODULE:-false}"
+ENABLE_MORADOR_MODULE="${ENABLE_MORADOR_MODULE:-true}"
 
 ensure_cmd() {
   local cmd="$1"
