@@ -18,8 +18,10 @@ import { ZeladorDashboard } from './pages/ZeladorDashboard';
 import { ZeladorSolicitacoes } from './pages/ZeladorSolicitacoes';
 import { AdminSolicitacoesZelador } from './pages/AdminSolicitacoesZelador';
 import { ServicosAgendados } from './pages/ServicosAgendados';
+import { AdminEstoque } from './pages/AdminEstoque';
+import { ZeladorEstoque } from './pages/ZeladorEstoque';
 import { AppRole, getHomeRouteForRole } from './utils/access';
-import { FEATURE_MORADOR_MODULE } from './utils/features';
+import { FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE } from './utils/features';
 
 const PrivateRoute = ({ children, roles }: { children: JSX.Element; roles?: AppRole[] }) => {
   const { signed, user, loading } = useAuth();
@@ -84,8 +86,32 @@ export default function App() {
           />
           <Route path="/admin/dashboard" element={<PrivateRoute roles={['ADMIN']}><Dashboard /></PrivateRoute>} />
           <Route path="/admin/solicitacoes-zelador" element={<PrivateRoute roles={['ADMIN']}><AdminSolicitacoesZelador /></PrivateRoute>} />
+          <Route
+            path="/admin/estoque"
+            element={
+              FEATURE_ESTOQUE_MODULE ? (
+                <PrivateRoute roles={['ADMIN']}>
+                  <AdminEstoque />
+                </PrivateRoute>
+              ) : (
+                <RoleHomeRedirect />
+              )
+            }
+          />
           <Route path="/zelador/dashboard" element={<PrivateRoute roles={['ZELADOR']}><ZeladorDashboard /></PrivateRoute>} />
           <Route path="/zelador/solicitacoes" element={<PrivateRoute roles={['ZELADOR']}><ZeladorSolicitacoes /></PrivateRoute>} />
+          <Route
+            path="/zelador/estoque"
+            element={
+              FEATURE_ESTOQUE_MODULE ? (
+                <PrivateRoute roles={['ZELADOR']}>
+                  <ZeladorEstoque />
+                </PrivateRoute>
+              ) : (
+                <RoleHomeRedirect />
+              )
+            }
+          />
           <Route path="/ocorrencias" element={<PrivateRoute roles={ocorrenciasRoles}><Ocorrencias /></PrivateRoute>} />
           <Route path="/ouvidoria" element={<PrivateRoute roles={ouvidoriaRoles}><Ouvidoria /></PrivateRoute>} />
           <Route path="/zeladoria" element={<PrivateRoute roles={['ADMIN', 'ZELADOR']}><Zeladoria /></PrivateRoute>} />

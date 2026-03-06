@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Bell, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { FEATURE_THEME_TOGGLE } from '../utils/features';
+import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
 
 export const ZeladorDashboard = () => {
   const { user, logout } = useAuth();
@@ -65,18 +65,33 @@ export const ZeladorDashboard = () => {
             </p>
           </Link>
 
-          <Link
-            to="/zelador/solicitacoes"
-            className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
-          >
-            <div className="w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4">
-              <PackagePlus size={22} />
-            </div>
-            <h2 className="text-lg font-black text-slate-800">Solicitações Zelador</h2>
-            <p className="text-slate-500 text-sm mt-1">
-              Solicite aqui materiais e recursos necessários para o condominio.
-            </p>
-          </Link>
+          {FEATURE_ESTOQUE_MODULE ? (
+            <Link
+              to="/zelador/estoque"
+              className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
+            >
+              <div className="w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4">
+                <PackagePlus size={22} />
+              </div>
+              <h2 className="text-lg font-black text-slate-800">Estoque e Reabastecimento</h2>
+              <p className="text-slate-500 text-sm mt-1">
+                Informe itens em falta e acompanhe o status da reposicao pela administracao.
+              </p>
+            </Link>
+          ) : (
+            <Link
+              to="/zelador/solicitacoes"
+              className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
+            >
+              <div className="w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4">
+                <PackagePlus size={22} />
+              </div>
+              <h2 className="text-lg font-black text-slate-800">Solicitacoes Zelador</h2>
+              <p className="text-slate-500 text-sm mt-1">
+                Solicite aqui materiais e recursos necessarios para o condominio.
+              </p>
+            </Link>
+          )}
 
           <Link
             to="/ocorrencias"

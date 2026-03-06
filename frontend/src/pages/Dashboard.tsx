@@ -15,6 +15,7 @@ import {
   Megaphone,
   MessageCircle,
   Phone,
+  PackageOpen,
   Settings,
   ShieldCheck,
   UserPlus,
@@ -25,7 +26,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { FEATURE_THEME_TOGGLE } from '../utils/features';
+import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
 
 const DISK_DENUNCIAS = [
   { label: 'Disque Denúncia (SP)', phone: '181' },
@@ -223,7 +224,9 @@ export const Dashboard = () => {
           </div>
           <div
             className={`grid w-full gap-2 sm:gap-3 ${
-              user?.role === 'ADMIN' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:w-auto' : 'grid-cols-1 lg:w-auto'
+              user?.role === 'ADMIN'
+                ? `grid-cols-1 sm:grid-cols-2 ${FEATURE_ESTOQUE_MODULE ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} lg:w-auto`
+                : 'grid-cols-1 lg:w-auto'
             }`}
           >
             {user?.role === 'ADMIN' && (
@@ -253,6 +256,15 @@ export const Dashboard = () => {
               >
                 <Wrench size={15} className="shrink-0 text-emerald-700" />
                 <span>Solicitações Zelador</span>
+              </Link>
+            )}
+            {user?.role === 'ADMIN' && FEATURE_ESTOQUE_MODULE && (
+              <Link
+                to="/admin/estoque"
+                className={`${topActionBaseClass} bg-violet-100 text-violet-800 border-violet-300 hover:bg-violet-200`}
+              >
+                <PackageOpen size={15} className="shrink-0 text-violet-700" />
+                <span>Estoque</span>
               </Link>
             )}
             <Link

@@ -72,6 +72,25 @@ enum StatusWhatsappGrupoSolicitacao {
   REJEITADA
 }
 
+enum TipoMovimentoEstoque {
+  ENTRADA
+  SAIDA
+  AJUSTE
+}
+
+enum StatusSolicitacaoEstoque {
+  PENDENTE
+  APROVADA
+  REJEITADA
+  CONCLUIDA
+}
+
+enum PrioridadeSolicitacaoEstoque {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
 model User {
   id              String    @id @default(uuid())
   tenantId        String    @default("tenant-default")
@@ -96,6 +115,9 @@ model User {
   whatsappSolicitacoes WhatsappGrupoSolicitacao[]
   notificacoes  NotificacaoPush[]
   otpChallenges AuthOtpChallenge[]
+  estoqueMovimentos EstoqueMovimento[] @relation("EstoqueMovimentoAtor")
+  estoqueSolicitacoesSolicitadas EstoqueSolicitacao[] @relation("EstoqueSolicitacaoSolicitante")
+  estoqueSolicitacoesRespondidas EstoqueSolicitacao[] @relation("EstoqueSolicitacaoRespondente")
   createdAt     DateTime           @default(now())
 
   @@unique([tenantId, email])
@@ -373,4 +395,72 @@ model NotificacaoPush {
 
   @@index([tenantId, createdAt])
   @@index([tenantId, userId, lidaAt, createdAt])
+}
+
+model EstoqueItem {
+  id           String   @id @default(uuid())
+  tenantId     String   @default("tenant-default")
+  nome         String
+  descricao    String?
+  categoria    String?
+  unidade      String   @default("UN")
+  saldoAtual   Decimal  @default(0) @db.Decimal(12, 2)
+  estoqueMinimo Decimal @default(0) @db.Decimal(12, 2)
+  ativo        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  movimentos   EstoqueMovimento[]
+  solicitacoes EstoqueSolicitacao[]
+
+  @@unique([tenantId, nome])
+  @@index([tenantId, ativo, updatedAt])
+}
+
+model EstoqueMovimento {
+  id            String               @id @default(uuid())
+  tenantId      String               @default("tenant-default")
+  itemId        String
+  tipo          TipoMovimentoEstoque
+  quantidade    Decimal              @db.Decimal(12, 2)
+  saldoAnterior Decimal              @db.Decimal(12, 2)
+  saldoPosterior Decimal             @db.Decimal(12, 2)
+  motivo        String?
+  origem        String?
+  origemRefId   String?
+  actorId       String
+  actorNome     String?
+  createdAt     DateTime             @default(now())
+
+  item  EstoqueItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  actor User        @relation("EstoqueMovimentoAtor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, itemId, createdAt])
+  @@index([tenantId, tipo, createdAt])
+}
+
+model EstoqueSolicitacao {
+  id                  String                    @id @default(uuid())
+  tenantId            String                    @default("tenant-default")
+  itemId              String
+  quantidadeSolicitada Decimal                  @db.Decimal(12, 2)
+  prioridade          PrioridadeSolicitacaoEstoque @default(MEDIA)
+  justificativa       String?
+  status              StatusSolicitacaoEstoque  @default(PENDENTE)
+  respostaAdmin       String?
+  solicitadoPorId     String
+  solicitadoPorNome   String?
+  respondidoPorId     String?
+  respondidoPorNome   String?
+  respondidoEm        DateTime?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+
+  item         EstoqueItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  solicitadoPor User       @relation("EstoqueSolicitacaoSolicitante", fields: [solicitadoPorId], references: [id], onDelete: Restrict)
+  respondidoPor User?      @relation("EstoqueSolicitacaoRespondente", fields: [respondidoPorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, solicitadoPorId, createdAt])
+  @@index([tenantId, itemId, createdAt])
 }

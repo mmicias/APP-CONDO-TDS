@@ -77,13 +77,13 @@ Fluxo:
 5. Atualiza ECS services e aguarda estabilizacao
 
 Inputs:
-- `target_env`: `staging` ou `prod`
+- `target_env`: `dev`, `staging` ou `prod`
 - `image_tag`: opcional
 - `enable_morador_module`: `false` (Onda 1) / `true` (Onda 2)
 
 Execucao manual equivalente (terminal):
 1. Build e push no ECR:
-   - `AWS_REGION=us-east-1 AWS_ACCOUNT_ID=<id> PROJECT_NAME=app-condo-darly IMAGE_TAG=staging-001 VITE_API_URL=https://api.seudominio.com VITE_ENABLE_MORADOR_PORTAL=false VITE_ENABLE_MORADOR_MODULE=false VITE_WHATSAPP_GRUPO_MORADORES='https://chat.whatsapp.com/... ' VITE_WHATSAPP_CASA_PLAN='5511999999999' ./scripts/aws/build-and-push-ecr.sh`
+   - `AWS_REGION=us-east-1 AWS_ACCOUNT_ID=<id> PROJECT_NAME=app-condo-darly IMAGE_TAG=staging-001 VITE_API_URL=https://api.seudominio.com VITE_ENABLE_MORADOR_PORTAL=false VITE_ENABLE_MORADOR_MODULE=false VITE_ENABLE_ESTOQUE_MODULE=true VITE_WHATSAPP_GRUPO_MORADORES='https://chat.whatsapp.com/... ' VITE_WHATSAPP_CASA_PLAN='5511999999999' ./scripts/aws/build-and-push-ecr.sh`
 2. Atualizar ECS services:
    - `AWS_REGION=us-east-1 ECS_CLUSTER=app-condo-darly-staging-cluster ECS_SERVICE_BACKEND=app-condo-darly-staging-backend-svc ECS_SERVICE_FRONTEND=app-condo-darly-staging-frontend-svc BACKEND_IMAGE=<backend_image_uri> FRONTEND_IMAGE=<frontend_image_uri> ENABLE_MORADOR_MODULE=false ./scripts/aws/deploy-ecs-services.sh`
 3. (Opcional manual) Rodar migrations de forma explícita:
