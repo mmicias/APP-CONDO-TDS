@@ -295,38 +295,47 @@ export const Ocorrencias = () => {
                 </div>
 
                 {(user?.role === 'ADMIN' || user?.role === 'ZELADOR') && (
-                  <div className="mt-4 pt-4 border-t border-slate-50 flex justify-between items-center">
-                    <div className="text-[10px] font-black text-blue-600 bg-blue-50 px-3 py-1 rounded-lg">
-                      👤 {item.morador?.nome} | Apto {item.morador?.apto}
-                    </div>
-                    <div className="flex-1 ml-3">
-                      <textarea
-                        placeholder="Resposta/observação de atendimento (visível ao morador)"
-                        className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs mb-2"
-                        value={respostasDraft[item.id] || ''}
-                        onChange={(e) =>
-                          setRespostasDraft((prev) => ({ ...prev, [item.id]: e.target.value }))
-                        }
-                      />
-                      <div className="flex items-center justify-end gap-2">
-                        {item.status === 'ABERTO' && (
-                          <button
-                            onClick={() => updateOcorrenciaStatus(item.id, 'EM_ANDAMENTO')}
-                            disabled={statusLoadingId === item.id}
-                            className="bg-blue-600 text-white px-4 py-2 rounded-xl text-[10px] font-black hover:bg-blue-700 disabled:opacity-60"
-                          >
-                            ATENDER
-                          </button>
-                        )}
-                        {item.status !== 'RESOLVIDO' && (
-                          <button
-                            onClick={() => updateOcorrenciaStatus(item.id, 'RESOLVIDO')}
-                            disabled={statusLoadingId === item.id}
-                            className="bg-green-600 text-white px-4 py-2 rounded-xl text-[10px] font-black hover:bg-green-700 disabled:opacity-60"
-                          >
-                            RESOLVER
-                          </button>
-                        )}
+                  <div className="mt-4 pt-4 border-t border-slate-50">
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)] gap-3 lg:gap-4 items-start">
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-black uppercase tracking-wide text-slate-500">Solicitante</p>
+                        <div className="text-[10px] font-black text-blue-700 bg-blue-50 px-3 py-2 rounded-lg break-words">
+                          👤 {item.morador?.nome || 'Morador'} | Apto {item.morador?.apto || '-'}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-wide text-slate-500">
+                          Resposta do atendimento
+                        </label>
+                        <textarea
+                          placeholder="Resposta/observação de atendimento (visível ao morador)"
+                          className="w-full min-h-[108px] md:min-h-[120px] p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs leading-relaxed resize-y"
+                          value={respostasDraft[item.id] || ''}
+                          onChange={(e) =>
+                            setRespostasDraft((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                        />
+                        <div className="flex items-center justify-end gap-2 flex-wrap">
+                          {item.status === 'ABERTO' && (
+                            <button
+                              onClick={() => updateOcorrenciaStatus(item.id, 'EM_ANDAMENTO')}
+                              disabled={statusLoadingId === item.id}
+                              className="bg-blue-600 text-white px-4 py-2 rounded-xl text-[10px] font-black hover:bg-blue-700 disabled:opacity-60"
+                            >
+                              ATENDER
+                            </button>
+                          )}
+                          {item.status !== 'RESOLVIDO' && (
+                            <button
+                              onClick={() => updateOcorrenciaStatus(item.id, 'RESOLVIDO')}
+                              disabled={statusLoadingId === item.id}
+                              className="bg-green-600 text-white px-4 py-2 rounded-xl text-[10px] font-black hover:bg-green-700 disabled:opacity-60"
+                            >
+                              RESOLVER
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
