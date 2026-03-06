@@ -77,7 +77,7 @@ Fluxo:
 5. Atualiza ECS services e aguarda estabilizacao
 
 Inputs:
-- `target_env`: `dev`, `staging` ou `prod`
+- `target_env`: `staging` ou `prod`
 - `image_tag`: opcional
 - `enable_morador_module`: `false` (Onda 1) / `true` (Onda 2)
 
