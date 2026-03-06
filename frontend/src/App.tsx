@@ -61,12 +61,11 @@ const FloatingLogout = () => {
     <button
       type="button"
       onClick={logout}
-      className="fixed right-4 top-[max(1rem,env(safe-area-inset-top))] z-[119] inline-flex h-10 items-center gap-2 rounded-full border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 shadow-lg transition-colors hover:bg-red-50"
+      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[119] inline-flex h-10 w-10 items-center justify-center rounded-full border border-red-200 bg-white text-red-600 shadow-lg transition-colors hover:bg-red-50"
       aria-label="Sair da sessão"
       title="Sair"
     >
       <LogOut size={16} />
-      <span>Sair</span>
     </button>
   );
 };
