@@ -55,7 +55,7 @@ const FloatingLogout = () => {
 
   if (loading || !signed) return null;
 
-  const hiddenPaths = ['/', '/register', '/recuperar-senha', '/reset-password'];
+  const hiddenPaths = ['/', '/register', '/recuperar-senha', '/reset-password', '/dashboard', '/admin/dashboard', '/zelador/dashboard'];
   if (hiddenPaths.includes(location.pathname)) return null;
 
   const topClass = FEATURE_THEME_TOGGLE
