@@ -141,7 +141,7 @@ export const AdminUsers = () => {
     try {
       const isZeladorForm = formData.role === 'ZELADOR';
       const normalizedNome = formData.nome.trim();
-      const normalizedPassword = formData.password.trim();
+      const normalizedPassword = formData.password;
       if (!normalizedNome) {
         alert('Informe o nome completo.');
         return;
