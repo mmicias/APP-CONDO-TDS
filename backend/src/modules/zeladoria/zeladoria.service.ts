@@ -44,6 +44,8 @@ type ZeladoriaChecklistItemOutput = {
   concluidaAt: string | null;
   concluidaPorId: string | null;
   concluidaPorNome: string | null;
+  anexosAntes: string[];
+  anexosDepois: string[];
   updatedAt: string;
 };
 
@@ -217,19 +219,9 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       : [];
 
     const userMap = new Map(users.map((user) => [user.id, user.nome]));
-    const mappedItems: ZeladoriaChecklistItemOutput[] = items.map((item) => ({
-      id: item.id,
-      weekStartAt: item.weekStartAt.toISOString(),
-      diaSemana: item.diaSemana,
-      categoria: item.categoria,
-      titulo: item.titulo,
-      descricao: item.descricao,
-      concluida: item.concluida,
-      concluidaAt: item.concluidaAt ? item.concluidaAt.toISOString() : null,
-      concluidaPorId: item.concluidaPorId,
-      concluidaPorNome: item.concluidaPorId ? userMap.get(item.concluidaPorId) || null : null,
-      updatedAt: item.updatedAt.toISOString(),
-    }));
+    const mappedItems: ZeladoriaChecklistItemOutput[] = items.map((item) =>
+      this.mapChecklistItemOutput(item, item.concluidaPorId ? userMap.get(item.concluidaPorId) || null : null),
+    );
 
     const total = mappedItems.length;
     const concluidas = mappedItems.filter((item) => item.concluida).length;
@@ -315,8 +307,65 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       concluidaAt: updatedItem.concluidaAt ? updatedItem.concluidaAt.toISOString() : null,
       concluidaPorId: updatedItem.concluidaPorId,
       concluidaPorNome: executor?.nome || null,
+      anexosAntes: updatedItem.anexosAntes || [],
+      anexosDepois: updatedItem.anexosDepois || [],
       updatedAt: updatedItem.updatedAt.toISOString(),
     };
+  }
+
+  async atualizarChecklistEvidencias(
+    checklistItemId: string,
+    executorId: string,
+    tenantId: string,
+    uploads: UploadGroups = {},
+  ) {
+    const checklistItem = await this.prisma.zeladoriaChecklistItem.findFirst({
+      where: { id: checklistItemId, tenantId },
+    });
+
+    if (!checklistItem) {
+      throw new NotFoundException('Item de checklist não encontrado.');
+    }
+
+    const novosAnexosAntes = (uploads.anexosAntes || []).map((file) => `/uploads/zeladoria/${file.filename}`);
+    const novosAnexosDepois = (uploads.anexosDepois || []).map((file) => `/uploads/zeladoria/${file.filename}`);
+
+    if (novosAnexosAntes.length === 0 && novosAnexosDepois.length === 0) {
+      const executor = await this.prisma.user.findFirst({
+        where: { id: executorId, tenantId },
+        select: { nome: true },
+      });
+
+      return this.mapChecklistItemOutput(checklistItem, executor?.nome || null);
+    }
+
+    const updatedItem = await this.prisma.zeladoriaChecklistItem.update({
+      where: { id: checklistItem.id },
+      data: {
+        anexosAntes: [...(checklistItem.anexosAntes || []), ...novosAnexosAntes],
+        anexosDepois: [...(checklistItem.anexosDepois || []), ...novosAnexosDepois],
+      },
+    });
+
+    const executor = await this.prisma.user.findFirst({
+      where: { id: executorId, tenantId },
+      select: { nome: true },
+    });
+
+    await this.notificacaoService.notificarChecklistAtualizado({
+      tenantId,
+      checklistItemId: updatedItem.id,
+      weekStartAt: updatedItem.weekStartAt.toISOString(),
+      categoria: updatedItem.categoria,
+      titulo: updatedItem.titulo,
+      concluida: updatedItem.concluida,
+      atualizadoPorNome: executor?.nome || null,
+      tipoAtualizacao: 'EVIDENCIAS',
+      anexosAntesTotal: updatedItem.anexosAntes.length,
+      anexosDepoisTotal: updatedItem.anexosDepois.length,
+    });
+
+    return this.mapChecklistItemOutput(updatedItem, executor?.nome || null);
   }
 
   async update(tarefaId: string, dto: UpdateTarefaDto, tenantId: string) {
@@ -567,6 +616,40 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       data: checklistBase,
       skipDuplicates: true,
     });
+  }
+
+  private mapChecklistItemOutput(
+    item: {
+      id: string;
+      weekStartAt: Date;
+      diaSemana: number;
+      categoria: string;
+      titulo: string;
+      descricao: string | null;
+      concluida: boolean;
+      concluidaAt: Date | null;
+      concluidaPorId: string | null;
+      anexosAntes: string[];
+      anexosDepois: string[];
+      updatedAt: Date;
+    },
+    concluidaPorNome: string | null,
+  ): ZeladoriaChecklistItemOutput {
+    return {
+      id: item.id,
+      weekStartAt: item.weekStartAt.toISOString(),
+      diaSemana: item.diaSemana,
+      categoria: item.categoria,
+      titulo: item.titulo,
+      descricao: item.descricao,
+      concluida: item.concluida,
+      concluidaAt: item.concluidaAt ? item.concluidaAt.toISOString() : null,
+      concluidaPorId: item.concluidaPorId,
+      concluidaPorNome,
+      anexosAntes: item.anexosAntes || [],
+      anexosDepois: item.anexosDepois || [],
+      updatedAt: item.updatedAt.toISOString(),
+    };
   }
 
   private resolveWeekStart(weekStartInput?: string): Date {

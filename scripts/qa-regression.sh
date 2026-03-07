@@ -129,14 +129,26 @@ code=$(curl -s -o /tmp/qa_reg_checklist_toggle.json -w "%{http_code}" -X PATCH "
   -H "Authorization: Bearer $Z_TOKEN")
 check_code "Zelador alterna checklist" "$code" "200"
 
+code=$(curl -s -o /tmp/qa_reg_checklist_evidencias.json -w "%{http_code}" -X PATCH "$API/zeladoria/checklist/items/$CHECKLIST_ITEM_ID/evidencias" \
+  -H "Authorization: Bearer $Z_TOKEN" \
+  -F "anexosAntes=@/tmp/qa_reg_pixel.png;type=image/png" \
+  -F "anexosDepois=@/tmp/qa_reg_pixel.png;type=image/png")
+check_code "Zelador envia evidencias do checklist" "$code" "200"
+checklist_evidencias_ok=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_evidencias.json','utf8'));const ok=Array.isArray(j.anexosAntes)&&j.anexosAntes.length>0&&Array.isArray(j.anexosDepois)&&j.anexosDepois.length>0;process.stdout.write(ok?'1':'0');")
+if [ "$checklist_evidencias_ok" = "1" ]; then
+  ok "Checklist semanal armazenou anexos antes e depois"
+else
+  ko "Checklist semanal não armazenou anexos antes e depois"
+fi
+
 code=$(curl -s -o /tmp/qa_reg_checklist_admin.json -w "%{http_code}" "$API/zeladoria/checklist/semana?weekStart=$CHECKLIST_WEEK_START" \
   -H "Authorization: Bearer $ADMIN_TOKEN")
 check_code "Admin lista checklist apos toggle" "$code" "200"
-checklist_after=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_admin.json','utf8'));const item=(j.items||[]).find((x)=>x.id==='${CHECKLIST_ITEM_ID}')||{};const before='${CHECKLIST_BEFORE_DONE}'==='1';const after=!!item.concluida;const hasOwner=String(item.concluidaPorNome||'').length>0;const ok=(before!==after)&&(!after||hasOwner);process.stdout.write(ok?'1':'0');")
+checklist_after=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_admin.json','utf8'));const item=(j.items||[]).find((x)=>x.id==='${CHECKLIST_ITEM_ID}')||{};const before='${CHECKLIST_BEFORE_DONE}'==='1';const after=!!item.concluida;const hasOwner=String(item.concluidaPorNome||'').length>0;const hasEvidencias=Array.isArray(item.anexosAntes)&&item.anexosAntes.length>0&&Array.isArray(item.anexosDepois)&&item.anexosDepois.length>0;const ok=(before!==after)&&(!after||hasOwner)&&hasEvidencias;process.stdout.write(ok?'1':'0');")
 if [ "$checklist_after" = "1" ]; then
-  ok "Toggle do checklist refletido para administracao"
+  ok "Toggle e evidências do checklist refletidos para administracao"
 else
-  ko "Toggle do checklist nao refletiu para administracao"
+  ko "Toggle ou evidências do checklist não refletiram para administracao"
 fi
 
 # Regressao 3: segregacao de solicitacoes do zelador

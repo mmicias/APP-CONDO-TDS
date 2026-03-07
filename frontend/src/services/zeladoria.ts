@@ -78,6 +78,11 @@ export interface FinalizarTarefaInput {
   anexosDepois?: File[];
 }
 
+export interface ChecklistEvidenciasInput {
+  anexosAntes?: File[];
+  anexosDepois?: File[];
+}
+
 export interface AvaliarTarefaInput {
   nota: NotaAvaliacao;
   comentario?: string;
@@ -94,6 +99,8 @@ export interface ZeladoriaChecklistItem {
   concluidaAt?: string | null;
   concluidaPorId?: string | null;
   concluidaPorNome?: string | null;
+  anexosAntes: string[];
+  anexosDepois: string[];
   updatedAt: string;
 }
 
@@ -169,4 +176,14 @@ export const ZeladoriaService = {
 
   alternarChecklistItem: (id: string) =>
     api.patch<ZeladoriaChecklistItem>(`/zeladoria/checklist/items/${id}/toggle`),
+
+  atualizarChecklistEvidencias: (id: string, data: ChecklistEvidenciasInput) => {
+    const formData = new FormData();
+    (data.anexosAntes || []).forEach((file) => formData.append('anexosAntes', file));
+    (data.anexosDepois || []).forEach((file) => formData.append('anexosDepois', file));
+
+    return api.patch<ZeladoriaChecklistItem>(`/zeladoria/checklist/items/${id}/evidencias`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 };

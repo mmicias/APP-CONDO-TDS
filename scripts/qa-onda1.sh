@@ -163,6 +163,35 @@ tarefa_finalizar_code=$(curl -s -o /tmp/qa_o1_tarefa_finalizar.json -w "%{http_c
   -F "anexosDepois=@/tmp/qa_pixel.png;type=image/png")
 check_code "Zeladoria concluir tarefa com evidência depois" "$tarefa_finalizar_code" "200"
 
+checklist_zelador_code=$(curl -s -o /tmp/qa_o1_checklist_zelador.json -w "%{http_code}" "$API/zeladoria/checklist/semana" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Checklist semanal listar (zelador)" "$checklist_zelador_code" "200"
+
+CHECKLIST_ID=""
+if [ -f /tmp/qa_o1_checklist_zelador.json ]; then
+  CHECKLIST_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_zelador.json','utf8'));const item=(j.items||[])[0]||{};process.stdout.write(item.id||'')")
+fi
+if [ -n "$CHECKLIST_ID" ]; then
+  ok "Checklist semanal com item disponível"
+else
+  ko "Checklist semanal sem item disponível"
+fi
+
+checklist_evidencia_code=$(curl -s -o /tmp/qa_o1_checklist_evidencia.json -w "%{http_code}" -X PATCH "$API/zeladoria/checklist/items/$CHECKLIST_ID/evidencias" \
+  -H "Authorization: Bearer $Z_TOKEN" \
+  -F "anexosAntes=@/tmp/qa_pixel.png;type=image/png" \
+  -F "anexosDepois=@/tmp/qa_pixel.png;type=image/png")
+check_code "Checklist semanal enviar evidências" "$checklist_evidencia_code" "200"
+
+if [ -f /tmp/qa_o1_checklist_evidencia.json ]; then
+  checklist_evidencia_ok=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_evidencia.json','utf8'));const ok=Array.isArray(j.anexosAntes)&&j.anexosAntes.length>0&&Array.isArray(j.anexosDepois)&&j.anexosDepois.length>0;process.stdout.write(ok?'1':'0')")
+  if [ "$checklist_evidencia_ok" = "1" ]; then
+    ok "Checklist semanal armazenou evidências"
+  else
+    ko "Checklist semanal não armazenou evidências"
+  fi
+fi
+
 # Fluxo dedicado de Solicitações do Zelador
 sol_zel_create_code=$(curl -s -o /tmp/qa_o1_sol_zel_create.json -w "%{http_code}" -X POST "$API/ouvidoria/solicitacoes-zelador" \
   -H "Authorization: Bearer $Z_TOKEN" \

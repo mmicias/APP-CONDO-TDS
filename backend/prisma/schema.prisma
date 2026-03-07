@@ -291,6 +291,8 @@ model ZeladoriaChecklistItem {
   concluida      Boolean  @default(false)
   concluidaAt    DateTime?
   concluidaPorId String?
+  anexosAntes    String[] @default([])
+  anexosDepois   String[] @default([])
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

@@ -76,6 +76,9 @@ export class NotificacaoService {
     titulo: string;
     concluida: boolean;
     atualizadoPorNome: string | null;
+    tipoAtualizacao?: 'STATUS' | 'EVIDENCIAS';
+    anexosAntesTotal?: number;
+    anexosDepoisTotal?: number;
   }): Promise<void> {
     const recipients = await this.prisma.user.findMany({
       where: {
@@ -101,6 +104,9 @@ export class NotificacaoService {
             titulo: input.titulo,
             concluida: input.concluida,
             atualizadoPorNome: input.atualizadoPorNome,
+            tipoAtualizacao: input.tipoAtualizacao || 'STATUS',
+            anexosAntesTotal: input.anexosAntesTotal ?? 0,
+            anexosDepoisTotal: input.anexosDepoisTotal ?? 0,
             timestamp: new Date().toISOString(),
           },
         })),
@@ -167,7 +173,15 @@ export class NotificacaoService {
     titulo: string;
     concluida: boolean;
     atualizadoPorNome: string | null;
+    tipoAtualizacao?: 'STATUS' | 'EVIDENCIAS';
+    anexosAntesTotal?: number;
+    anexosDepoisTotal?: number;
   }): string {
+    if (input.tipoAtualizacao === 'EVIDENCIAS') {
+      const autor = input.atualizadoPorNome ? ` por ${input.atualizadoPorNome}` : '';
+      return `${input.categoria}: ${input.titulo} recebeu evidências${autor}. Antes: ${input.anexosAntesTotal ?? 0}, depois: ${input.anexosDepoisTotal ?? 0}.`;
+    }
+
     const autor = input.atualizadoPorNome ? ` por ${input.atualizadoPorNome}` : '';
     const status = input.concluida ? 'concluída' : 'reaberta';
     return `${input.categoria}: ${input.titulo} foi ${status}${autor}.`;

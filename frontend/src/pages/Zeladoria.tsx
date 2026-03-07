@@ -84,6 +84,11 @@ type FinalizacaoDraft = {
   anexosDepois: File[];
 };
 
+type ChecklistEvidenciasDraft = {
+  anexosAntes: File[];
+  anexosDepois: File[];
+};
+
 type AvaliacaoDraft = {
   nota: AvaliarTarefaInput['nota'];
   comentario: string;
@@ -191,6 +196,7 @@ export const Zeladoria = () => {
   const [checklistSemanal, setChecklistSemanal] = useState<ZeladoriaChecklistSemanalResponse | null>(null);
   const [checklistLoading, setChecklistLoading] = useState(false);
   const [checklistActionId, setChecklistActionId] = useState<string | null>(null);
+  const [checklistEvidenciasDrafts, setChecklistEvidenciasDrafts] = useState<Record<string, ChecklistEvidenciasDraft>>({});
   const [checklistWeekStart, setChecklistWeekStart] = useState<string>(getCurrentWeekStartDateInput);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const filtersRef = useRef(filters);
@@ -509,6 +515,49 @@ export const Zeladoria = () => {
     } catch (error) {
       console.error(error);
       alert('Não foi possível atualizar a tarefa diária.');
+    } finally {
+      setChecklistActionId(null);
+    }
+  };
+
+  const getChecklistDraft = (id: string): ChecklistEvidenciasDraft =>
+    checklistEvidenciasDrafts[id] || { anexosAntes: [], anexosDepois: [] };
+
+  const updateChecklistDraft = (id: string, patch: Partial<ChecklistEvidenciasDraft>) => {
+    setChecklistEvidenciasDrafts((prev) => ({
+      ...prev,
+      [id]: {
+        ...getChecklistDraft(id),
+        ...patch,
+      },
+    }));
+  };
+
+  const clearChecklistDraft = (id: string) => {
+    setChecklistEvidenciasDrafts((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const handleChecklistEvidencias = async (id: string) => {
+    if (!isZelador) return;
+
+    const draft = getChecklistDraft(id);
+    if (draft.anexosAntes.length === 0 && draft.anexosDepois.length === 0) {
+      alert('Selecione ao menos uma foto ou vídeo para salvar as evidências.');
+      return;
+    }
+
+    try {
+      setChecklistActionId(id);
+      await ZeladoriaService.atualizarChecklistEvidencias(id, draft);
+      clearChecklistDraft(id);
+      await loadChecklistSemanal(checklistWeekStart);
+    } catch (error) {
+      console.error(error);
+      alert('Não foi possível salvar as evidências da tarefa diária.');
     } finally {
       setChecklistActionId(null);
     }
@@ -946,7 +995,7 @@ export const Zeladoria = () => {
               <h3 className="text-sm font-black text-slate-700 mb-2">{DIA_SEMANA_LABEL[dia]}</h3>
               <div className="space-y-2">
                 {(checklistAgrupadoPorDia[dia] || []).map((item) => (
-                  <label
+                  <div
                     key={item.id}
                     className={`flex items-start gap-3 rounded-xl border p-3 ${
                       item.concluida ? 'border-green-200 bg-green-50' : 'border-slate-200 bg-white'
@@ -960,6 +1009,10 @@ export const Zeladoria = () => {
                       className="mt-1 w-4 h-4 rounded border-slate-300 accent-blue-600 disabled:opacity-50"
                     />
                     <div className="flex-1">
+                      {(() => {
+                        const draft = getChecklistDraft(item.id);
+                        return (
+                          <>
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-bold text-slate-800">{item.titulo}</p>
                         <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
@@ -972,14 +1025,126 @@ export const Zeladoria = () => {
                         )}
                       </div>
                       {item.descricao && <p className="text-xs text-slate-600 mt-1">{item.descricao}</p>}
+                      <div className="mt-3 grid grid-cols-1 xl:grid-cols-[1fr_1fr_auto] gap-3">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <p className="text-[11px] font-bold text-slate-600 mb-2">Foto ou vídeo de antes</p>
+                          <input
+                            type="file"
+                            accept="image/*,video/*"
+                            multiple
+                            disabled={!isZelador || checklistActionId === item.id}
+                            onChange={(e) => {
+                              const nextFiles = Array.from(e.target.files || []);
+                              const validation = validateEvidenceFiles(nextFiles, 'antes da tarefa diária');
+                              if (validation) {
+                                alert(validation);
+                                e.currentTarget.value = '';
+                                return;
+                              }
+
+                              updateChecklistDraft(item.id, { anexosAntes: nextFiles });
+                            }}
+                          />
+                          <p className="mt-2 text-[11px] text-slate-500">
+                            {draft.anexosAntes.length > 0
+                              ? `${draft.anexosAntes.length} arquivo(s) selecionado(s).`
+                              : `${item.anexosAntes.length} arquivo(s) já enviado(s).`}
+                          </p>
+                        </div>
+
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <p className="text-[11px] font-bold text-slate-600 mb-2">Foto ou vídeo de depois</p>
+                          <input
+                            type="file"
+                            accept="image/*,video/*"
+                            multiple
+                            disabled={!isZelador || checklistActionId === item.id}
+                            onChange={(e) => {
+                              const nextFiles = Array.from(e.target.files || []);
+                              const validation = validateEvidenceFiles(nextFiles, 'depois da tarefa diária');
+                              if (validation) {
+                                alert(validation);
+                                e.currentTarget.value = '';
+                                return;
+                              }
+
+                              updateChecklistDraft(item.id, { anexosDepois: nextFiles });
+                            }}
+                          />
+                          <p className="mt-2 text-[11px] text-slate-500">
+                            {draft.anexosDepois.length > 0
+                              ? `${draft.anexosDepois.length} arquivo(s) selecionado(s).`
+                              : `${item.anexosDepois.length} arquivo(s) já enviado(s).`}
+                          </p>
+                        </div>
+
+                        <div className="flex items-end">
+                          <button
+                            type="button"
+                            onClick={() => handleChecklistEvidencias(item.id)}
+                            disabled={!isZelador || checklistActionId === item.id}
+                            className="w-full xl:w-auto px-4 py-3 rounded-xl bg-slate-800 text-white text-[11px] font-black uppercase hover:bg-slate-900 disabled:opacity-60"
+                          >
+                            Salvar evidências
+                          </button>
+                        </div>
+                      </div>
+                      {((item.anexosAntes?.length || 0) > 0 || (item.anexosDepois?.length || 0) > 0) && (
+                        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div className="rounded-xl border border-slate-200 bg-white p-3">
+                            <p className="text-[11px] font-bold text-slate-600 mb-2">Antes da tarefa</p>
+                            {(item.anexosAntes?.length || 0) === 0 ? (
+                              <p className="text-[11px] text-slate-500">Nenhum arquivo enviado.</p>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {item.anexosAntes.map((url, index) => (
+                                  <a
+                                    key={`checklist-antes-${item.id}-${index}`}
+                                    href={resolveMediaUrl(url)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-[11px] font-semibold text-blue-700 underline break-all"
+                                  >
+                                    Arquivo {index + 1}
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="rounded-xl border border-slate-200 bg-white p-3">
+                            <p className="text-[11px] font-bold text-slate-600 mb-2">Depois da tarefa</p>
+                            {(item.anexosDepois?.length || 0) === 0 ? (
+                              <p className="text-[11px] text-slate-500">Nenhum arquivo enviado.</p>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {item.anexosDepois.map((url, index) => (
+                                  <a
+                                    key={`checklist-depois-${item.id}-${index}`}
+                                    href={resolveMediaUrl(url)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-[11px] font-semibold text-blue-700 underline break-all"
+                                  >
+                                    Arquivo {index + 1}
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                       {item.concluidaAt && (
                         <p className="text-[11px] text-slate-500 mt-1">
                           Concluída em {new Date(item.concluidaAt).toLocaleString('pt-BR')}
                           {item.concluidaPorNome ? ` por ${item.concluidaPorNome}` : ''}
                         </p>
                       )}
+                          </>
+                        );
+                      })()}
                     </div>
-                  </label>
+                  </div>
                 ))}
               </div>
             </div>

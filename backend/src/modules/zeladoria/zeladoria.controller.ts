@@ -146,6 +146,26 @@ export class ZeladoriaController {
     return this.zeladoriaService.alternarChecklistItem(checklistItemId, req.user.sub, req.user.tenantId);
   }
 
+  @Patch('checklist/items/:id/evidencias')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ZELADOR')
+  @UseInterceptors(
+    FileFieldsInterceptor(
+      [
+        { name: 'anexosAntes', maxCount: 10 },
+        { name: 'anexosDepois', maxCount: 10 },
+      ],
+      zeladoriaUploadOptions,
+    ),
+  )
+  atualizarChecklistEvidencias(
+    @Param('id') checklistItemId: string,
+    @UploadedFiles() files: { anexosAntes?: Express.Multer.File[]; anexosDepois?: Express.Multer.File[] },
+    @Request() req: { user: { sub: string; tenantId: string } },
+  ) {
+    return this.zeladoriaService.atualizarChecklistEvidencias(checklistItemId, req.user.sub, req.user.tenantId, files || {});
+  }
+
   @Patch('tarefas/:id')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('ADMIN')
