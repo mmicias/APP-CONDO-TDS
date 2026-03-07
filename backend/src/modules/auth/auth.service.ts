@@ -945,10 +945,6 @@ export class AuthService {
   }
 
   private shouldExposeDevResetToken(): boolean {
-    const nodeEnv = (this.configService.get<string>('NODE_ENV') || 'development').toLowerCase();
-    if (nodeEnv === 'production') {
-      return false;
-    }
     return this.configService.get<string>('RESET_DEV_EXPOSE_TOKEN') === 'true';
   }
 
