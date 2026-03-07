@@ -54,6 +54,11 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
+    if (!this.isRetentionEnabled()) {
+      this.logger.log('Worker de retenção da zeladoria desabilitado para este ambiente.');
+      return;
+    }
+
     this.startRetentionWorker();
     void this.cleanupExpiredData();
   }
@@ -631,6 +636,15 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
         `Retenção aplicada (${retentionDays} dias): notificações removidas=${result[0].count}, tarefas removidas=${result[1].count}`,
       );
     }
+  }
+
+  private isRetentionEnabled(): boolean {
+    const explicit = (process.env.ZELADORIA_RETENTION_ENABLED || '').trim().toLowerCase();
+    if (explicit === 'true') return true;
+    if (explicit === 'false') return false;
+
+    const nodeEnv = (process.env.NODE_ENV || 'development').trim().toLowerCase();
+    return nodeEnv !== 'test';
   }
 
   private resolveUploadedFilePath(url: string): string | null {
