@@ -119,38 +119,6 @@ logo_svg_bytes = FAVICON_PATH.read_bytes() if FAVICON_PATH.exists() else FALLBAC
 logo_data_uri = "data:image/svg+xml;base64," + base64.b64encode(logo_svg_bytes).decode("ascii")
 
 
-def image_data_uri(path: Path, mime: str = "image/png") -> str:
-    if path.exists():
-        data = path.read_bytes()
-    else:
-        fallback_svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-label="Preview indisponivel">
-  <defs>
-    <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
-      <stop offset="0%" stop-color="#0d2542"/>
-      <stop offset="100%" stop-color="#1f5f9d"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="760" rx="28" fill="url(#g)"/>
-  <rect x="54" y="54" width="1092" height="652" rx="22" fill="#f4f6fb" opacity="0.96"/>
-  <rect x="96" y="108" width="360" height="44" rx="12" fill="#dcecff"/>
-  <rect x="96" y="184" width="220" height="160" rx="18" fill="#ffffff"/>
-  <rect x="340" y="184" width="220" height="160" rx="18" fill="#ffffff"/>
-  <rect x="584" y="184" width="220" height="160" rx="18" fill="#ffffff"/>
-  <rect x="828" y="184" width="220" height="160" rx="18" fill="#ffffff"/>
-  <rect x="96" y="386" width="952" height="240" rx="18" fill="#ffffff"/>
-  <text x="96" y="94" font-family="Arial, sans-serif" font-size="30" fill="#0d3a66">Preview visual do produto</text>
-  <text x="96" y="664" font-family="Arial, sans-serif" font-size="28" fill="#5f6b7a">Asset local indisponível neste ambiente. O layout permanece válido para publicação.</text>
-</svg>"""
-        mime = "image/svg+xml"
-        data = fallback_svg.encode("utf-8")
-    return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
-
-
-admin_dashboard_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots" / "admin-dashboard.png")
-morador_dashboard_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots" / "morador-dashboard.png")
-admin_zeladoria_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots" / "admin-zeladoria.png")
-mobile_dashboard_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots-android" / "morador-dashboard.png")
-
 
 sources = [
     ("AWS Fargate pricing", "https://aws.amazon.com/fargate/pricing/"),
@@ -373,7 +341,7 @@ O App Condo Darly já possui base técnica e arquitetura compatíveis com uma op
 - produtividade interna com `Google Workspace`
 - governança técnica via `GitHub Actions`
 
-## Faixas de custo
+## Faixas de custo operacional
 
 | Faixa | Total mensal |
 | --- | ---: |
@@ -449,7 +417,7 @@ Plataforma condominial com operação web/app, backend já estruturado em AWS, p
 - pico simultâneo estimado: `280`
 - envelope recomendado: **{usd(prod_recommended_total + tooling_lean_total)} / mês**
 
-### Estrutura de custo
+### Estrutura de custo operacional
 
 - AWS produção recomendada: **{usd(prod_recommended_total)} / mês**
 - ferramentas e comunicação essenciais: **{usd(tooling_lean_total)} / mês**
@@ -780,7 +748,7 @@ def build_pdf() -> bytes:
         "WhatsApp deve ser tratado como canal premium. O melhor uso econômico é recuperação de senha, alertas críticos e notificações administrativas de alto valor."
     )
 
-    pdf.section("Consolidação mensal")
+    pdf.section("Consolidação de custo operacional")
     pdf.table(
         ["Cenário", "Total mensal"],
         [
@@ -820,7 +788,7 @@ def build_branded_pdf() -> bytes:
         f"O envelope recomendado para produção em 10 condomínios é de {usd(prod_recommended_total + tooling_lean_total)} por mês, "
         f"com `staging` ativo e operação orientada por automação de deploy, SES e controle de custo variável no WhatsApp."
     )
-    pdf.section("Faixas de custo")
+    pdf.section("Faixas de custo operacional")
     pdf.table(
         ["Faixa", "Total mensal"],
         [
@@ -906,7 +874,7 @@ def build_pitch_pdf() -> bytes:
             ("Envelope recomendado", usd(prod_recommended_total + tooling_lean_total)),
         ]
     )
-    pdf.section("Estrutura de custo")
+    pdf.section("Estrutura de custo operacional")
     for line in [
         f"AWS produção recomendada: {usd(prod_recommended_total)} por mês.",
         f"Ferramentas e comunicação essenciais: {usd(tooling_lean_total)} por mês.",
@@ -1027,7 +995,6 @@ def html_shell(title: str, subtitle: str, body: str) -> str:
     }}
     .card.half {{ grid-column: span 6; }}
     .card.third {{ grid-column: span 4; }}
-    .card.two-thirds {{ grid-column: span 8; }}
     h2 {{
       margin: 0 0 14px;
       font-size: 22px;
@@ -1066,32 +1033,6 @@ def html_shell(title: str, subtitle: str, body: str) -> str:
       font-size: 28px;
       font-weight: 700;
       color: var(--brand);
-    }}
-    .gallery {{
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 14px;
-    }}
-    .shot {{
-      grid-column: span 6;
-      background: #f8fbff;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      overflow: hidden;
-    }}
-    .shot.mobile {{
-      grid-column: span 3;
-    }}
-    .shot img {{
-      display: block;
-      width: 100%;
-      height: auto;
-      background: #eef5ff;
-    }}
-    .shot .caption {{
-      padding: 14px 14px 16px;
-      font-size: 13px;
-      color: var(--muted);
     }}
     table {{
       width: 100%;
@@ -1134,7 +1075,7 @@ def html_shell(title: str, subtitle: str, body: str) -> str:
     a:hover {{ text-decoration: underline; }}
     @media (max-width: 820px) {{
       h1 {{ font-size: 31px; }}
-      .card.half, .card.third, .card.two-thirds, .shot, .shot.mobile {{ grid-column: span 12; }}
+      .card.half, .card.third {{ grid-column: span 12; }}
     }}
   </style>
 </head>
@@ -1176,7 +1117,7 @@ def build_branded_html() -> str:
         </div>
       </article>
       <article class="card">
-        <h2>Totais consolidados</h2>
+        <h2>Totais consolidados de custo operacional</h2>
         <div class="kpis">
           <div class="kpi"><div class="label">Ambiente de homologação</div><div class="value">{usd(staging_total)}</div></div>
           <div class="kpi"><div class="label">Ambiente de operação</div><div class="value">{usd(prod_recommended_total)}</div></div>
@@ -1185,7 +1126,7 @@ def build_branded_html() -> str:
         </div>
       </article>
       <article class="card half">
-        <h2>Faixas de custo</h2>
+        <h2>Faixas de custo operacional</h2>
         <table>
           <thead><tr><th>Faixa</th><th>Total mensal</th></tr></thead>
           <tbody>
@@ -1314,7 +1255,7 @@ def build_pitch_html() -> str:
         <p>Plataforma condominial com operação web/app, backend já estruturado em AWS, preparada para escalar até <strong>10 condomínios / 3.000 unidades</strong> com custo recorrente controlado e canais de comunicação multicanal.</p>
       </article>
       <article class="card half">
-        <h2>Estrutura de custo</h2>
+        <h2>Estrutura de custo operacional</h2>
         <ul>
           <li>Ambiente de operação recomendado: <strong>{usd(prod_recommended_total)}</strong> por mês</li>
           <li>Ferramentas e comunicação essenciais: <strong>{usd(tooling_lean_total)}</strong> por mês</li>
@@ -1351,7 +1292,7 @@ def build_index_html() -> str:
     body = f"""
     <section class="grid">
       <article class="card">
-        <h2>Visão executiva</h2>
+        <h2>Visão executiva de custo operacional</h2>
         <p>Material preparado para <strong>{INVESTOR_NAME}</strong>, com foco em decisão de investimento, previsibilidade de custo e capacidade de escala para <strong>10 condomínios / 3.000 unidades</strong>.</p>
         <div class="kpis">
           <div class="kpi"><div class="label">Ambiente de operação</div><div class="value">{usd(prod_recommended_total)}</div></div>
@@ -1370,33 +1311,12 @@ def build_index_html() -> str:
         </ol>
       </article>
       <article class="card half">
-        <h2>Envelope financeiro</h2>
+        <h2>Resumo de custo operacional</h2>
         <div class="callout">
           <p><strong>Operação recomendada:</strong> {usd(prod_recommended_total + tooling_lean_total)} por mês.</p>
           <p><strong>Operação expandida:</strong> {usd(prod_recommended_total + tooling_expanded_total)} por mês.</p>
           <p><strong>Headroom de pico:</strong> {money_range(480 + tooling_lean_total, 560 + tooling_expanded_total)} por mês.</p>
         </div>
-      </article>
-      <article class="card two-thirds">
-        <h2>Prova visual do produto</h2>
-        <div class="gallery">
-          <div class="shot"><img src="{admin_dashboard_img}" alt="Dashboard administrativo"><div class="caption">Dashboard administrativo com visão operacional, usuários, ocorrências e canais.</div></div>
-          <div class="shot"><img src="{morador_dashboard_img}" alt="Dashboard do morador"><div class="caption">Experiência do morador com acesso a serviços, avisos e comunicação centralizada.</div></div>
-          <div class="shot"><img src="{admin_zeladoria_img}" alt="Módulo de zeladoria"><div class="caption">Módulo de zeladoria com tarefas, status e acompanhamento operacional.</div></div>
-          <div class="shot mobile"><img src="{mobile_dashboard_img}" alt="Visão mobile do dashboard"><div class="caption">Visão mobile real para reforçar aderência web/app.</div></div>
-        </div>
-      </article>
-      <article class="card third">
-        <h2>Módulos ativos</h2>
-        <ul>
-          <li>autenticação por perfil</li>
-          <li>administração e usuários</li>
-          <li>ocorrências</li>
-          <li>ouvidoria</li>
-          <li>zeladoria</li>
-          <li>avisos do morador</li>
-          <li>comunicados e anúncios</li>
-        </ul>
       </article>
       <article class="card">
         <h2>Materiais disponíveis</h2>
@@ -1420,13 +1340,6 @@ def build_index_html() -> str:
           <li>PDF para envio formal e registro da proposta.</li>
           <li>Versão em BRL para discussão financeira local.</li>
         </ol>
-      </article>
-      <article class="card half">
-        <h2>Canal publicado</h2>
-        <div class="callout">
-          <p>Esta landing page é a porta de entrada do investidor em <strong>investidor.techuser.com.br</strong>.</p>
-          <p class="muted">A navegação foi organizada para reduzir atrito: visão executiva primeiro, relatório detalhado depois.</p>
-        </div>
       </article>
     </section>
     """

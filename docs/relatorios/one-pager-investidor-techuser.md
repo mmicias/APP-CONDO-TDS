@@ -14,7 +14,7 @@ Plataforma condominial com operação web/app, backend já estruturado em AWS, p
 - pico simultâneo estimado: `280`
 - envelope recomendado: **US$ 458.50 / mês**
 
-### Estrutura de custo
+### Estrutura de custo operacional
 
 - AWS produção recomendada: **US$ 375.00 / mês**
 - ferramentas e comunicação essenciais: **US$ 83.50 / mês**

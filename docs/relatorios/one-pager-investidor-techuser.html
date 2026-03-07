@@ -96,7 +96,6 @@
     }
     .card.half { grid-column: span 6; }
     .card.third { grid-column: span 4; }
-    .card.two-thirds { grid-column: span 8; }
     h2 {
       margin: 0 0 14px;
       font-size: 22px;
@@ -135,32 +134,6 @@
       font-size: 28px;
       font-weight: 700;
       color: var(--brand);
-    }
-    .gallery {
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 14px;
-    }
-    .shot {
-      grid-column: span 6;
-      background: #f8fbff;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      overflow: hidden;
-    }
-    .shot.mobile {
-      grid-column: span 3;
-    }
-    .shot img {
-      display: block;
-      width: 100%;
-      height: auto;
-      background: #eef5ff;
-    }
-    .shot .caption {
-      padding: 14px 14px 16px;
-      font-size: 13px;
-      color: var(--muted);
     }
     table {
       width: 100%;
@@ -203,7 +176,7 @@
     a:hover { text-decoration: underline; }
     @media (max-width: 820px) {
       h1 { font-size: 31px; }
-      .card.half, .card.third, .card.two-thirds, .shot, .shot.mobile { grid-column: span 12; }
+      .card.half, .card.third { grid-column: span 12; }
     }
   </style>
 </head>
@@ -248,7 +221,7 @@
         <p>Plataforma condominial com operação web/app, backend já estruturado em AWS, preparada para escalar até <strong>10 condomínios / 3.000 unidades</strong> com custo recorrente controlado e canais de comunicação multicanal.</p>
       </article>
       <article class="card half">
-        <h2>Estrutura de custo</h2>
+        <h2>Estrutura de custo operacional</h2>
         <ul>
           <li>Ambiente de operação recomendado: <strong>US$ 375.00</strong> por mês</li>
           <li>Ferramentas e comunicação essenciais: <strong>US$ 83.50</strong> por mês</li>

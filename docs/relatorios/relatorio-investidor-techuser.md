@@ -20,7 +20,7 @@ O App Condo Darly já possui base técnica e arquitetura compatíveis com uma op
 - produtividade interna com `Google Workspace`
 - governança técnica via `GitHub Actions`
 
-## Faixas de custo
+## Faixas de custo operacional
 
 | Faixa | Total mensal |
 | --- | ---: |
