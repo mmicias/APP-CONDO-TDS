@@ -91,7 +91,11 @@ jobs:
         run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx ts-node prisma/seed.ts
 
       - name: Run predeploy QA suite (functional + regression + security)
-        run: make qa-predeploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          make qa-predeploy 2>&1 | tee artifacts/qa-predeploy.log
 
       - name: Docker compose ps
         if: always()
@@ -109,6 +113,13 @@ jobs:
         with:
           name: docker-compose-logs
           path: artifacts/docker-compose.log
+
+      - name: Upload QA predeploy log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-predeploy-log
+          path: artifacts/qa-predeploy.log
 
       - name: Teardown
         if: always()
