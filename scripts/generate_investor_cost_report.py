@@ -13,6 +13,10 @@ OUT_DIR = ROOT / "docs" / "relatorios"
 REPORT_DATE = date(2026, 3, 7)
 INVESTOR_NAME = "Djeidson Pierre"
 FAVICON_PATH = ROOT / "frontend" / "public" / "favicon.svg"
+FALLBACK_LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="TechUser">
+  <rect x="8" y="8" width="112" height="112" rx="20" fill="#0f4c81"/>
+  <path d="M34 88V50l30-20 30 20v38h-14V58L64 47 48 58v30H34z" fill="#ffffff"/>
+</svg>"""
 
 
 USD = "US$"
@@ -111,10 +115,8 @@ combined_staging_plus_prod_expanded = (
     staging_total + prod_recommended_total + tooling_expanded_total
 )
 
-logo_data_uri = (
-    "data:image/svg+xml;base64,"
-    + base64.b64encode(FAVICON_PATH.read_bytes()).decode("ascii")
-)
+logo_svg_bytes = FAVICON_PATH.read_bytes() if FAVICON_PATH.exists() else FALLBACK_LOGO_SVG.encode("utf-8")
+logo_data_uri = "data:image/svg+xml;base64," + base64.b64encode(logo_svg_bytes).decode("ascii")
 
 
 sources = [
