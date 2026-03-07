@@ -120,7 +120,30 @@ logo_data_uri = "data:image/svg+xml;base64," + base64.b64encode(logo_svg_bytes).
 
 
 def image_data_uri(path: Path, mime: str = "image/png") -> str:
-    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+    if path.exists():
+        data = path.read_bytes()
+    else:
+        fallback_svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-label="Preview indisponivel">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#0d2542"/>
+      <stop offset="100%" stop-color="#1f5f9d"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="760" rx="28" fill="url(#g)"/>
+  <rect x="54" y="54" width="1092" height="652" rx="22" fill="#f4f6fb" opacity="0.96"/>
+  <rect x="96" y="108" width="360" height="44" rx="12" fill="#dcecff"/>
+  <rect x="96" y="184" width="220" height="160" rx="18" fill="#ffffff"/>
+  <rect x="340" y="184" width="220" height="160" rx="18" fill="#ffffff"/>
+  <rect x="584" y="184" width="220" height="160" rx="18" fill="#ffffff"/>
+  <rect x="828" y="184" width="220" height="160" rx="18" fill="#ffffff"/>
+  <rect x="96" y="386" width="952" height="240" rx="18" fill="#ffffff"/>
+  <text x="96" y="94" font-family="Arial, sans-serif" font-size="30" fill="#0d3a66">Preview visual do produto</text>
+  <text x="96" y="664" font-family="Arial, sans-serif" font-size="28" fill="#5f6b7a">Asset local indisponível neste ambiente. O layout permanece válido para publicação.</text>
+</svg>"""
+        mime = "image/svg+xml"
+        data = fallback_svg.encode("utf-8")
+    return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
 
 
 admin_dashboard_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots" / "admin-dashboard.png")
