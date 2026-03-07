@@ -30,6 +30,7 @@ type SsePayload = AuthPayload & {
 
 type AppPortal = 'MORADOR' | 'ZELADOR' | 'ADMIN';
 type OtpChannel = 'SMS' | 'WHATSAPP';
+type ForgotPasswordChannel = 'EMAIL' | 'WHATSAPP';
 
 type OtpRequestContext = {
   ip?: string;
@@ -361,23 +362,31 @@ export class AuthService {
     }
   }
 
-  async forgotPassword(email: string) {
-    const genericResponse = { message: 'Se o e-mail existir, você receberá instruções para redefinir a senha.' };
-    const normalizedEmail = this.normalizeEmail(email);
+  async forgotPassword(email?: string, phone?: string, channel?: ForgotPasswordChannel) {
+    const selectedChannel = this.normalizeForgotPasswordChannel(channel);
+    const genericResponse = {
+      message:
+        selectedChannel === 'WHATSAPP'
+          ? 'Se o telefone existir, você receberá instruções para redefinir a senha.'
+          : 'Se o e-mail existir, você receberá instruções para redefinir a senha.',
+    };
 
-    if (!normalizedEmail) {
+    const normalizedEmail = this.normalizeEmail(email || '');
+    const normalizedPhone = phone ? this.normalizePhoneE164(phone) : undefined;
+
+    if (selectedChannel === 'EMAIL' && !normalizedEmail) {
+      return genericResponse;
+    }
+    if (selectedChannel === 'WHATSAPP' && !normalizedPhone) {
       return genericResponse;
     }
 
     try {
-      const user = await this.prisma.user.findUnique({
-        where: {
-          tenantId_email: {
-            tenantId: this.getDefaultTenantId(),
-            email: normalizedEmail,
-          },
-        },
-      });
+      const user =
+        selectedChannel === 'WHATSAPP'
+          ? await this.findUserForPasswordResetByPhone(normalizedPhone as string)
+          : await this.findUserForPasswordResetByEmail(normalizedEmail);
+
       if (!user) {
         return genericResponse;
       }
@@ -392,10 +401,22 @@ export class AuthService {
         data: { resetToken: tokenHash, resetTokenExp: expires },
       });
 
-      await this.mailService.sendResetPassword(normalizedEmail, token);
+      if (selectedChannel === 'WHATSAPP') {
+        await this.mailService.sendResetPasswordWhatsApp(user.phoneE164 || (normalizedPhone as string), token);
+      } else {
+        await this.mailService.sendResetPassword(user.email, token);
+      }
+
+      if (this.shouldExposeDevResetToken()) {
+        return {
+          ...genericResponse,
+          devResetToken: token,
+          devChannel: selectedChannel,
+        };
+      }
     } catch (error) {
       this.logger.error(
-        'Falha ao iniciar fluxo de recuperação de senha',
+        `Falha ao iniciar fluxo de recuperação de senha (${selectedChannel})`,
         error instanceof Error ? error.stack : String(error),
       );
     }
@@ -438,6 +459,55 @@ export class AuthService {
 
   private normalizeMatricula(matricula: string): string {
     return (matricula || '').trim().toUpperCase();
+  }
+
+  private async findUserForPasswordResetByEmail(email: string): Promise<User | null> {
+    if (!email) return null;
+
+    const defaultTenantId = this.getDefaultTenantId();
+    const userFromDefaultTenant = await this.prisma.user.findUnique({
+      where: {
+        tenantId_email: {
+          tenantId: defaultTenantId,
+          email,
+        },
+      },
+    });
+
+    if (userFromDefaultTenant) {
+      return userFromDefaultTenant;
+    }
+
+    return this.prisma.user.findFirst({
+      where: { email },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  private async findUserForPasswordResetByPhone(phoneE164: string): Promise<User | null> {
+    if (!phoneE164) return null;
+
+    const defaultTenantId = this.getDefaultTenantId();
+    const userFromDefaultTenant = await this.prisma.user.findFirst({
+      where: {
+        tenantId: defaultTenantId,
+        phoneE164,
+        role: 'MORADOR',
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (userFromDefaultTenant) {
+      return userFromDefaultTenant;
+    }
+
+    return this.prisma.user.findFirst({
+      where: {
+        phoneE164,
+        role: 'MORADOR',
+      },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   private async findUsersForSignIn(identifier: string, portal?: AppPortal): Promise<User[]> {
@@ -514,6 +584,14 @@ export class AuthService {
       return normalized;
     }
     throw new BadRequestException('Portal inválido');
+  }
+
+  private normalizeForgotPasswordChannel(channel?: unknown): ForgotPasswordChannel {
+    const normalized = String(channel || 'EMAIL').trim().toUpperCase();
+    if (normalized === 'EMAIL' || normalized === 'WHATSAPP') {
+      return normalized;
+    }
+    throw new BadRequestException('Canal inválido para recuperação de senha');
   }
 
   private normalizeOtpChannel(channel: unknown): OtpChannel {
@@ -864,6 +942,14 @@ export class AuthService {
 
   private getDefaultTenantId(): string {
     return (this.configService.get<string>('TENANT_DEFAULT_ID') || 'tenant-default').trim() || 'tenant-default';
+  }
+
+  private shouldExposeDevResetToken(): boolean {
+    const nodeEnv = (this.configService.get<string>('NODE_ENV') || 'development').toLowerCase();
+    if (nodeEnv === 'production') {
+      return false;
+    }
+    return this.configService.get<string>('RESET_DEV_EXPOSE_TOKEN') === 'true';
   }
 
   private normalizeRequiredText(value: string, fieldLabel: string): string {
