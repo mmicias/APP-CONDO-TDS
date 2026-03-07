@@ -56,6 +56,8 @@ jobs:
           MAIL_MODE=log
           MAIL_FROM=no-reply@localhost
           MAIL_SECURE=false
+          OTP_PROVIDER=mock
+          OTP_DEV_EXPOSE_CODE=true
           FRONTEND_PORT=5173
           VITE_API_URL=http://localhost:3001
           VITE_ENABLE_THEME_TOGGLE=true
