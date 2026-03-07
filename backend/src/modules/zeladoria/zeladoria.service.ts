@@ -10,7 +10,12 @@ import {
 import { Prisma } from '@prisma/client';
 import * as fs from 'fs';
 import { join } from 'path';
-import { CreateTarefaDto, TipoTarefa } from './dto/create-tarefa.dto';
+import {
+  CreateTarefaDto,
+  PrioridadeTarefa,
+  StatusTarefaInput,
+  TipoTarefa,
+} from './dto/create-tarefa.dto';
 import { FinalizarTarefaDto } from './dto/finalizar-tarefa.dto';
 import { ListTarefasDto } from './dto/list-tarefas.dto';
 import { UpdateTarefaDto } from './dto/update-tarefa.dto';
@@ -94,6 +99,8 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     }
 
     const servicoAgendadoAt = this.parseOptionalDate(servicoAgendadoAtRaw, 'Serviço Agendado inválido.');
+    const prioridade = this.normalizePrioridade(dto.prioridade);
+    const statusInfo = this.resolveStatusLifecycle(dto.status);
 
     const tarefa = await this.prisma.$transaction(async (tx) => {
       const createdTask = await tx.zeladoriaTarefa.create({
@@ -103,6 +110,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
           descricao: dto.descricao,
           local: dto.local?.trim(),
           tipo,
+          prioridade,
           empresaNome: isPrestador ? dto.empresaNome?.trim() : null,
           responsavelNome: isPrestador ? dto.responsavelNome?.trim() : null,
           servicoNome: isPrestador ? dto.servicoNome?.trim() : null,
@@ -110,7 +118,9 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
           previstoFimAt: null,
           anexosAntes: [],
           anexosDepois: [],
-          status: 'CRIADA',
+          status: statusInfo.status,
+          startedAt: statusInfo.startedAt,
+          finishedAt: statusInfo.finishedAt,
         },
       });
 
@@ -126,7 +136,9 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       return createdTask;
     });
 
-    await this.publicarAtualizacao(tarefa, 'TAREFA_CRIADA', ['ZELADOR']);
+    if (dto.enviarPush !== false) {
+      await this.publicarAtualizacao(tarefa, 'TAREFA_CRIADA', ['ZELADOR']);
+    }
     return tarefa;
   }
 
@@ -139,7 +151,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     const sortOrder = filters.sortOrder ?? 'desc';
 
     if (filters.status) {
-      where.status = filters.status;
+      where.status = this.buildStatusFilter(filters.status);
     }
 
     if (filters.funcionarioId) {
@@ -314,13 +326,22 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     if (typeof dto.titulo !== 'undefined') data.titulo = dto.titulo;
     if (typeof dto.descricao !== 'undefined') data.descricao = dto.descricao;
     if (typeof dto.local !== 'undefined') data.local = dto.local;
+    if (typeof dto.prioridade !== 'undefined') data.prioridade = this.normalizePrioridade(dto.prioridade);
+    if (typeof dto.status !== 'undefined') {
+      const statusInfo = this.resolveStatusLifecycle(dto.status, tarefaAtual);
+      data.status = statusInfo.status;
+      data.startedAt = statusInfo.startedAt;
+      data.finishedAt = statusInfo.finishedAt;
+    }
 
     const tarefa = await this.prisma.zeladoriaTarefa.update({
       where: { id: tarefaAtual.id },
       data,
     });
 
-    await this.publicarAtualizacao(tarefa, 'TAREFA_CRIADA', ['ZELADOR']);
+    if (dto.enviarPush !== false) {
+      await this.publicarAtualizacao(tarefa, 'TAREFA_CRIADA', ['ZELADOR']);
+    }
     return tarefa;
   }
 
@@ -360,18 +381,30 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     return tarefa;
   }
 
-  async iniciar(tarefaId: string, executorId: string, tenantId: string) {
+  async iniciar(tarefaId: string, executorId: string, tenantId: string, uploads: UploadGroups = {}) {
     const tarefaAtual = await this.getTarefaOrFail(tarefaId, tenantId);
+    const novosAnexosAntes = (uploads.anexosAntes || []).map((file) => `/uploads/zeladoria/${file.filename}`);
 
     if (tarefaAtual.status === 'TRABALHANDO') {
       if (tarefaAtual.funcionarioId === executorId) {
-        return tarefaAtual;
+        if (novosAnexosAntes.length === 0) {
+          return tarefaAtual;
+        }
+
+        const updated = await this.prisma.zeladoriaTarefa.update({
+          where: { id: tarefaAtual.id },
+          data: {
+            anexosAntes: [...(tarefaAtual.anexosAntes || []), ...novosAnexosAntes],
+          },
+        });
+        await this.publicarAtualizacao(updated, 'TAREFA_TRABALHANDO', ['ADMIN']);
+        return updated;
       }
       throw new ForbiddenException('Tarefa já está em execução por outro zelador.');
     }
 
-    if (tarefaAtual.status !== 'RECEBIDA') {
-      throw new BadRequestException('A tarefa precisa estar em status RECEBIDA para iniciar.');
+    if (!['CRIADA', 'RECEBIDA'].includes(tarefaAtual.status)) {
+      throw new BadRequestException('A tarefa precisa estar aberta para iniciar.');
     }
 
     if (tarefaAtual.funcionarioId && tarefaAtual.funcionarioId !== executorId) {
@@ -383,6 +416,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       data: {
         status: 'TRABALHANDO',
         funcionarioId: executorId,
+        anexosAntes: [...(tarefaAtual.anexosAntes || []), ...novosAnexosAntes],
         startedAt: tarefaAtual.startedAt ?? new Date(),
       },
     });
@@ -418,7 +452,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       data: {
         status: 'FINALIZADA',
         funcionarioId: tarefaAtual.funcionarioId ?? executorId,
-        observacaoFinal: dto.observacaoFinal,
+        observacaoFinal: dto.observacaoFinal?.trim() || null,
         anexosAntes: [...(tarefaAtual.anexosAntes || []), ...novosAnexosAntes],
         anexosDepois: [...(tarefaAtual.anexosDepois || []), ...novosAnexosDepois],
         startedAt: tarefaAtual.startedAt ?? new Date(),
@@ -466,6 +500,56 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     }
 
     return tarefa;
+  }
+
+  private normalizePrioridade(prioridade?: string | null): PrioridadeTarefa {
+    const value = (prioridade || 'MEDIA').trim().toUpperCase();
+    return value === 'BAIXA' || value === 'ALTA' ? value : 'MEDIA';
+  }
+
+  private buildStatusFilter(status: string): Prisma.StringFilter | string {
+    const normalized = status.trim().toUpperCase();
+
+    if (normalized === 'ABERTA') {
+      return { in: ['CRIADA', 'RECEBIDA'] };
+    }
+
+    if (normalized === 'EM_ANDAMENTO') {
+      return 'TRABALHANDO';
+    }
+
+    if (normalized === 'CONCLUIDO') {
+      return { in: ['FINALIZADA', 'AVALIADA'] };
+    }
+
+    return normalized;
+  }
+
+  private resolveStatusLifecycle(status?: StatusTarefaInput | null, currentTask?: { startedAt?: Date | null; finishedAt?: Date | null }) {
+    const normalized = (status || 'ABERTA').trim().toUpperCase();
+    const now = new Date();
+
+    if (normalized === 'EM_ANDAMENTO' || normalized === 'TRABALHANDO') {
+      return {
+        status: 'TRABALHANDO',
+        startedAt: currentTask?.startedAt ?? now,
+        finishedAt: null,
+      };
+    }
+
+    if (normalized === 'CONCLUIDO' || normalized === 'FINALIZADA' || normalized === 'AVALIADA') {
+      return {
+        status: 'FINALIZADA',
+        startedAt: currentTask?.startedAt ?? now,
+        finishedAt: currentTask?.finishedAt ?? now,
+      };
+    }
+
+    return {
+      status: normalized === 'RECEBIDA' ? 'RECEBIDA' : 'CRIADA',
+      startedAt: null,
+      finishedAt: null,
+    };
   }
 
   private async ensureChecklistSemanal(tenantId: string, weekStartAt: Date) {

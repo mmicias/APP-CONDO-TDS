@@ -1,9 +1,11 @@
 import api from './api';
 
 export type StatusTarefa = 'CRIADA' | 'RECEBIDA' | 'TRABALHANDO' | 'FINALIZADA' | 'AVALIADA';
+export type StatusFluxoTarefa = 'ABERTA' | 'EM_ANDAMENTO' | 'CONCLUIDO';
 export type TipoTarefa = 'GERAL' | 'ACOMPANHAMENTO_PRESTADOR';
 export type NotaAvaliacao = 'EXCELENTE' | 'BOM';
 export type ChecklistCategoria = 'ZELADORIA' | 'LIMPEZA';
+export type PrioridadeTarefa = 'BAIXA' | 'MEDIA' | 'ALTA';
 
 export interface ZeladoriaTarefa {
   id: string;
@@ -11,6 +13,7 @@ export interface ZeladoriaTarefa {
   descricao: string;
   local?: string;
   tipo: TipoTarefa;
+  prioridade: PrioridadeTarefa;
   empresaNome?: string;
   responsavelNome?: string;
   servicoNome?: string;
@@ -33,10 +36,10 @@ export interface ZeladoriaTarefa {
 export interface ListTarefasParams {
   page?: number;
   limit?: number;
-  status?: StatusTarefa;
+  status?: StatusTarefa | StatusFluxoTarefa;
   funcionarioId?: string;
   q?: string;
-  sortBy?: 'createdAt' | 'updatedAt' | 'titulo' | 'status' | 'startedAt' | 'finishedAt' | 'avaliadoAt';
+  sortBy?: 'createdAt' | 'updatedAt' | 'titulo' | 'status' | 'prioridade' | 'startedAt' | 'finishedAt' | 'avaliadoAt';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -57,15 +60,21 @@ export interface CreateTarefaInput {
   descricao: string;
   local?: string;
   tipo?: TipoTarefa;
+  prioridade?: PrioridadeTarefa;
+  status?: StatusFluxoTarefa;
+  enviarPush?: boolean;
   empresaNome?: string;
   responsavelNome?: string;
   servicoNome?: string;
   servicoAgendadoAt?: string;
 }
 
-export interface FinalizarTarefaInput {
-  observacaoFinal: string;
+export interface IniciarTarefaInput {
   anexosAntes?: File[];
+}
+
+export interface FinalizarTarefaInput {
+  observacaoFinal?: string;
   anexosDepois?: File[];
 }
 
@@ -117,17 +126,33 @@ export const ZeladoriaService = {
       titulo?: string;
       descricao?: string;
       local?: string;
+      prioridade?: PrioridadeTarefa;
+      status?: StatusFluxoTarefa;
+      enviarPush?: boolean;
     },
   ) => api.patch<ZeladoriaTarefa>(`/zeladoria/tarefas/${id}`, data),
 
   receber: (id: string) => api.patch<ZeladoriaTarefa>(`/zeladoria/tarefas/${id}/receber`),
 
-  iniciar: (id: string) => api.patch<ZeladoriaTarefa>(`/zeladoria/tarefas/${id}/iniciar`),
+  iniciar: (id: string, data?: IniciarTarefaInput) => {
+    const hasFiles = (data?.anexosAntes || []).length > 0;
+    if (!hasFiles) {
+      return api.patch<ZeladoriaTarefa>(`/zeladoria/tarefas/${id}/iniciar`);
+    }
+
+    const formData = new FormData();
+    (data?.anexosAntes || []).forEach((file) => formData.append('anexosAntes', file));
+
+    return api.patch<ZeladoriaTarefa>(`/zeladoria/tarefas/${id}/iniciar`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 
   finalizar: (id: string, data: FinalizarTarefaInput) => {
     const formData = new FormData();
-    formData.append('observacaoFinal', data.observacaoFinal);
-    (data.anexosAntes || []).forEach((file) => formData.append('anexosAntes', file));
+    if (data.observacaoFinal?.trim()) {
+      formData.append('observacaoFinal', data.observacaoFinal.trim());
+    }
     (data.anexosDepois || []).forEach((file) => formData.append('anexosDepois', file));
 
     return api.patch<ZeladoriaTarefa>(`/zeladoria/tarefas/${id}/finalizar`, formData, {

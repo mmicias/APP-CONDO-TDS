@@ -142,8 +142,24 @@ export class NotificacaoService {
   }
 
   private resolveMensagem(tarefaId: string, status: ZeladoriaStatus, local?: string | null): string {
+    const statusLabel = this.resolveStatusLabel(status);
     const localLabel = local?.trim() ? ` no local ${local}` : '';
-    return `Tarefa ${tarefaId} atualizada para ${status}${localLabel}.`;
+    return `Tarefa ${tarefaId} atualizada para ${statusLabel}${localLabel}.`;
+  }
+
+  private resolveStatusLabel(status: ZeladoriaStatus): string {
+    switch (status) {
+      case 'CRIADA':
+      case 'RECEBIDA':
+        return 'Aberta';
+      case 'TRABALHANDO':
+        return 'Em andamento';
+      case 'FINALIZADA':
+      case 'AVALIADA':
+        return 'Concluída';
+      default:
+        return status;
+    }
   }
 
   private resolveMensagemChecklist(input: {

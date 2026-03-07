@@ -239,9 +239,15 @@ check_code "Anuncios update" "$an_patch_code" "200"
 # Zeladoria
 zel_create_code=$(curl -s -o /tmp/qa_zel_create.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"titulo":"Inspeção QA","descricao":"Inspecionar área comum","local":"Hall"}')
+  -d '{"titulo":"Inspeção QA","descricao":"Inspecionar área comum","local":"Hall","prioridade":"ALTA","status":"ABERTA","enviarPush":true}')
 check_code "Zeladoria create tarefa" "$zel_create_code" "201"
 ZEL_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_zel_create.json','utf8'));process.stdout.write(j.id||'')")
+zel_prioridade=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_zel_create.json','utf8'));process.stdout.write(j.prioridade||'')")
+if [ "$zel_prioridade" = "ALTA" ]; then
+  ok "Zeladoria prioridade persistida"
+else
+  ko "Zeladoria prioridade nao persistida"
+fi
 
 zel_prestador_missing_code=$(curl -s -o /tmp/qa_zel_prestador_missing.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -297,8 +303,16 @@ zel_start_admin_code=$(curl -s -o /tmp/qa_zel_start_admin.json -w "%{http_code}"
 check_code "Zeladoria iniciar por admin bloqueado" "$zel_start_admin_code" "403"
 
 zel_start_code=$(curl -s -o /tmp/qa_zel_start.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/iniciar" \
-  -H "Authorization: Bearer $Z_TOKEN")
-check_code "Zeladoria iniciar" "$zel_start_code" "200"
+  -H "Authorization: Bearer $Z_TOKEN" \
+  -F "anexosAntes=@/tmp/qa_pixel.png;type=image/png")
+check_code "Zeladoria iniciar com anexo antes" "$zel_start_code" "200"
+
+zel_before_count=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_zel_start.json','utf8'));process.stdout.write(String((j.anexosAntes||[]).length));")
+if [ "$zel_before_count" -ge 1 ]; then
+  ok "Zeladoria anexos antes persistidos ao iniciar"
+else
+  ko "Zeladoria anexos antes nao persistidos ao iniciar"
+fi
 
 zel_finish_admin_code=$(curl -s -o /tmp/qa_zel_finish_admin.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/finalizar" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
@@ -307,10 +321,15 @@ check_code "Zeladoria finalizar por admin bloqueado" "$zel_finish_admin_code" "4
 
 zel_finish_code=$(curl -s -o /tmp/qa_zel_finish.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/finalizar" \
   -H "Authorization: Bearer $Z_TOKEN" \
-  -F "observacaoFinal=Finalizado no teste" \
-  -F "anexosAntes=@/tmp/qa_pixel.png;type=image/png" \
   -F "anexosDepois=@/tmp/qa_pixel.png;type=image/png")
-check_code "Zeladoria finalizar com anexos (zelador)" "$zel_finish_code" "200"
+check_code "Zeladoria concluir com anexo depois" "$zel_finish_code" "200"
+
+zel_after_count=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_zel_finish.json','utf8'));process.stdout.write(String((j.anexosDepois||[]).length));")
+if [ "$zel_after_count" -ge 1 ]; then
+  ok "Zeladoria anexos depois persistidos ao concluir"
+else
+  ko "Zeladoria anexos depois nao persistidos ao concluir"
+fi
 
 zel_avaliar_code=$(curl -s -o /tmp/qa_zel_avaliar.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/avaliar" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \

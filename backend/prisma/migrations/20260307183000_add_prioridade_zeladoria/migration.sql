@@ -1,0 +1,2 @@
+ALTER TABLE "ZeladoriaTarefa"
+ADD COLUMN "prioridade" TEXT NOT NULL DEFAULT 'MEDIA';

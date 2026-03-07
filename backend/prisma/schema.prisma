@@ -258,6 +258,7 @@ model ZeladoriaTarefa {
   descricao           String
   local               String?
   tipo                String    @default("GERAL")
+  prioridade          String    @default("MEDIA")
   empresaNome         String?
   responsavelNome     String?
   servicoNome         String?

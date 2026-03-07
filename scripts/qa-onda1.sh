@@ -138,7 +138,7 @@ fi
 tarefa_create_code=$(curl -s -o /tmp/qa_o1_tarefa_create.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"titulo":"Inspecao Onda1","descricao":"Validacao local pre-deploy","local":"Portaria"}')
+  -d '{"titulo":"Inspecao Onda1","descricao":"Validacao local pre-deploy","local":"Portaria","prioridade":"ALTA","status":"ABERTA","enviarPush":true}')
 check_code "Zeladoria criar tarefa" "$tarefa_create_code" "201"
 
 TAREFA_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_tarefa_create.json','utf8'));process.stdout.write(j.id||'')")
@@ -152,21 +152,16 @@ tarefa_list_code=$(curl -s -o /tmp/qa_o1_tarefa_list.json -w "%{http_code}" "$AP
   -H "Authorization: Bearer $Z_TOKEN")
 check_code "Zeladoria listar tarefas (zelador)" "$tarefa_list_code" "200"
 
-tarefa_receber_code=$(curl -s -o /tmp/qa_o1_tarefa_receber.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$TAREFA_ID/receber" \
-  -H "Authorization: Bearer $Z_TOKEN")
-check_code "Zeladoria receber tarefa" "$tarefa_receber_code" "200"
-
 tarefa_iniciar_code=$(curl -s -o /tmp/qa_o1_tarefa_iniciar.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$TAREFA_ID/iniciar" \
   -H "Authorization: Bearer $Z_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"funcionarioId":"QA-ZELADOR"}')
-check_code "Zeladoria iniciar tarefa" "$tarefa_iniciar_code" "200"
+  -F "anexosAntes=@/tmp/qa_pixel.png;type=image/png")
+check_code "Zeladoria iniciar tarefa com evidência antes" "$tarefa_iniciar_code" "200"
 
 tarefa_finalizar_code=$(curl -s -o /tmp/qa_o1_tarefa_finalizar.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$TAREFA_ID/finalizar" \
   -H "Authorization: Bearer $Z_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"observacaoFinal":"Finalizada no QA Onda1"}')
-check_code "Zeladoria finalizar tarefa" "$tarefa_finalizar_code" "200"
+  -F "observacaoFinal=Finalizada no QA Onda1" \
+  -F "anexosDepois=@/tmp/qa_pixel.png;type=image/png")
+check_code "Zeladoria concluir tarefa com evidência depois" "$tarefa_finalizar_code" "200"
 
 # Fluxo dedicado de Solicitações do Zelador
 sol_zel_create_code=$(curl -s -o /tmp/qa_o1_sol_zel_create.json -w "%{http_code}" -X POST "$API/ouvidoria/solicitacoes-zelador" \

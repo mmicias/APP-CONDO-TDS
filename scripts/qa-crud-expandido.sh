@@ -190,9 +190,11 @@ code=$(curl -s -o /tmp/qa_a_del.json -w "%{http_code}" -X DELETE "$API/anuncios/
 check "Anuncios delete" "$code" "200"
 
 # ZELADORIA (C,R,U,start,finish)
-code=$(curl -s -o /tmp/qa_z_create.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"titulo":"Tarefa CRUD","descricao":"Desc","local":"Hall"}')
+code=$(curl -s -o /tmp/qa_z_create.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"titulo":"Tarefa CRUD","descricao":"Desc","local":"Hall","prioridade":"BAIXA","status":"ABERTA","enviarPush":true}')
 check "Zeladoria create" "$code" "201"
 Z_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_z_create.json','utf8'));process.stdout.write(j.id||'')")
+Z_PRIORITY=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_z_create.json','utf8'));process.stdout.write(j.prioridade||'')")
+[ "$Z_PRIORITY" = "BAIXA" ] && ok "Zeladoria prioridade BAIXA" || ko "Zeladoria prioridade BAIXA nao persistida"
 code=$(curl -s -o /tmp/qa_z_create_zelador.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" -H "Authorization: Bearer $Z_TOKEN" -H 'Content-Type: application/json' -d '{"titulo":"Indevida","descricao":"Nao pode","local":"Hall"}')
 check "Zeladoria create por zelador bloqueado" "$code" "403"
 code=$(curl -s -o /tmp/qa_z_list.json -w "%{http_code}" "$API/zeladoria/tarefas?page=1&limit=10" -H "Authorization: Bearer $Z_TOKEN")
@@ -211,12 +213,16 @@ code=$(curl -s -o /tmp/qa_z_receber.json -w "%{http_code}" -X PATCH "$API/zelado
 check "Zeladoria receber" "$code" "200"
 code=$(curl -s -o /tmp/qa_z_start_admin.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/iniciar" -H "Authorization: Bearer $ADMIN_TOKEN")
 check "Zeladoria iniciar por admin bloqueado" "$code" "403"
-code=$(curl -s -o /tmp/qa_z_start.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/iniciar" -H "Authorization: Bearer $Z_TOKEN")
-check "Zeladoria iniciar" "$code" "200"
+code=$(curl -s -o /tmp/qa_z_start.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/iniciar" -H "Authorization: Bearer $Z_TOKEN" -F "anexosAntes=@/tmp/qa_pixel.png;type=image/png")
+check "Zeladoria iniciar com anexo antes" "$code" "200"
+Z_BEFORE_COUNT=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_z_start.json','utf8'));process.stdout.write(String((j.anexosAntes||[]).length));")
+[ "$Z_BEFORE_COUNT" -ge 1 ] && ok "Zeladoria anexos antes ao iniciar" || ko "Zeladoria anexos antes ausentes ao iniciar"
 code=$(curl -s -o /tmp/qa_z_finish_admin.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/finalizar" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"observacaoFinal":"nao pode"}')
 check "Zeladoria finalizar por admin bloqueado" "$code" "403"
-code=$(curl -s -o /tmp/qa_z_finish.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/finalizar" -H "Authorization: Bearer $Z_TOKEN" -H 'Content-Type: application/json' -d '{"observacaoFinal":"ok"}')
-check "Zeladoria finalizar" "$code" "200"
+code=$(curl -s -o /tmp/qa_z_finish.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/finalizar" -H "Authorization: Bearer $Z_TOKEN" -F "anexosDepois=@/tmp/qa_pixel.png;type=image/png")
+check "Zeladoria concluir com anexo depois" "$code" "200"
+Z_AFTER_COUNT=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_z_finish.json','utf8'));process.stdout.write(String((j.anexosDepois||[]).length));")
+[ "$Z_AFTER_COUNT" -ge 1 ] && ok "Zeladoria anexos depois ao concluir" || ko "Zeladoria anexos depois ausentes ao concluir"
 code=$(curl -s -o /tmp/qa_z_avaliar.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$Z_ID/avaliar" -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" -d '{"nota":"EXCELENTE"}')
 check "Zeladoria avaliar" "$code" "200"
 

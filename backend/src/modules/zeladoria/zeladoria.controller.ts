@@ -35,7 +35,7 @@ import { ZeladoriaGateway } from './gateways/zeladoria.gateway';
 import { ZeladoriaService } from './zeladoria.service';
 
 const zeladoriaUploadDir = join(process.cwd(), process.env.ZELADORIA_UPLOAD_DIR || 'uploads/zeladoria');
-const maxZeladoriaUploadSize = Number(process.env.MAX_ZELADORIA_UPLOAD_SIZE || 50 * 1024 * 1024);
+const maxZeladoriaUploadSize = Number(process.env.MAX_ZELADORIA_UPLOAD_SIZE || 20 * 1024 * 1024);
 const allowedZeladoriaMimeTypes = new Set([
   'image/jpeg',
   'image/jpg',
@@ -163,8 +163,20 @@ export class ZeladoriaController {
   @Patch('tarefas/:id/iniciar')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('ZELADOR')
-  iniciar(@Param('id') tarefaId: string, @Request() req: { user: { sub: string; tenantId: string } }) {
-    return this.zeladoriaService.iniciar(tarefaId, req.user.sub, req.user.tenantId);
+  @UseInterceptors(
+    FileFieldsInterceptor(
+      [
+        { name: 'anexosAntes', maxCount: 10 },
+      ],
+      zeladoriaUploadOptions,
+    ),
+  )
+  iniciar(
+    @Param('id') tarefaId: string,
+    @UploadedFiles() files: { anexosAntes?: Express.Multer.File[] },
+    @Request() req: { user: { sub: string; tenantId: string } },
+  ) {
+    return this.zeladoriaService.iniciar(tarefaId, req.user.sub, req.user.tenantId, files || {});
   }
 
   @Patch('tarefas/:id/finalizar')

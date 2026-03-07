@@ -6,17 +6,19 @@ import { getHomeRouteForRole } from '../utils/access';
 import {
   AvaliarTarefaInput,
   ListTarefasParams,
+  PrioridadeTarefa,
   StatusTarefa,
+  StatusFluxoTarefa,
   TipoTarefa,
   ZeladoriaChecklistSemanalResponse,
   ZeladoriaService,
   ZeladoriaTarefa,
 } from '../services/zeladoria';
-import { ArrowLeft, CheckCircle2, ClipboardCheck, Inbox, PlayCircle, Wrench } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ClipboardCheck, PlayCircle, Wrench } from 'lucide-react';
 import { LOCAL_TAREFA_OPTIONS } from '../constants/condominio';
 
 const statusColorMap: Record<StatusTarefa, string> = {
-  CRIADA: 'bg-slate-100 text-slate-700',
+  CRIADA: 'bg-amber-100 text-amber-700',
   RECEBIDA: 'bg-amber-100 text-amber-700',
   TRABALHANDO: 'bg-blue-100 text-blue-700',
   FINALIZADA: 'bg-green-100 text-green-700',
@@ -24,27 +26,61 @@ const statusColorMap: Record<StatusTarefa, string> = {
 };
 
 const statusLabelMap: Record<StatusTarefa, string> = {
-  CRIADA: 'Criada',
-  RECEBIDA: 'Recebida',
-  TRABALHANDO: 'Trabalhando',
-  FINALIZADA: 'Finalizada',
-  AVALIADA: 'Avaliada',
+  CRIADA: 'Aberta',
+  RECEBIDA: 'Aberta',
+  TRABALHANDO: 'Em Andamento',
+  FINALIZADA: 'Concluído',
+  AVALIADA: 'Concluído',
 };
+
+const prioridadeColorMap: Record<PrioridadeTarefa, string> = {
+  BAIXA: 'bg-emerald-100 text-emerald-700',
+  MEDIA: 'bg-amber-100 text-amber-700',
+  ALTA: 'bg-rose-100 text-rose-700',
+};
+
+const prioridadeLabelMap: Record<PrioridadeTarefa, string> = {
+  BAIXA: 'Baixa',
+  MEDIA: 'Média',
+  ALTA: 'Alta',
+};
+
+const STATUS_FLUXO_OPTIONS: Array<{ value: StatusFluxoTarefa; label: string }> = [
+  { value: 'ABERTA', label: 'Aberta' },
+  { value: 'EM_ANDAMENTO', label: 'Em Andamento' },
+  { value: 'CONCLUIDO', label: 'Concluído' },
+];
+
+const PRIORIDADE_OPTIONS: Array<{ value: PrioridadeTarefa; label: string }> = [
+  { value: 'BAIXA', label: 'Baixa' },
+  { value: 'MEDIA', label: 'Média' },
+  { value: 'ALTA', label: 'Alta' },
+];
+
+const MAX_IMAGE_UPLOAD_BYTES = 8 * 1024 * 1024;
+const MAX_VIDEO_UPLOAD_BYTES = 20 * 1024 * 1024;
+const MAX_ATTACHMENTS_PER_STAGE = 10;
 
 const createInitialTaskState = () => ({
   titulo: '',
   descricao: '',
   local: '',
   tipo: 'GERAL' as TipoTarefa,
+  prioridade: 'MEDIA' as PrioridadeTarefa,
+  status: 'ABERTA' as StatusFluxoTarefa,
+  enviarPush: true,
   empresaNome: '',
   responsavelNome: '',
   servicoNome: '',
   servicoAgendadoAt: '',
 });
 
+type InicioDraft = {
+  anexosAntes: File[];
+};
+
 type FinalizacaoDraft = {
   observacaoFinal: string;
-  anexosAntes: File[];
   anexosDepois: File[];
 };
 
@@ -53,7 +89,10 @@ type AvaliacaoDraft = {
   comentario: string;
 };
 
-const TASK_STATUS_VALUES: StatusTarefa[] = [
+const TASK_STATUS_VALUES: Array<StatusTarefa | StatusFluxoTarefa> = [
+  'ABERTA',
+  'EM_ANDAMENTO',
+  'CONCLUIDO',
   'CRIADA',
   'RECEBIDA',
   'TRABALHANDO',
@@ -92,6 +131,27 @@ const getStatusFromQuery = (): StatusTarefa | undefined => {
   return TASK_STATUS_VALUES.includes(rawStatus as StatusTarefa) ? (rawStatus as StatusTarefa) : undefined;
 };
 
+const isOpenStatus = (status: StatusTarefa) => status === 'CRIADA' || status === 'RECEBIDA';
+const isConcludedStatus = (status: StatusTarefa) => status === 'FINALIZADA' || status === 'AVALIADA';
+const isImageFile = (file: File) => file.type.toLowerCase().startsWith('image/');
+const formatFileSizeMb = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+const validateEvidenceFiles = (files: File[], stageLabel: string) => {
+  if (files.length > MAX_ATTACHMENTS_PER_STAGE) {
+    return `Selecione no máximo ${MAX_ATTACHMENTS_PER_STAGE} arquivos em ${stageLabel}.`;
+  }
+
+  for (const file of files) {
+    const maxBytes = isImageFile(file) ? MAX_IMAGE_UPLOAD_BYTES : MAX_VIDEO_UPLOAD_BYTES;
+    if (file.size > maxBytes) {
+      const limitLabel = isImageFile(file) ? formatFileSizeMb(MAX_IMAGE_UPLOAD_BYTES) : formatFileSizeMb(MAX_VIDEO_UPLOAD_BYTES);
+      return `${file.name} excede o limite de ${limitLabel} para ${stageLabel}.`;
+    }
+  }
+
+  return null;
+};
+
 const getViewModeFromQuery = (): ZeladoriaViewMode => {
   if (typeof window === 'undefined') return 'geral';
   const rawView = new URLSearchParams(window.location.search).get('view');
@@ -124,6 +184,7 @@ export const Zeladoria = () => {
     sortOrder: 'desc' as 'asc' | 'desc',
   });
   const [newTask, setNewTask] = useState(createInitialTaskState);
+  const [inicioDrafts, setInicioDrafts] = useState<Record<string, InicioDraft>>({});
   const [finalizacaoDrafts, setFinalizacaoDrafts] = useState<Record<string, FinalizacaoDraft>>({});
   const [avaliacaoDrafts, setAvaliacaoDrafts] = useState<Record<string, AvaliacaoDraft>>({});
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
@@ -147,7 +208,7 @@ export const Zeladoria = () => {
     };
 
     if (isZelador && viewMode === 'solicitacoes') {
-      next.status = 'CRIADA';
+      next.status = 'ABERTA';
       return next;
     }
 
@@ -311,6 +372,9 @@ export const Zeladoria = () => {
         descricao: newTask.descricao.trim(),
         local: newTask.local.trim() || undefined,
         tipo: newTask.tipo,
+        prioridade: newTask.prioridade,
+        status: newTask.status,
+        enviarPush: newTask.enviarPush,
         empresaNome: isAcompanhamentoPrestador ? newTask.empresaNome.trim() : undefined,
         responsavelNome: isAcompanhamentoPrestador ? newTask.responsavelNome.trim() : undefined,
         servicoNome: isAcompanhamentoPrestador ? newTask.servicoNome.trim() : undefined,
@@ -327,23 +391,28 @@ export const Zeladoria = () => {
   const apiBaseUrl = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
   const resolveMediaUrl = (url: string) => (url.startsWith('http') ? url : `${apiBaseUrl}${url}`);
 
-  const handleReceber = async (id: string) => {
-    try {
-      setActionLoadingId(id);
-      await ZeladoriaService.receber(id);
-      await loadTarefas(filtersRef.current);
-    } catch (error) {
-      console.error(error);
-      alert('Não foi possível receber a tarefa.');
-    } finally {
-      setActionLoadingId(null);
-    }
+  const getInicioDraft = (id: string): InicioDraft => inicioDrafts[id] || { anexosAntes: [] };
+
+  const updateInicioDraft = (id: string, patch: Partial<InicioDraft>) => {
+    setInicioDrafts((prev) => ({
+      ...prev,
+      [id]: {
+        ...getInicioDraft(id),
+        ...patch,
+      },
+    }));
   };
 
   const handleIniciar = async (id: string) => {
+    const draft = getInicioDraft(id);
     try {
       setActionLoadingId(id);
-      await ZeladoriaService.iniciar(id);
+      await ZeladoriaService.iniciar(id, { anexosAntes: draft.anexosAntes });
+      setInicioDrafts((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
       await loadTarefas(filtersRef.current);
     } catch (error) {
       console.error(error);
@@ -354,7 +423,7 @@ export const Zeladoria = () => {
   };
 
   const getFinalizacaoDraft = (id: string): FinalizacaoDraft =>
-    finalizacaoDrafts[id] || { observacaoFinal: '', anexosAntes: [], anexosDepois: [] };
+    finalizacaoDrafts[id] || { observacaoFinal: '', anexosDepois: [] };
 
   const updateFinalizacaoDraft = (id: string, patch: Partial<FinalizacaoDraft>) => {
     setFinalizacaoDrafts((prev) => ({
@@ -368,15 +437,10 @@ export const Zeladoria = () => {
 
   const handleFinalizar = async (id: string) => {
     const draft = getFinalizacaoDraft(id);
-    if (!draft.observacaoFinal.trim()) {
-      alert('Informe a observação de finalização.');
-      return;
-    }
     try {
       setActionLoadingId(id);
       await ZeladoriaService.finalizar(id, {
-        observacaoFinal: draft.observacaoFinal.trim(),
-        anexosAntes: draft.anexosAntes,
+        observacaoFinal: draft.observacaoFinal.trim() || undefined,
         anexosDepois: draft.anexosDepois,
       });
       setFinalizacaoDrafts((prev) => {
@@ -462,17 +526,15 @@ export const Zeladoria = () => {
   const hasFixedStatusByView = isMinhasTarefasView || isSolicitacoesAdminView;
 
   const pageSubtitle = isSolicitacoesAdminView
-    ? 'Solicitações abertas da síndica e equipe administrativa para receber.'
+    ? 'Solicitações da administração para iniciar, executar e concluir com evidências.'
     : isMinhasTarefasView
-      ? 'Acompanhe sua rotina semanal e o histórico de solicitações da administração.'
+      ? 'Acompanhe sua rotina diária e o histórico das tarefas recebidas da administração.'
       : 'Gestão de tarefas operacionais do condomínio';
 
   const tarefasHistorico = useMemo(
     () =>
       isMinhasTarefasView
-        ? tarefas.filter((tarefa) =>
-            ['RECEBIDA', 'TRABALHANDO', 'FINALIZADA', 'AVALIADA'].includes(tarefa.status),
-          )
+        ? tarefas.filter((tarefa) => !isOpenStatus(tarefa.status))
         : [],
     [isMinhasTarefasView, tarefas],
   );
@@ -516,6 +578,7 @@ export const Zeladoria = () => {
   );
 
   const renderTaskCard = (tarefa: ZeladoriaTarefa) => {
+    const inicioDraft = getInicioDraft(tarefa.id);
     const draft = getFinalizacaoDraft(tarefa.id);
     const avaliacaoDraft = getAvaliacaoDraft(tarefa.id);
 
@@ -531,6 +594,18 @@ export const Zeladoria = () => {
             {tarefa.local && (
               <p className="text-xs font-bold text-slate-400 uppercase mt-2">Local: {tarefa.local}</p>
             )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <span
+                className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${statusColorMap[tarefa.status]}`}
+              >
+                {statusLabelMap[tarefa.status]}
+              </span>
+              <span
+                className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${prioridadeColorMap[tarefa.prioridade]}`}
+              >
+                Prioridade {prioridadeLabelMap[tarefa.prioridade]}
+              </span>
+            </div>
             {tarefa.tipo === 'ACOMPANHAMENTO_PRESTADOR' && (
               <div className="mt-3 text-xs text-slate-600 space-y-1">
                 {tarefa.empresaNome && (
@@ -553,46 +628,9 @@ export const Zeladoria = () => {
                     <strong>Serviço Agendado:</strong> {new Date(tarefa.previstoInicioAt).toLocaleString()}
                   </p>
                 )}
-                {(tarefa.anexosAntes?.length || 0) > 0 && (
-                  <p>
-                    <strong>Anexos Antes:</strong>{' '}
-                    {tarefa.anexosAntes.map((url, index) => (
-                      <a
-                        key={`antes-${tarefa.id}-${index}`}
-                        href={resolveMediaUrl(url)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-600 underline mr-2"
-                      >
-                        Arquivo {index + 1}
-                      </a>
-                    ))}
-                  </p>
-                )}
-                {(tarefa.anexosDepois?.length || 0) > 0 && (
-                  <p>
-                    <strong>Anexos Depois:</strong>{' '}
-                    {tarefa.anexosDepois.map((url, index) => (
-                      <a
-                        key={`depois-${tarefa.id}-${index}`}
-                        href={resolveMediaUrl(url)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-600 underline mr-2"
-                      >
-                        Arquivo {index + 1}
-                      </a>
-                    ))}
-                  </p>
-                )}
               </div>
             )}
           </div>
-          <span
-            className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${statusColorMap[tarefa.status]}`}
-          >
-            {statusLabelMap[tarefa.status]}
-          </span>
         </div>
 
         <div className="text-xs text-slate-500 flex flex-wrap gap-4">
@@ -603,85 +641,162 @@ export const Zeladoria = () => {
           {tarefa.avaliadoAt && <span>Avaliada: {new Date(tarefa.avaliadoAt).toLocaleString()}</span>}
         </div>
 
+        {((tarefa.anexosAntes?.length || 0) > 0 || (tarefa.anexosDepois?.length || 0) > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs font-black text-slate-600 uppercase mb-2">Antes da execução</p>
+              {(tarefa.anexosAntes?.length || 0) === 0 ? (
+                <p className="text-xs text-slate-500">Nenhum arquivo enviado.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {tarefa.anexosAntes.map((url, index) => (
+                    <a
+                      key={`antes-${tarefa.id}-${index}`}
+                      href={resolveMediaUrl(url)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-blue-700 underline break-all"
+                    >
+                      Arquivo {index + 1}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs font-black text-slate-600 uppercase mb-2">Depois da execução</p>
+              {(tarefa.anexosDepois?.length || 0) === 0 ? (
+                <p className="text-xs text-slate-500">Nenhum arquivo enviado.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {tarefa.anexosDepois.map((url, index) => (
+                    <a
+                      key={`depois-${tarefa.id}-${index}`}
+                      href={resolveMediaUrl(url)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-blue-700 underline break-all"
+                    >
+                      Arquivo {index + 1}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {isZelador && (
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-2">
-              {tarefa.status === 'CRIADA' && (
-                <button
-                  onClick={() => handleReceber(tarefa.id)}
-                  disabled={actionLoadingId === tarefa.id}
-                  className="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-black uppercase hover:bg-amber-700 disabled:opacity-60 flex items-center gap-1"
-                >
-                  <Inbox size={14} /> Receber
-                </button>
-              )}
-              {tarefa.status === 'RECEBIDA' && (
-                <button
-                  onClick={() => handleIniciar(tarefa.id)}
-                  disabled={actionLoadingId === tarefa.id}
-                  className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-black uppercase hover:bg-blue-700 disabled:opacity-60 flex items-center gap-1"
-                >
-                  <PlayCircle size={14} /> Iniciar
-                </button>
-              )}
-              {tarefa.status === 'TRABALHANDO' && (
+            {isOpenStatus(tarefa.status) && (
+              <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_auto] gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                <div className="rounded-xl bg-white border border-amber-100 p-3">
+                  <p className="text-xs font-bold text-slate-700 mb-2">Foto ou vídeo de antes</p>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    onChange={(e) => {
+                      const nextFiles = Array.from(e.target.files || []);
+                      const validation = validateEvidenceFiles(nextFiles, 'antes da execução');
+                      if (validation) {
+                        alert(validation);
+                        e.currentTarget.value = '';
+                        return;
+                      }
+
+                      updateInicioDraft(tarefa.id, { anexosAntes: nextFiles });
+                    }}
+                  />
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    Imagens até {formatFileSizeMb(MAX_IMAGE_UPLOAD_BYTES)} e vídeos até {formatFileSizeMb(MAX_VIDEO_UPLOAD_BYTES)}.
+                  </p>
+                  {inicioDraft.anexosAntes.length > 0 && (
+                    <p className="mt-2 text-[11px] text-slate-600">
+                      {inicioDraft.anexosAntes.length} arquivo(s) selecionado(s).
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-end">
+                  <button
+                    onClick={() => handleIniciar(tarefa.id)}
+                    disabled={actionLoadingId === tarefa.id}
+                    className="w-full px-4 py-3 rounded-xl bg-blue-600 text-white text-xs font-black uppercase hover:bg-blue-700 disabled:opacity-60 flex items-center justify-center gap-1"
+                  >
+                    <PlayCircle size={14} /> Iniciar tarefa
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {tarefa.status === 'TRABALHANDO' && (
+              <>
                 <button
                   onClick={() => handleFinalizar(tarefa.id)}
                   disabled={actionLoadingId === tarefa.id}
-                  className="px-3 py-2 rounded-xl bg-green-600 text-white text-xs font-black uppercase hover:bg-green-700 disabled:opacity-60 flex items-center gap-1"
+                  className="self-start px-3 py-2 rounded-xl bg-green-600 text-white text-xs font-black uppercase hover:bg-green-700 disabled:opacity-60 flex items-center gap-1"
                 >
-                  <CheckCircle2 size={14} /> Finalizar
+                  <CheckCircle2 size={14} /> Concluir tarefa
                 </button>
-              )}
-            </div>
+                <div className="grid grid-cols-1 xl:grid-cols-[0.9fr_1.1fr] gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                  <div className="rounded-xl bg-white border border-slate-200 p-3">
+                    <p className="text-xs font-bold text-slate-600 mb-2">Descrição final opcional</p>
+                    <textarea
+                      placeholder="Descreva o que foi executado, se necessário."
+                      className="min-h-32 w-full p-3 rounded-xl bg-white border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      value={draft.observacaoFinal}
+                      onChange={(e) => updateFinalizacaoDraft(tarefa.id, { observacaoFinal: e.target.value })}
+                    />
+                  </div>
 
-            {tarefa.status === 'TRABALHANDO' && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
-                <textarea
-                  placeholder="Observação de finalização"
-                  className="md:col-span-3 p-3 rounded-xl bg-white border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  value={draft.observacaoFinal}
-                  onChange={(e) => updateFinalizacaoDraft(tarefa.id, { observacaoFinal: e.target.value })}
-                />
+                  <div className="grid grid-cols-1 md:grid-cols-[0.95fr_1.05fr] gap-3">
+                    <div className="rounded-xl bg-white border border-slate-200 p-3">
+                      <p className="text-xs font-bold text-slate-600 mb-2">Solicitante</p>
+                      <div className="text-sm text-slate-700 space-y-1">
+                        <p>
+                          <strong>Origem:</strong> Administração / Síndica
+                        </p>
+                        <p>
+                          <strong>Status atual:</strong> {statusLabelMap[tarefa.status]}
+                        </p>
+                        <p>
+                          <strong>Prioridade:</strong> {prioridadeLabelMap[tarefa.prioridade]}
+                        </p>
+                      </div>
+                    </div>
 
-                <div className="p-3 rounded-xl bg-white border border-slate-200">
-                  <p className="text-xs font-bold text-slate-600 mb-2">Anexos Antes (Zelador)</p>
-                  <input
-                    type="file"
-                    accept="image/*,video/*"
-                    multiple
-                    onChange={(e) =>
-                      updateFinalizacaoDraft(tarefa.id, {
-                        anexosAntes: Array.from(e.target.files || []),
-                      })
-                    }
-                  />
-                  {draft.anexosAntes.length > 0 && (
-                    <p className="text-[11px] text-slate-500 mt-2">
-                      {draft.anexosAntes.length} arquivo(s) selecionado(s)
-                    </p>
-                  )}
+                    <div className="rounded-xl bg-white border border-slate-200 p-3">
+                      <p className="text-xs font-bold text-slate-600 mb-2">Foto ou vídeo de depois</p>
+                      <input
+                        type="file"
+                        accept="image/*,video/*"
+                        multiple
+                        onChange={(e) => {
+                          const nextFiles = Array.from(e.target.files || []);
+                          const validation = validateEvidenceFiles(nextFiles, 'depois da execução');
+                          if (validation) {
+                            alert(validation);
+                            e.currentTarget.value = '';
+                            return;
+                          }
+
+                          updateFinalizacaoDraft(tarefa.id, {
+                            anexosDepois: nextFiles,
+                          });
+                        }}
+                      />
+                      <p className="mt-2 text-[11px] text-slate-500">
+                        Imagens até {formatFileSizeMb(MAX_IMAGE_UPLOAD_BYTES)} e vídeos até {formatFileSizeMb(MAX_VIDEO_UPLOAD_BYTES)}.
+                      </p>
+                      {draft.anexosDepois.length > 0 && (
+                        <p className="mt-2 text-[11px] text-slate-600">
+                          {draft.anexosDepois.length} arquivo(s) selecionado(s).
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
-
-                <div className="p-3 rounded-xl bg-white border border-slate-200 md:col-span-2">
-                  <p className="text-xs font-bold text-slate-600 mb-2">Anexos Depois (Zelador)</p>
-                  <input
-                    type="file"
-                    accept="image/*,video/*"
-                    multiple
-                    onChange={(e) =>
-                      updateFinalizacaoDraft(tarefa.id, {
-                        anexosDepois: Array.from(e.target.files || []),
-                      })
-                    }
-                  />
-                  {draft.anexosDepois.length > 0 && (
-                    <p className="text-[11px] text-slate-500 mt-2">
-                      {draft.anexosDepois.length} arquivo(s) selecionado(s)
-                    </p>
-                  )}
-                </div>
-              </div>
+              </>
             )}
           </div>
         )}
@@ -905,7 +1020,7 @@ export const Zeladoria = () => {
         {isAdmin && (
           <form
             onSubmit={handleCreate}
-            className="bg-white border border-slate-100 rounded-3xl p-6 mb-6 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-3"
+            className="bg-white border border-slate-100 rounded-3xl p-6 mb-6 shadow-sm grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
           >
             <input
               required
@@ -916,11 +1031,22 @@ export const Zeladoria = () => {
             />
             <input
               required
-              placeholder="Descrição"
+              placeholder="Descrição da tarefa"
               className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
               value={newTask.descricao}
               onChange={(e) => setNewTask((s) => ({ ...s, descricao: e.target.value }))}
             />
+            <select
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
+              value={newTask.status}
+              onChange={(e) => setNewTask((s) => ({ ...s, status: e.target.value as StatusFluxoTarefa }))}
+            >
+              {STATUS_FLUXO_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  Status: {option.label}
+                </option>
+              ))}
+            </select>
             <select
               required
               className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
@@ -931,6 +1057,22 @@ export const Zeladoria = () => {
               {LOCAL_TAREFA_OPTIONS.map((local) => (
                 <option key={local} value={local}>
                   {local}
+                </option>
+              ))}
+            </select>
+            <select
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
+              value={newTask.prioridade}
+              onChange={(e) =>
+                setNewTask((s) => ({
+                  ...s,
+                  prioridade: e.target.value as PrioridadeTarefa,
+                }))
+              }
+            >
+              {PRIORIDADE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  Prioridade: {option.label}
                 </option>
               ))}
             </select>
@@ -984,8 +1126,18 @@ export const Zeladoria = () => {
               </>
             )}
 
-            <button className="bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition px-4 py-3 md:col-span-2">
-              Criar Tarefa
+            <label className="xl:col-span-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={newTask.enviarPush}
+                onChange={(e) => setNewTask((s) => ({ ...s, enviarPush: e.target.checked }))}
+                className="h-4 w-4 accent-blue-600"
+              />
+              Enviar notificação push para a zeladoria ao salvar
+            </label>
+
+            <button className="bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition px-4 py-3 md:col-span-2 xl:col-span-3">
+              Criar solicitação da administração
             </button>
           </form>
         )}
@@ -1003,11 +1155,9 @@ export const Zeladoria = () => {
                 }
               >
                 <option value="">Todos status</option>
-                <option value="CRIADA">Criada</option>
-                <option value="RECEBIDA">Recebida</option>
-                <option value="TRABALHANDO">Trabalhando</option>
-                <option value="FINALIZADA">Finalizada</option>
-                <option value="AVALIADA">Avaliada</option>
+                <option value="ABERTA">Aberta</option>
+                <option value="EM_ANDAMENTO">Em andamento</option>
+                <option value="CONCLUIDO">Concluído</option>
               </select>
             )}
             <input
@@ -1029,6 +1179,7 @@ export const Zeladoria = () => {
               <option value="createdAt">Ordenar: criação</option>
               <option value="updatedAt">Ordenar: atualização</option>
               <option value="status">Ordenar: status</option>
+              <option value="prioridade">Ordenar: prioridade</option>
               <option value="titulo">Ordenar: título</option>
             </select>
             <select
@@ -1050,9 +1201,9 @@ export const Zeladoria = () => {
 
             <section>
               <header className="mb-3">
-                <h2 className="text-base font-black text-slate-800">Histórico de Solicitações</h2>
+                <h2 className="text-base font-black text-slate-800">Histórico de solicitações da administração</h2>
                 <p className="text-xs text-slate-500">
-                  Acompanhe aqui o histórico das suas solicitações recebidas da administração.
+                  Acompanhe aqui as tarefas iniciadas e concluídas pela zeladoria.
                 </p>
               </header>
               {renderTaskSection(
