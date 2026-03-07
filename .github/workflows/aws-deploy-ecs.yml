@@ -39,6 +39,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "Deploy permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
       - name: UI contract checks (login + tema)
         run: ./scripts/qa-ui-login.sh
 
@@ -149,6 +158,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "Deploy permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
+            exit 1
+          fi
 
       - name: Validate required vars/secrets
         shell: bash

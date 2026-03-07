@@ -66,6 +66,7 @@ make qa-predeploy
 - Arquitetura consolidada: `docs/architecture.md`
 - Diagramas visuais: `docs/diagrams.html`
 - Guia mobile (web + nativo): `docs/mobile.md`
+- Fluxo de branching e release: `docs/github-branching.md`
 - Plano mestre AWS SaaS + Zeladoria V2: `docs/aws-saas-zeladoria-v2-plan.md`
 - Pacote de execucao da Fase 0: `docs/phase0/README.md`
 - Pacote de execucao da Fase 1: `docs/phase1/README.md`
@@ -190,6 +191,17 @@ Fluxo da pipeline:
 4. Executa seed do admin
 5. Executa QA completo pre-deploy (`make qa-predeploy`)
 6. Em falha, publica logs do Docker como artifact
+
+## Deploy recomendado
+
+- desenvolvimento em `feature/*` ou `hotfix/*`
+- merge via PR para `main`
+- `CI QA` verde
+- `Security Baseline` verde ou risco aceito
+- deploy manual para `staging` via `AWS Deploy ECS`
+
+Observacao:
+- o workflow `AWS Deploy ECS` agora exige `QA Gate` e valida que a execucao parte da branch `main`
 
 ## Security Baseline (GitHub)
 
