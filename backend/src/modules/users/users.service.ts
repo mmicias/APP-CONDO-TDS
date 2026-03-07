@@ -124,6 +124,28 @@ export class UsersService {
       throw new NotFoundException('Usuário não encontrado.');
     }
 
+    if (existing.role === 'MORADOR') {
+      const blockerSummary = await this.getMoradorDeletionBlockerSummary(id, tenantId);
+      if (blockerSummary) {
+        throw new ConflictException(blockerSummary);
+      }
+
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          await tx.ouvidoria.deleteMany({ where: { tenantId, moradorId: id } });
+          await tx.ocorrencia.deleteMany({ where: { tenantId, moradorId: id } });
+          return tx.user.delete({ where: { id } });
+        });
+      } catch (e) {
+        if (e?.code === 'P2003') {
+          throw new ConflictException(
+            'Não foi possível remover o morador porque ainda existem registros operacionais vinculados.',
+          );
+        }
+        throw e;
+      }
+    }
+
     const dependencySummary = await this.getDeletionDependencySummary(id, tenantId);
     if (dependencySummary) {
       throw new ConflictException(dependencySummary);
@@ -216,6 +238,44 @@ export class UsersService {
   private hasUniqueTarget(targets: string[], field: string): boolean {
     const needle = field.toLowerCase();
     return targets.some((target) => target === needle || target.includes(needle));
+  }
+
+  private async getMoradorDeletionBlockerSummary(userId: string, tenantId: string): Promise<string | null> {
+    const [ocorrenciasPendentes, ouvidoriasPendentes, avisosPendentes, whatsappPendente] = await Promise.all([
+      this.prisma.ocorrencia.count({
+        where: { tenantId, moradorId: userId, status: { in: ['ABERTO', 'EM_ANDAMENTO'] } },
+      }),
+      this.prisma.ouvidoria.count({
+        where: { tenantId, moradorId: userId, status: 'PENDENTE' },
+      }),
+      this.prisma.moradorAviso.count({
+        where: { tenantId, moradorId: userId, status: { in: ['INICIADO', 'EM_ANDAMENTO'] } },
+      }),
+      this.prisma.whatsappGrupoSolicitacao.count({
+        where: { tenantId, moradorId: userId, status: 'PENDENTE' },
+      }),
+    ]);
+
+    const blockers: string[] = [];
+
+    if (ocorrenciasPendentes > 0) {
+      blockers.push(`${ocorrenciasPendentes} ocorrência${ocorrenciasPendentes > 1 ? 's' : ''} pendente${ocorrenciasPendentes > 1 ? 's' : ''}`);
+    }
+    if (ouvidoriasPendentes > 0) {
+      blockers.push(`${ouvidoriasPendentes} solicitação${ouvidoriasPendentes > 1 ? 'ões' : ''} de ouvidoria pendente${ouvidoriasPendentes > 1 ? 's' : ''}`);
+    }
+    if (avisosPendentes > 0) {
+      blockers.push(`${avisosPendentes} aviso${avisosPendentes > 1 ? 's' : ''} em andamento`);
+    }
+    if (whatsappPendente > 0) {
+      blockers.push(`${whatsappPendente} solicitação${whatsappPendente > 1 ? 'ões' : ''} de grupo WhatsApp pendente${whatsappPendente > 1 ? 's' : ''}`);
+    }
+
+    if (!blockers.length) {
+      return null;
+    }
+
+    return `Não foi possível remover o morador porque ainda existem pendências: ${blockers.join(', ')}.`;
   }
 
   private async getDeletionDependencySummary(userId: string, tenantId: string): Promise<string | null> {
