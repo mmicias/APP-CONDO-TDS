@@ -1291,8 +1291,35 @@ def build_index_html() -> str:
     body = f"""
     <section class="grid">
       <article class="card">
-        <h2>Materiais publicados</h2>
-        <p>Central de acesso aos materiais preparados para <strong>{INVESTOR_NAME}</strong>.</p>
+        <h2>Visão executiva</h2>
+        <p>Material preparado para <strong>{INVESTOR_NAME}</strong>, com foco em decisão de investimento, previsibilidade de custo e capacidade de escala para <strong>10 condomínios / 3.000 unidades</strong>.</p>
+        <div class="kpis">
+          <div class="kpi"><div class="label">Ambiente de operação</div><div class="value">{usd(prod_recommended_total)}</div></div>
+          <div class="kpi"><div class="label">Ferramentas e canais</div><div class="value">{usd(tooling_lean_total)}</div></div>
+          <div class="kpi"><div class="label">Homologação</div><div class="value">{usd(staging_total)}</div></div>
+          <div class="kpi"><div class="label">Total recomendado</div><div class="value">{usd(combined_staging_plus_prod_lean)}</div></div>
+        </div>
+      </article>
+      <article class="card half">
+        <h2>Tese do investimento</h2>
+        <ol>
+          <li>produto já estruturado em AWS, com fluxo web/app e módulos operacionais ativos</li>
+          <li>crescimento suportado com autoscaling e custo previsível</li>
+          <li>comunicação multicanal com uso controlado de WhatsApp</li>
+          <li>governança técnica com CI, QA e deploy controlado</li>
+        </ol>
+      </article>
+      <article class="card half">
+        <h2>Envelope financeiro</h2>
+        <div class="callout">
+          <p><strong>Operação recomendada:</strong> {usd(prod_recommended_total + tooling_lean_total)} por mês.</p>
+          <p><strong>Operação expandida:</strong> {usd(prod_recommended_total + tooling_expanded_total)} por mês.</p>
+          <p><strong>Headroom de pico:</strong> {money_range(480 + tooling_lean_total, 560 + tooling_expanded_total)} por mês.</p>
+        </div>
+      </article>
+      <article class="card">
+        <h2>Materiais disponíveis</h2>
+        <p>Escolha o formato de leitura conforme o contexto da reunião.</p>
         <table>
           <thead><tr><th>Material</th><th>Formato</th><th>Arquivo</th></tr></thead>
           <tbody>
@@ -1308,16 +1335,16 @@ def build_index_html() -> str:
       <article class="card half">
         <h2>Uso recomendado</h2>
         <ol>
-          <li>HTML para apresentação online.</li>
-          <li>PDF para envio formal ao investidor.</li>
-          <li>Versão em BRL para discussão local e cambial.</li>
+          <li>HTML para apresentação ao vivo no navegador.</li>
+          <li>PDF para envio formal e registro da proposta.</li>
+          <li>Versão em BRL para discussão financeira local.</li>
         </ol>
       </article>
       <article class="card half">
-        <h2>Publicação</h2>
+        <h2>Canal publicado</h2>
         <div class="callout">
-          <p>Este índice pode ser publicado em <strong>S3 + CloudFront</strong> ou em <strong>AWS Amplify Hosting</strong>.</p>
-          <p class="muted">Ao publicar a pasta inteira, este arquivo passa a ser a porta de entrada única do investidor.</p>
+          <p>Esta landing page é a porta de entrada do investidor em <strong>investidor.techuser.com.br</strong>.</p>
+          <p class="muted">A navegação foi organizada para reduzir atrito: visão executiva primeiro, relatório detalhado depois.</p>
         </div>
       </article>
     </section>
