@@ -124,7 +124,21 @@ export class UsersService {
       throw new NotFoundException('Usuário não encontrado.');
     }
 
-    return this.prisma.user.delete({ where: { id } });
+    const dependencySummary = await this.getDeletionDependencySummary(id, tenantId);
+    if (dependencySummary) {
+      throw new ConflictException(dependencySummary);
+    }
+
+    try {
+      return await this.prisma.user.delete({ where: { id } });
+    } catch (e) {
+      if (e?.code === 'P2003') {
+        throw new ConflictException(
+          'Não foi possível remover o usuário porque existem registros vinculados ao histórico operacional.',
+        );
+      }
+      throw e;
+    }
   }
 
   private normalizeEmail(email: string): string {
@@ -202,5 +216,46 @@ export class UsersService {
   private hasUniqueTarget(targets: string[], field: string): boolean {
     const needle = field.toLowerCase();
     return targets.some((target) => target === needle || target.includes(needle));
+  }
+
+  private async getDeletionDependencySummary(userId: string, tenantId: string): Promise<string | null> {
+    const [
+      ocorrencias,
+      ouvidorias,
+      anuncios,
+      estoqueMovimentos,
+      estoqueSolicitacoesSolicitadas,
+      estoqueSolicitacoesRespondidas,
+    ] = await Promise.all([
+      this.prisma.ocorrencia.count({ where: { tenantId, moradorId: userId } }),
+      this.prisma.ouvidoria.count({ where: { tenantId, moradorId: userId } }),
+      this.prisma.anuncio.count({ where: { tenantId, adminId: userId } }),
+      this.prisma.estoqueMovimento.count({ where: { tenantId, actorId: userId } }),
+      this.prisma.estoqueSolicitacao.count({ where: { tenantId, solicitadoPorId: userId } }),
+      this.prisma.estoqueSolicitacao.count({ where: { tenantId, respondidoPorId: userId } }),
+    ]);
+
+    const dependencies: string[] = [];
+
+    if (ocorrencias > 0) dependencies.push(`${ocorrencias} ocorrencia${ocorrencias > 1 ? 's' : ''}`);
+    if (ouvidorias > 0) dependencies.push(`${ouvidorias} solicitação${ouvidorias > 1 ? 'ões' : ''} de ouvidoria`);
+    if (anuncios > 0) dependencies.push(`${anuncios} anúncio${anuncios > 1 ? 's' : ''}`);
+    if (estoqueMovimentos > 0) dependencies.push(`${estoqueMovimentos} movimentação${estoqueMovimentos > 1 ? 'ões' : ''} de estoque`);
+    if (estoqueSolicitacoesSolicitadas > 0) {
+      dependencies.push(
+        `${estoqueSolicitacoesSolicitadas} solicitação${estoqueSolicitacoesSolicitadas > 1 ? 'ões' : ''} de estoque criada${estoqueSolicitacoesSolicitadas > 1 ? 's' : ''}`,
+      );
+    }
+    if (estoqueSolicitacoesRespondidas > 0) {
+      dependencies.push(
+        `${estoqueSolicitacoesRespondidas} solicitação${estoqueSolicitacoesRespondidas > 1 ? 'ões' : ''} de estoque respondida${estoqueSolicitacoesRespondidas > 1 ? 's' : ''}`,
+      );
+    }
+
+    if (!dependencies.length) {
+      return null;
+    }
+
+    return `Não foi possível remover o usuário porque existem registros vinculados: ${dependencies.join(', ')}.`;
   }
 }
