@@ -119,6 +119,16 @@ logo_svg_bytes = FAVICON_PATH.read_bytes() if FAVICON_PATH.exists() else FALLBAC
 logo_data_uri = "data:image/svg+xml;base64," + base64.b64encode(logo_svg_bytes).decode("ascii")
 
 
+def image_data_uri(path: Path, mime: str = "image/png") -> str:
+    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+admin_dashboard_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots" / "admin-dashboard.png")
+morador_dashboard_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots" / "morador-dashboard.png")
+admin_zeladoria_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots" / "admin-zeladoria.png")
+mobile_dashboard_img = image_data_uri(ROOT / "docs" / "apresentacoes" / "assets" / "screenshots-android" / "morador-dashboard.png")
+
+
 sources = [
     ("AWS Fargate pricing", "https://aws.amazon.com/fargate/pricing/"),
     ("AWS Elastic Load Balancing pricing", "https://aws.amazon.com/elasticloadbalancing/pricing/"),
@@ -994,6 +1004,7 @@ def html_shell(title: str, subtitle: str, body: str) -> str:
     }}
     .card.half {{ grid-column: span 6; }}
     .card.third {{ grid-column: span 4; }}
+    .card.two-thirds {{ grid-column: span 8; }}
     h2 {{
       margin: 0 0 14px;
       font-size: 22px;
@@ -1032,6 +1043,32 @@ def html_shell(title: str, subtitle: str, body: str) -> str:
       font-size: 28px;
       font-weight: 700;
       color: var(--brand);
+    }}
+    .gallery {{
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+    }}
+    .shot {{
+      grid-column: span 6;
+      background: #f8fbff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+    }}
+    .shot.mobile {{
+      grid-column: span 3;
+    }}
+    .shot img {{
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #eef5ff;
+    }}
+    .shot .caption {{
+      padding: 14px 14px 16px;
+      font-size: 13px;
+      color: var(--muted);
     }}
     table {{
       width: 100%;
@@ -1074,7 +1111,7 @@ def html_shell(title: str, subtitle: str, body: str) -> str:
     a:hover {{ text-decoration: underline; }}
     @media (max-width: 820px) {{
       h1 {{ font-size: 31px; }}
-      .card.half, .card.third {{ grid-column: span 12; }}
+      .card.half, .card.third, .card.two-thirds, .shot, .shot.mobile {{ grid-column: span 12; }}
     }}
   </style>
 </head>
@@ -1316,6 +1353,27 @@ def build_index_html() -> str:
           <p><strong>Operação expandida:</strong> {usd(prod_recommended_total + tooling_expanded_total)} por mês.</p>
           <p><strong>Headroom de pico:</strong> {money_range(480 + tooling_lean_total, 560 + tooling_expanded_total)} por mês.</p>
         </div>
+      </article>
+      <article class="card two-thirds">
+        <h2>Prova visual do produto</h2>
+        <div class="gallery">
+          <div class="shot"><img src="{admin_dashboard_img}" alt="Dashboard administrativo"><div class="caption">Dashboard administrativo com visão operacional, usuários, ocorrências e canais.</div></div>
+          <div class="shot"><img src="{morador_dashboard_img}" alt="Dashboard do morador"><div class="caption">Experiência do morador com acesso a serviços, avisos e comunicação centralizada.</div></div>
+          <div class="shot"><img src="{admin_zeladoria_img}" alt="Módulo de zeladoria"><div class="caption">Módulo de zeladoria com tarefas, status e acompanhamento operacional.</div></div>
+          <div class="shot mobile"><img src="{mobile_dashboard_img}" alt="Visão mobile do dashboard"><div class="caption">Visão mobile real para reforçar aderência web/app.</div></div>
+        </div>
+      </article>
+      <article class="card third">
+        <h2>Módulos ativos</h2>
+        <ul>
+          <li>autenticação por perfil</li>
+          <li>administração e usuários</li>
+          <li>ocorrências</li>
+          <li>ouvidoria</li>
+          <li>zeladoria</li>
+          <li>avisos do morador</li>
+          <li>comunicados e anúncios</li>
+        </ul>
       </article>
       <article class="card">
         <h2>Materiais disponíveis</h2>
