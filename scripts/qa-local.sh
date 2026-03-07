@@ -376,6 +376,8 @@ if [ "$ouv_sse_code" = "200" ]; then ok "Ouvidoria SSE handshake (HTTP 200)"; el
 # Frontend route smoke
 front_morador_route=$(curl_front_code /tmp/qa_front_morador.html "$FRONT/morador/avisos")
 check_code_in_set "Frontend route /morador/avisos" "$front_morador_route" "$FRONT_EXPECTED_CODES"
+front_admin_solicitacoes_route=$(curl_front_code /tmp/qa_front_admin_solicitacoes.html "$FRONT/admin/solicitacoes")
+check_code_in_set "Frontend route /admin/solicitacoes" "$front_admin_solicitacoes_route" "$FRONT_EXPECTED_CODES"
 front_admin_sol_zel_route=$(curl_front_code /tmp/qa_front_admin_sol_zel.html "$FRONT/admin/solicitacoes-zelador")
 check_code_in_set "Frontend route /admin/solicitacoes-zelador" "$front_admin_sol_zel_route" "$FRONT_EXPECTED_CODES"
 front_zelador_sol_route=$(curl_front_code /tmp/qa_front_zelador_sol.html "$FRONT/zelador/solicitacoes")

@@ -3,6 +3,7 @@ set -u
 
 DASHBOARD_FILE="${DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
 WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClockWidget.tsx}"
+CENTRAL_FILE="${CENTRAL_FILE:-frontend/src/pages/AdminSolicitacoesCentral.tsx}"
 
 PASS=0
 FAIL=0
@@ -85,6 +86,11 @@ if [ ! -f "$WEATHER_WIDGET_FILE" ]; then
   exit 1
 fi
 
+if [ ! -f "$CENTRAL_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $CENTRAL_FILE"
+  exit 1
+fi
+
 echo "== QA UI Dashboard Admin =="
 echo "Arquivo: $DASHBOARD_FILE"
 
@@ -94,6 +100,8 @@ check_contains "Card topo Solicitações Abertas" "Solicitações Abertas"
 check_contains "Card topo Solicitações Resolvidas" "Solicitações Resolvidas"
 check_contains "Card topo Lista de Moradores" "Lista de Moradores"
 check_contains "Card topo Tarefas de Zeladores" "Tarefas de Zeladores"
+check_contains "Atalho Criar Usuarios vai para rota propria" "to=\"/admin/usuarios\""
+check_contains "Atalho Central de Solicitações vai para rota propria" "to=\"/admin/solicitacoes\""
 check_contains "Bloco Canais de Contato presente" "Canais de Contato"
 check_contains "Contato WhatsApp Administração" "Administração"
 check_contains "Contato WhatsApp Sindica" "Síndica"
@@ -104,10 +112,14 @@ check_contains "Contato WhatsApp Casa Plan" "Casa Plan"
 check_contains "Bloco Utilidade Pública presente" "Utilidade Pública"
 check_contains "Contato 180 presente" "Violência contra a Mulher"
 check_contains "Links Úteis presente" "Links Úteis"
-check_contains "Modal Criar Usuarios e Status" "Criar Usuários e Status"
-check_contains "Status de tarefas do zelador" "Tarefas Zelador"
-check_contains "Status de solicitações do zelador" "Solicitações Zelador"
-check_contains "Atalho para tela admin de solicitações zelador" "/admin/solicitacoes-zelador"
+check_contains_in_file "$CENTRAL_FILE" "Pagina Central de Solicitações declarada" "Central de Solicitações"
+check_contains_in_file "$CENTRAL_FILE" "Central separa usuarios de operacao" "Cadastro e manutenção de usuários"
+check_contains_in_file "$CENTRAL_FILE" "Card de ocorrencias na central" "title: 'Ocorrências'"
+check_contains_in_file "$CENTRAL_FILE" "Card de solicitacoes zelador na central" "title: 'Solicitações do Zelador'"
+check_contains_in_file "$CENTRAL_FILE" "Card de ouvidoria na central" "title: 'Ouvidoria e Sugestões'"
+check_contains_in_file "$CENTRAL_FILE" "Rota da central para solicitacoes do zelador" "route: '/admin/solicitacoes-zelador'"
+check_contains_in_file "$CENTRAL_FILE" "Rota da central para ocorrencias" "route: '/ocorrencias'"
+check_not_contains "Modal Criar Usuarios e Status removido" "Criar Usuários e Status"
 check_contains "Widget clima/hora importado no dashboard" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
 check_contains "Widget clima/hora renderizado no dashboard" "<WeatherClockWidget className=\"mb-8\" />"
 check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe bloco de clima atual" "Clima agora"

@@ -256,7 +256,7 @@ check_sse "Zeladoria SSE" "$API/zeladoria/tarefas/stream?token=$SSE_TOKEN"
 check_sse "Morador SSE" "$API/morador/avisos/stream?token=$SSE_TOKEN"
 check_sse "Ouvidoria SSE" "$API/ouvidoria/stream?token=$SSE_TOKEN"
 # frontend module routes smoke
-for route in /dashboard /ocorrencias /ouvidoria /zeladoria /anuncios /morador/avisos /admin/comunicados /admin/usuarios /admin/anuncios /admin/solicitacoes-zelador /zelador/solicitacoes; do
+for route in /dashboard /ocorrencias /ouvidoria /zeladoria /anuncios /morador/avisos /admin/comunicados /admin/usuarios /admin/anuncios /admin/solicitacoes /admin/solicitacoes-zelador /zelador/solicitacoes; do
   code=$(curl_front_code /tmp/qa_front_route.out "$FRONT$route")
   check_in_set "Frontend route $route" "$code" "$FRONT_EXPECTED_CODES"
 done
