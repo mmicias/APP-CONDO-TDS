@@ -18,10 +18,8 @@ import {
   PackageOpen,
   Settings,
   ShieldCheck,
-  UserPlus,
   Users,
   Wrench,
-  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -120,7 +118,6 @@ export const Dashboard = () => {
   });
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showCreateUsersModal, setShowCreateUsersModal] = useState(false);
 
   const loadDashboardData = async () => {
     try {
@@ -181,15 +178,6 @@ export const Dashboard = () => {
     void loadDashboardData();
   }, [user?.role]);
 
-  const openCreateUsersWindow = () => {
-    setShowCreateUsersModal(true);
-  };
-
-  const goToCreateUser = (perfil: 'MORADOR' | 'ZELADOR' | 'ADMIN') => {
-    setShowCreateUsersModal(false);
-    navigate(`/admin/usuarios?perfil=${perfil}&novo=1`);
-  };
-
   const topActionBaseClass =
     'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold leading-tight text-center shadow-sm transition-all';
 
@@ -226,37 +214,26 @@ export const Dashboard = () => {
           <div
             className={`grid w-full gap-2 sm:gap-3 ${
               user?.role === 'ADMIN'
-                ? `grid-cols-1 sm:grid-cols-2 ${FEATURE_ESTOQUE_MODULE ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} lg:w-auto`
+                ? `grid-cols-1 sm:grid-cols-2 ${FEATURE_ESTOQUE_MODULE ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} lg:w-auto`
                 : 'grid-cols-1 lg:w-auto'
             }`}
           >
             {user?.role === 'ADMIN' && (
-              <button
-                type="button"
-                onClick={openCreateUsersWindow}
+              <Link
+                to="/admin/usuarios"
                 className={`${topActionBaseClass} bg-blue-600 text-white border-blue-600 hover:bg-blue-700`}
               >
-                <UserPlus size={15} className="shrink-0" />
+                <Users size={15} className="shrink-0" />
                 <span>Criar Usuários</span>
-              </button>
-            )}
-            {user?.role === 'ADMIN' && (
-              <button
-                type="button"
-                onClick={openCreateUsersWindow}
-                className={`${topActionBaseClass} bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200`}
-              >
-                <ClipboardList size={15} className="shrink-0" />
-                <span>Status Solicitações</span>
-              </button>
+              </Link>
             )}
             {user?.role === 'ADMIN' && (
               <Link
-                to="/admin/solicitacoes-zelador"
-                className={`${topActionBaseClass} bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200`}
+                to="/admin/solicitacoes"
+                className={`${topActionBaseClass} bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200`}
               >
-                <Wrench size={15} className="shrink-0 text-emerald-700" />
-                <span>Solicitações Zelador</span>
+                <ClipboardList size={15} className="shrink-0" />
+                <span>Central de Solicitações</span>
               </Link>
             )}
             {user?.role === 'ADMIN' && FEATURE_ESTOQUE_MODULE && (
@@ -569,119 +546,6 @@ export const Dashboard = () => {
           </section>
         )}
       </main>
-
-      {user?.role === 'ADMIN' && showCreateUsersModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm p-4 flex items-center justify-center">
-          <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
-            <header className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-              <h3 className="text-base font-black text-slate-800 uppercase tracking-wide">Criar Usuários e Status</h3>
-              <button
-                type="button"
-                onClick={() => setShowCreateUsersModal(false)}
-                className="p-1 text-slate-500 hover:text-slate-700 rounded-lg hover:bg-slate-100"
-                aria-label="Fechar janela de criação de usuários"
-              >
-                <X size={18} />
-              </button>
-            </header>
-
-            <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <section className="rounded-2xl border border-slate-100 p-4 bg-white">
-                <h4 className="text-xs font-black text-slate-500 uppercase tracking-wider mb-3">Criar Usuários</h4>
-                <div className="grid grid-cols-1 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => goToCreateUser('MORADOR')}
-                    className="w-full h-14 rounded-2xl border border-blue-200 bg-blue-50 px-4 text-left hover:bg-blue-100 transition-all flex items-center"
-                  >
-                    <span className="block text-sm font-black text-blue-700">Criar Morador</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => goToCreateUser('ZELADOR')}
-                    className="w-full h-14 rounded-2xl border border-violet-200 bg-violet-50 px-4 text-left hover:bg-violet-100 transition-all flex items-center"
-                  >
-                    <span className="block text-sm font-black text-violet-700">Criar Zelador</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => goToCreateUser('ADMIN')}
-                    className="w-full h-14 rounded-2xl border border-rose-200 bg-rose-50 px-4 text-left hover:bg-rose-100 transition-all flex items-center"
-                  >
-                    <span className="block text-sm font-black text-rose-700">Criar Admin</span>
-                  </button>
-                </div>
-                <p className="mt-3 text-[11px] text-slate-500">Crie usuários conforme o perfil.</p>
-              </section>
-
-              <section className="rounded-2xl border border-slate-100 p-4 bg-slate-50">
-                <h4 className="text-xs font-black text-slate-500 uppercase tracking-wider mb-3">Status das Solicitações</h4>
-                <div className="grid grid-cols-1 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCreateUsersModal(false);
-                      navigate('/ocorrencias');
-                    }}
-                    className="w-full h-16 rounded-2xl border border-amber-200 bg-amber-50 px-4 flex items-center justify-between gap-3 hover:bg-amber-100 transition-all"
-                  >
-                    <span className="text-xs font-black text-amber-700 uppercase inline-flex items-center gap-2">
-                      <Clock size={13} />
-                      Abertas
-                    </span>
-                    <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.abertas}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCreateUsersModal(false);
-                      navigate('/ocorrencias');
-                    }}
-                    className="w-full h-16 rounded-2xl border border-green-200 bg-green-50 px-4 flex items-center justify-between gap-3 hover:bg-green-100 transition-all"
-                  >
-                    <span className="text-xs font-black text-green-700 uppercase inline-flex items-center gap-2">
-                      <CheckCircle size={13} />
-                      Resolvidas
-                    </span>
-                    <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.resolvidas}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCreateUsersModal(false);
-                      navigate('/zeladoria?status=CRIADA');
-                    }}
-                    className="w-full h-16 rounded-2xl border border-violet-200 bg-violet-50 px-4 flex items-center justify-between gap-3 hover:bg-violet-100 transition-all"
-                  >
-                    <span className="text-xs font-black text-violet-700 uppercase inline-flex items-center gap-2">
-                      <Wrench size={13} />
-                      Tarefas Zelador
-                    </span>
-                    <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.tarefasZelador}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCreateUsersModal(false);
-                      navigate('/admin/solicitacoes-zelador');
-                    }}
-                    className="w-full h-16 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 flex items-center justify-between gap-3 hover:bg-emerald-100 transition-all"
-                  >
-                    <span className="text-xs font-black text-emerald-700 uppercase inline-flex items-center gap-2">
-                      <LifeBuoy size={13} />
-                      Solicitações Zelador
-                    </span>
-                    <span className="text-sm sm:text-base font-black text-slate-800 leading-tight tabular-nums">{loading ? '...' : stats.solicitacoesZeladorAbertas}</span>
-                  </button>
-                </div>
-                <p className="mt-3 text-[11px] text-slate-500">Acompanhe as solicitações gerais</p>
-              </section>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

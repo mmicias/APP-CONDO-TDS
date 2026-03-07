@@ -17,6 +17,7 @@ import { MoradorAvisos } from './pages/MoradorAvisos';
 import { ZeladorDashboard } from './pages/ZeladorDashboard';
 import { ZeladorSolicitacoes } from './pages/ZeladorSolicitacoes';
 import { AdminSolicitacoesZelador } from './pages/AdminSolicitacoesZelador';
+import { AdminSolicitacoesCentral } from './pages/AdminSolicitacoesCentral';
 import { ServicosAgendados } from './pages/ServicosAgendados';
 import { AdminEstoque } from './pages/AdminEstoque';
 import { ZeladorEstoque } from './pages/ZeladorEstoque';
@@ -85,6 +86,7 @@ export default function App() {
             }
           />
           <Route path="/admin/dashboard" element={<PrivateRoute roles={['ADMIN']}><Dashboard /></PrivateRoute>} />
+          <Route path="/admin/solicitacoes" element={<PrivateRoute roles={['ADMIN']}><AdminSolicitacoesCentral /></PrivateRoute>} />
           <Route path="/admin/solicitacoes-zelador" element={<PrivateRoute roles={['ADMIN']}><AdminSolicitacoesZelador /></PrivateRoute>} />
           <Route
             path="/admin/estoque"
