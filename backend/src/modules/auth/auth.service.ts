@@ -93,7 +93,8 @@ export class AuthService {
     const normalizedPhone = this.normalizePhoneE164(phone);
     const normalizedChannel = this.normalizeOtpChannel(channel || 'WHATSAPP');
     const otpProvider = this.getOtpProvider();
-    const tenantId = this.getDefaultTenantId();
+    const user = await this.findPreferredUserByPhone(normalizedPhone, normalizedPortal);
+    const tenantId = user?.tenantId || this.getDefaultTenantId();
     const now = new Date();
 
     const requestIp = this.normalizeRequestIp(context.ip);
@@ -115,15 +116,6 @@ export class AuthService {
     const challengeId = randomUUID();
     const code = this.generateOtpCode();
     const codeHash = this.hashOtpCode(challengeId, code);
-
-    const user = await this.prisma.user.findFirst({
-      where: {
-        tenantId,
-        phoneE164: normalizedPhone,
-        role: 'MORADOR',
-      },
-      select: { id: true },
-    });
 
     await this.prisma.$transaction(async (tx) => {
       if (latestActiveChallenge) {
@@ -464,50 +456,28 @@ export class AuthService {
   private async findUserForPasswordResetByEmail(email: string): Promise<User | null> {
     if (!email) return null;
 
-    const defaultTenantId = this.getDefaultTenantId();
-    const userFromDefaultTenant = await this.prisma.user.findUnique({
-      where: {
-        tenantId_email: {
-          tenantId: defaultTenantId,
-          email,
-        },
-      },
-    });
-
-    if (userFromDefaultTenant) {
-      return userFromDefaultTenant;
-    }
-
-    return this.prisma.user.findFirst({
+    const users = await this.prisma.user.findMany({
       where: { email },
       orderBy: { createdAt: 'desc' },
+      take: 20,
     });
+
+    return this.prioritizeUsersByTenant(users)[0] ?? null;
   }
 
   private async findUserForPasswordResetByPhone(phoneE164: string): Promise<User | null> {
     if (!phoneE164) return null;
 
-    const defaultTenantId = this.getDefaultTenantId();
-    const userFromDefaultTenant = await this.prisma.user.findFirst({
-      where: {
-        tenantId: defaultTenantId,
-        phoneE164,
-        role: 'MORADOR',
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    if (userFromDefaultTenant) {
-      return userFromDefaultTenant;
-    }
-
-    return this.prisma.user.findFirst({
+    const users = await this.prisma.user.findMany({
       where: {
         phoneE164,
         role: 'MORADOR',
       },
       orderBy: { createdAt: 'desc' },
+      take: 20,
     });
+
+    return this.prioritizeUsersByTenant(users)[0] ?? null;
   }
 
   private async findUsersForSignIn(identifier: string, portal?: AppPortal): Promise<User[]> {
@@ -521,47 +491,26 @@ export class AuthService {
       const matricula = this.normalizeMatricula(rawIdentifier);
       if (!matricula) return [];
 
-      const defaultTenantId = this.getDefaultTenantId();
-      const userFromDefaultTenant = await this.prisma.user.findFirst({
-        where: {
-          tenantId: defaultTenantId,
-          role: 'ZELADOR',
-          cpf: matricula,
-        },
-      });
-
-      if (userFromDefaultTenant) {
-        return [userFromDefaultTenant];
-      }
-
-      return this.prisma.user.findMany({
+      const users = await this.prisma.user.findMany({
         where: {
           role: 'ZELADOR',
           cpf: matricula,
         },
+        orderBy: { createdAt: 'desc' },
         take: 10,
       });
+
+      return this.prioritizeUsersByTenant(users);
     }
 
     const normalizedEmail = this.normalizeEmail(rawIdentifier);
-    const defaultTenantId = this.getDefaultTenantId();
-    const userFromDefaultTenant = await this.prisma.user.findUnique({
-      where: {
-        tenantId_email: {
-          tenantId: defaultTenantId,
-          email: normalizedEmail,
-        },
-      },
-    });
-
-    if (userFromDefaultTenant) {
-      return [userFromDefaultTenant];
-    }
-
-    return this.prisma.user.findMany({
+    const users = await this.prisma.user.findMany({
       where: { email: normalizedEmail },
+      orderBy: { createdAt: 'desc' },
       take: 10,
     });
+
+    return this.prioritizeUsersByTenant(users);
   }
 
   private async resolveUserByPassword(users: User[], password: string): Promise<User | null> {
@@ -572,6 +521,41 @@ export class AuthService {
     }
 
     return null;
+  }
+
+  private async findPreferredUserByPhone(phoneE164: string, role: AppPortal): Promise<User | null> {
+    const users = await this.prisma.user.findMany({
+      where: {
+        phoneE164,
+        role,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+
+    return this.prioritizeUsersByTenant(users)[0] ?? null;
+  }
+
+  private prioritizeUsersByTenant(users: User[]): User[] {
+    const defaultTenantId = this.getDefaultTenantId();
+    const uniqueUsers = new Map<string, User>();
+
+    for (const user of users) {
+      if (!uniqueUsers.has(user.id)) {
+        uniqueUsers.set(user.id, user);
+      }
+    }
+
+    return Array.from(uniqueUsers.values()).sort((left, right) => {
+      const leftPriority = left.tenantId === defaultTenantId ? 0 : 1;
+      const rightPriority = right.tenantId === defaultTenantId ? 0 : 1;
+
+      if (leftPriority !== rightPriority) {
+        return leftPriority - rightPriority;
+      }
+
+      return right.createdAt.getTime() - left.createdAt.getTime();
+    });
   }
 
   private normalizeCpf(cpf: string): string {
