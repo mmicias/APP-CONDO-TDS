@@ -114,6 +114,35 @@ Recomendacao atual:
   - backend: `ENABLE_MORADOR_MODULE=false`
   - frontend build: `VITE_ENABLE_MORADOR_PORTAL=false`, `VITE_ENABLE_MORADOR_MODULE=false`
 
+### Setup SES (CloudShell)
+
+Script de bootstrap SES + SMTP:
+- `scripts/aws/setup-ses.sh`
+
+Exemplo (dominio + Route53 + gravando SSM):
+
+```bash
+AWS_REGION=us-east-1 \
+SES_IDENTITY=techuser.com.br \
+ROUTE53_ZONE_ID=ZXXXXXXXXXXXX \
+UPSERT_DNS=true \
+CREATE_SMTP_USER=true \
+ROTATE_SMTP_KEY=true \
+SAVE_TO_SSM=true \
+SSM_PREFIX=/app-condo-darly/staging/backend \
+bash scripts/aws/setup-ses.sh
+```
+
+Exemplo (email identity, sem SSM):
+
+```bash
+AWS_REGION=us-east-1 \
+SES_IDENTITY=no-reply@techuser.com.br \
+CREATE_SMTP_USER=true \
+SAVE_TO_SSM=false \
+bash scripts/aws/setup-ses.sh
+```
+
 ### Cenario 3: Amplify (frontend) + ECS (api)
 
 Arquivos:
