@@ -5,8 +5,8 @@ import { ArrowLeft, Building, CreditCard, Lock, Mail, Smartphone, User, Users, W
 import api from '../services/api';
 import {
   CondominioPublico,
-  getSelectedTenantId,
   listarCondominiosPublicos,
+  resolvePreferredTenantId,
   setSelectedTenantId,
 } from '../services/condominios';
 
@@ -42,8 +42,7 @@ export const RegisterPage = () => {
     const loadCondominios = async () => {
       const items = await listarCondominiosPublicos();
       setCondominios(items);
-      const storedTenantId = getSelectedTenantId();
-      const nextTenantId = items.find((item) => item.id === storedTenantId)?.id || items[0]?.id || '';
+      const nextTenantId = resolvePreferredTenantId(items);
       if (nextTenantId) {
         setValue('tenantId', nextTenantId);
         setSelectedTenantId(nextTenantId);

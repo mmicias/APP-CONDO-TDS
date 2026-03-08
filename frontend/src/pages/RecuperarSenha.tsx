@@ -4,8 +4,8 @@ import { ArrowLeft, CheckCircle, Mail, Send, Smartphone } from 'lucide-react';
 import api from '../services/api';
 import {
   CondominioPublico,
-  getSelectedTenantId,
   listarCondominiosPublicos,
+  resolvePreferredTenantId,
   setSelectedTenantId,
 } from '../services/condominios';
 
@@ -26,8 +26,7 @@ export const RecuperarSenha = () => {
     const loadCondominios = async () => {
       const items = await listarCondominiosPublicos();
       setCondominios(items);
-      const storedTenantId = getSelectedTenantId();
-      const nextTenantId = items.find((item) => item.id === storedTenantId)?.id || items[0]?.id || '';
+      const nextTenantId = resolvePreferredTenantId(items);
       setTenantId(nextTenantId);
       if (nextTenantId) {
         setSelectedTenantId(nextTenantId);

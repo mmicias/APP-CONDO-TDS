@@ -15,8 +15,8 @@ import {
 } from '../utils/features';
 import {
   CondominioPublico,
-  getSelectedTenantId,
   listarCondominiosPublicos,
+  resolvePreferredTenantId,
   setSelectedTenantId,
 } from '../services/condominios';
 
@@ -658,10 +658,7 @@ export const LoginPage = () => {
         const items = await listarCondominiosPublicos();
         setCondominios(items);
 
-        const storedTenantId = getSelectedTenantId();
-        const fallbackTenantId = items[0]?.id || '';
-        const nextTenantId =
-          items.find((item) => item.id === storedTenantId)?.id || fallbackTenantId;
+        const nextTenantId = resolvePreferredTenantId(items);
 
         setSelectedTenantIdState(nextTenantId);
         if (nextTenantId) {

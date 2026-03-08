@@ -262,7 +262,7 @@ export const AdminUsers = () => {
       password: '',
       apto: user.apto,
       bloco: user.bloco,
-      condominio: user.apto || CONDOMINIO_OPTIONS[0],
+      condominio: user.apto || tenantName,
       empresa: user.bloco || '',
       matricula: user.cpf || '',
       role: userRole,
