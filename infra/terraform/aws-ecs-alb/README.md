@@ -73,6 +73,26 @@ Pacote de infraestrutura para provisionar o ambiente base da solução SaaS em A
 - Mantenha `media_bucket_force_destroy = false`
 - Use state remoto (S3 + DynamoDB lock)
 - Restrinja `push_topic_arns` para ARNs reais (evite `*`)
+- Não use o CloudShell como trilha principal de produção. O caminho oficial deve ser:
+  - GitHub Actions para build/deploy
+  - Terraform executado em pipeline ou ambiente operacional estável
+  - CloudShell apenas para diagnóstico e recuperação manual
+
+## Perfis sugeridos por ambiente
+
+- `staging`
+  - `backend_desired_count = 1`
+  - `frontend_desired_count = 1`
+  - `single_nat_gateway = true`
+  - `db_instance_class = "db.t4g.micro"`
+  - `db_multi_az = false`
+- `produção`
+  - `backend_desired_count = 2`
+  - `frontend_desired_count = 2`
+  - `single_nat_gateway = false`
+  - `db_instance_class = "db.t4g.medium"`
+  - `db_multi_az = true`
+  - `db_deletion_protection = true`
 
 ## Perfil inicial de conta nova/free tier
 

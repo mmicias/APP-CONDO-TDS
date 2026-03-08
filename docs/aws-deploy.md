@@ -150,6 +150,7 @@ Arquivos de referencia:
 - `infra/terraform/aws-amplify-frontend/README.md`
 - `infra/terraform/aws-amplify-frontend/terraform.tfvars.example`
 - `scripts/aws/render-techuser-amplify-tfvars.sh`
+- `scripts/aws/render-techuser-production-amplify-tfvars.sh`
 
 Ordem sugerida:
 1. Garantir API disponível em ECS/ALB:
@@ -160,6 +161,8 @@ Ordem sugerida:
    - `cp terraform.tfvars.example terraform.tfvars`
    - ou gerar automaticamente:
      - `./scripts/aws/render-techuser-amplify-tfvars.sh`
+     - produção:
+       - `./scripts/aws/render-techuser-production-amplify-tfvars.sh`
 4. Definir token GitHub no shell:
    - `export TF_VAR_github_access_token='SEU_TOKEN'`
 5. Ajustar no `terraform.tfvars`:
@@ -174,13 +177,34 @@ Ordem sugerida:
 
 Observacoes:
 - O build do Amplify usa a pasta `frontend/` em monorepo.
-- Para Onda 1, manter:
-  - `vite_enable_morador_portal=false`
-  - `vite_enable_morador_module=false`
+- O template atual já considera:
+  - `vite_enable_theme_toggle=true`
+  - `vite_enable_estoque_module=true`
+  - `vite_enable_morador_portal=true`
+  - `vite_enable_morador_module=true`
+  - `vite_weather_*` configuráveis
 - Opcionalmente, configure os canais WhatsApp do morador:
   - `vite_whatsapp_grupo_moradores`
   - `vite_whatsapp_casa_plan`
-- Para Onda 2, ativar as duas flags para `true`.
+- Ajuste `branch_stage` conforme o ambiente:
+  - `DEVELOPMENT` para `staging`
+  - `PRODUCTION` para `prod`
+
+## Render oficial de tfvars (ECS API)
+
+Scripts:
+- `scripts/aws/render-techuser-staging-tfvars.sh`
+- `scripts/aws/render-techuser-production-tfvars.sh`
+
+Padrão atual:
+- `staging`
+  - desired count `1/1`
+  - NAT único
+  - RDS econômico
+- `produção`
+  - desired count `2/2`
+  - sem NAT único
+  - RDS com Multi-AZ e proteção habilitada
 
 ### Automacao por GitHub Actions (Frontend no Amplify)
 
@@ -221,3 +245,18 @@ Recomendação operacional:
 - `MAIL_MODE=smtp` com `MAIL_FROM`, `MAIL_HOST`, `MAIL_USER`, `MAIL_PASS` válidos
 - Security Group backend permitindo trafego apenas do ALB
 - RDS privado (sem acesso publico)
+
+## Regra operacional para producao
+
+- `producao` nao deve depender de `CloudShell` para:
+  - gerar artefatos
+  - manter clone sincronizado
+  - publicar frontend
+  - aplicar fluxo principal de deploy
+- trilha oficial:
+  - GitHub Actions para `ECS API` e `Amplify Frontend`
+  - Terraform executado em pipeline ou estacao operacional controlada
+- `CloudShell`:
+  - diagnostico
+  - verificacao manual
+  - recuperacao pontual

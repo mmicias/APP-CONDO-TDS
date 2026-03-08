@@ -8,15 +8,20 @@ set -euo pipefail
 AWS_REGION="${AWS_REGION:-us-east-1}"
 PROJECT_NAME="${PROJECT_NAME:-app-condo-darly}"
 ENVIRONMENT="${ENVIRONMENT:-staging}"
-REPOSITORY_URL="${REPOSITORY_URL:-https://github.com/MuriloMicias/APP-CONDO-DARLY}"
+REPOSITORY_URL="${REPOSITORY_URL:-https://github.com/TECHUSER-TECHNOLOGY/APP-CONDO-DARLY}"
 BRANCH_NAME="${BRANCH_NAME:-main}"
-BRANCH_STAGE="${BRANCH_STAGE:-PRODUCTION}"
+BRANCH_STAGE="${BRANCH_STAGE:-${ENVIRONMENT^^}}"
 
 VITE_API_URL="${VITE_API_URL:-https://api.techuser.com.br}"
+VITE_ENABLE_THEME_TOGGLE="${VITE_ENABLE_THEME_TOGGLE:-true}"
+VITE_ENABLE_ESTOQUE_MODULE="${VITE_ENABLE_ESTOQUE_MODULE:-true}"
 VITE_ENABLE_MORADOR_PORTAL="${VITE_ENABLE_MORADOR_PORTAL:-true}"
 VITE_ENABLE_MORADOR_MODULE="${VITE_ENABLE_MORADOR_MODULE:-true}"
 VITE_WHATSAPP_GRUPO_MORADORES="${VITE_WHATSAPP_GRUPO_MORADORES:-}"
 VITE_WHATSAPP_CASA_PLAN="${VITE_WHATSAPP_CASA_PLAN:-}"
+VITE_WEATHER_LAT="${VITE_WEATHER_LAT:--23.5425}"
+VITE_WEATHER_LON="${VITE_WEATHER_LON:--46.3108}"
+VITE_WEATHER_LOCATION_LABEL="${VITE_WEATHER_LOCATION_LABEL:-Suzano/SP}"
 
 CUSTOM_DOMAIN_NAME="${CUSTOM_DOMAIN_NAME:-techuser.com.br}"
 CUSTOM_DOMAIN_PREFIX="${CUSTOM_DOMAIN_PREFIX:-app}"
@@ -36,10 +41,15 @@ branch_name    = "${BRANCH_NAME}"
 branch_stage   = "${BRANCH_STAGE}"
 
 vite_api_url               = "${VITE_API_URL}"
+vite_enable_theme_toggle   = ${VITE_ENABLE_THEME_TOGGLE}
+vite_enable_estoque_module = ${VITE_ENABLE_ESTOQUE_MODULE}
 vite_enable_morador_portal = ${VITE_ENABLE_MORADOR_PORTAL}
 vite_enable_morador_module = ${VITE_ENABLE_MORADOR_MODULE}
 vite_whatsapp_grupo_moradores = "${VITE_WHATSAPP_GRUPO_MORADORES}"
 vite_whatsapp_casa_plan       = "${VITE_WHATSAPP_CASA_PLAN}"
+vite_weather_lat             = "${VITE_WEATHER_LAT}"
+vite_weather_lon             = "${VITE_WEATHER_LON}"
+vite_weather_location_label  = "${VITE_WEATHER_LOCATION_LABEL}"
 
 custom_domain_name   = "${CUSTOM_DOMAIN_NAME}"
 custom_domain_prefix = "${CUSTOM_DOMAIN_PREFIX}"

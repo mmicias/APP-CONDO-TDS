@@ -104,8 +104,8 @@ backend_container_image  = "${BACKEND_IMAGE}"
 frontend_container_image = "${FRONTEND_IMAGE}"
 
 # Bootstrap seguro: sobe infraestrutura sem iniciar tasks de app.
-backend_desired_count  = 0
-frontend_desired_count = 0
+backend_desired_count  = 1
+frontend_desired_count = 1
 
 enable_morador_module = ${ENABLE_MORADOR_MODULE}
 
@@ -118,6 +118,7 @@ backend_extra_environment = {
   BODY_SIZE_LIMIT             = "2mb"
   MAX_ANUNCIO_UPLOAD_SIZE     = "10485760"
   MAX_OCCORRENCIA_UPLOAD_SIZE = "52428800"
+  MAX_MEDIA_UPLOAD_SIZE       = "20971520"
 }
 
 backend_secret_arns = {
@@ -136,9 +137,9 @@ db_name                  = "appdb"
 db_username              = "appadmin"
 db_password              = "${DB_MASTER_PASSWORD}"
 db_engine_version        = "16.3"
-db_instance_class        = "db.t3.micro"
+db_instance_class        = "db.t4g.micro"
 db_allocated_storage     = 20
-db_max_allocated_storage = 20
+db_max_allocated_storage = 40
 db_multi_az              = false
 db_backup_retention_days = 0
 db_deletion_protection   = false

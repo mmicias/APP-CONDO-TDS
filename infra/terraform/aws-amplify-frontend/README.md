@@ -16,7 +16,9 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
 2. AWS CLI autenticado na conta correta
 3. Domínio delegado no Route53 (se for usar domínio customizado)
 4. API já publicada (exemplo: `https://api.techuser.com.br`)
-5. Token GitHub com acesso ao repositório (PAT fine-grained ou classic)
+5. Repositório atual na organização:
+   - `https://github.com/TECHUSER-TECHNOLOGY/APP-CONDO-DARLY`
+6. Token GitHub com acesso ao repositório (PAT fine-grained ou classic), apenas se optar por Terraform para criar/recriar a app
 
 ## Deploy
 
@@ -47,6 +49,12 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
 ## Observações
 
 - O build roda dentro da pasta `frontend`.
+- O template atual também injeta:
+  - `vite_enable_theme_toggle`
+  - `vite_enable_estoque_module`
+  - `vite_weather_lat`
+  - `vite_weather_lon`
+  - `vite_weather_location_label`
 - Para trocar flags de release por ambiente, altere:
   - `vite_enable_morador_portal`
   - `vite_enable_morador_module`
@@ -54,3 +62,4 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
   - `vite_whatsapp_grupo_moradores`
   - `vite_whatsapp_casa_plan`
 - Se usar `custom_domain_name`, o Terraform aguarda verificação DNS do Amplify.
+- Em produção, prefira o workflow oficial do GitHub Actions para deploy do frontend. O CloudShell deve ser usado apenas para diagnóstico ou contingência.

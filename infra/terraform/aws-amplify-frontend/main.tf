@@ -21,10 +21,15 @@ locals {
   frontend_environment = {
     AMPLIFY_MONOREPO_APP_ROOT     = var.app_root
     VITE_API_URL                  = var.vite_api_url
+    VITE_ENABLE_THEME_TOGGLE      = tostring(var.vite_enable_theme_toggle)
+    VITE_ENABLE_ESTOQUE_MODULE    = tostring(var.vite_enable_estoque_module)
     VITE_ENABLE_MORADOR_PORTAL    = tostring(var.vite_enable_morador_portal)
     VITE_ENABLE_MORADOR_MODULE    = tostring(var.vite_enable_morador_module)
     VITE_WHATSAPP_GRUPO_MORADORES = var.vite_whatsapp_grupo_moradores
     VITE_WHATSAPP_CASA_PLAN       = var.vite_whatsapp_casa_plan
+    VITE_WEATHER_LAT              = var.vite_weather_lat
+    VITE_WEATHER_LON              = var.vite_weather_lon
+    VITE_WEATHER_LOCATION_LABEL   = var.vite_weather_location_label
   }
 }
 

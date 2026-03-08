@@ -73,16 +73,28 @@ variable "vite_api_url" {
   type        = string
 }
 
+variable "vite_enable_theme_toggle" {
+  description = "Enable theme toggle feature flag in frontend build."
+  type        = bool
+  default     = true
+}
+
+variable "vite_enable_estoque_module" {
+  description = "Enable estoque module feature flag in frontend build."
+  type        = bool
+  default     = true
+}
+
 variable "vite_enable_morador_portal" {
   description = "Enable Morador portal feature flag in frontend build."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "vite_enable_morador_module" {
   description = "Enable Morador module feature flag in frontend build."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "vite_whatsapp_grupo_moradores" {
@@ -95,6 +107,24 @@ variable "vite_whatsapp_casa_plan" {
   description = "Optional value injected as VITE_WHATSAPP_CASA_PLAN."
   type        = string
   default     = ""
+}
+
+variable "vite_weather_lat" {
+  description = "Latitude injected as VITE_WEATHER_LAT."
+  type        = string
+  default     = "-23.5425"
+}
+
+variable "vite_weather_lon" {
+  description = "Longitude injected as VITE_WEATHER_LON."
+  type        = string
+  default     = "-46.3108"
+}
+
+variable "vite_weather_location_label" {
+  description = "Location label injected as VITE_WEATHER_LOCATION_LABEL."
+  type        = string
+  default     = "Suzano/SP"
 }
 
 variable "custom_domain_name" {
