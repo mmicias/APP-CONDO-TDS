@@ -93,7 +93,7 @@ export class MoradorController {
     if (!token) throw new UnauthorizedException('Token ausente');
 
     const payload = await this.authService.verifySseToken(token);
-    if (!['ADMIN', 'MORADOR'].includes(payload.role.toUpperCase())) {
+    if (!['ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR'].includes(payload.role.toUpperCase())) {
       throw new ForbiddenException('Acesso restrito.');
     }
 

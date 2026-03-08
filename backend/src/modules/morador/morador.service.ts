@@ -82,7 +82,7 @@ export class MoradorService {
       ];
     }
 
-    if (user.role !== 'ADMIN') {
+    if (!this.isAdministrativeScope(user)) {
       where.moradorId = user.sub;
     }
 
@@ -171,10 +171,14 @@ export class MoradorService {
   }
 
   private validatePermission(user: AuthUser, moradorId: string) {
-    if (user.role === 'ADMIN') return;
+    if (this.isAdministrativeScope(user)) return;
     if (user.sub !== moradorId) {
       throw new ForbiddenException('Você não tem permissão para alterar este aviso');
     }
+  }
+
+  private isAdministrativeScope(user: AuthUser) {
+    return user.role === 'ADMIN' || user.role === 'SINDICO_PROFISSIONAL';
   }
 
   private async publicarAtualizacao(
