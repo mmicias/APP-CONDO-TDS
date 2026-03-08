@@ -198,14 +198,24 @@ Fluxo da pipeline:
 - merge via PR para `main`
 - `CI QA` verde
 - `Security Baseline` verde ou risco aceito
-- se mudou backend/API: deploy manual via `AWS Deploy ECS API`
-- se mudou frontend web (`app.techuser.com.br`): deploy manual via `AWS Deploy Amplify Frontend`
-- se mudou full-stack: primeiro `AWS Deploy ECS API`, depois `AWS Deploy Amplify Frontend`
+- se mudou backend/API em staging: deploy manual via `AWS Deploy ECS API Staging`
+- se mudou frontend web em staging (`app.techuser.com.br`): deploy manual via `AWS Deploy Amplify Frontend Staging`
+- se mudou backend/API em produção: deploy manual via `AWS Deploy ECS API Production`
+- se mudou frontend web em produção: deploy manual via `AWS Deploy Amplify Frontend Production`
+- se mudou full-stack: primeiro API, depois frontend
 
 Observacao:
-- `AWS Deploy ECS API` publica backend no ECS e roda migrations
-- `AWS Deploy Amplify Frontend` publica o app web no Amplify
+- `AWS Deploy ECS API Staging` publica backend no ECS de `staging` e roda migrations
+- `AWS Deploy Amplify Frontend Staging` publica o app web de `staging` no Amplify
+- `AWS Deploy ECS API Production` publica backend no ECS de `prod` e roda migrations
+- `AWS Deploy Amplify Frontend Production` publica o app web de `prod` no Amplify
 - ambos validam que a execucao parte da branch `main`
+
+Produção recomendada:
+- conta AWS separada
+- environment `prod` separado no GitHub
+- role OIDC própria da conta de produção
+- aprovação manual no environment antes do deploy
 
 ## Security Baseline (GitHub)
 

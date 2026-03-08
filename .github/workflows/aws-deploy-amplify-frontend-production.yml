@@ -1,0 +1,108 @@
+name: AWS Deploy Amplify Frontend Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch_name:
+        description: "Branch do Amplify (vazio = main ou vars.AMPLIFY_BRANCH)"
+        type: string
+        required: false
+      confirm_production:
+        description: "Digite PROD para confirmar o deploy"
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aws-deploy-amplify-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and Deploy Frontend (prod)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: prod
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
+      AMPLIFY_BRANCH: ${{ github.event.inputs.branch_name || vars.AMPLIFY_BRANCH || 'main' }}
+      VITE_API_URL: ${{ vars.API_URL }}
+      VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
+      VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
+      VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
+      VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
+      VITE_WEATHER_LAT: ${{ vars.VITE_WEATHER_LAT }}
+      VITE_WEATHER_LON: ${{ vars.VITE_WEATHER_LON }}
+      VITE_WEATHER_LOCATION_LABEL: ${{ vars.VITE_WEATHER_LOCATION_LABEL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate production confirmation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event.inputs.confirm_production }}" != "PROD" ]; then
+            echo "Confirmação inválida. Digite exatamente PROD para liberar o deploy."
+            exit 1
+          fi
+
+      - name: Validate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "Deploy permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
+      - name: Validate required vars/secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${AWS_REGION:?Defina vars.AWS_REGION no environment prod}"
+          : "${AMPLIFY_APP_ID:?Defina vars.AMPLIFY_APP_ID no environment prod}"
+          : "${VITE_API_URL:?Defina vars.API_URL no environment prod}"
+
+      - name: UI contract checks (login + tema)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/qa-ui-login.sh
+
+      - name: Frontend production build validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd frontend
+          npm ci
+          npm run build
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy frontend in Amplify
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/aws/deploy-amplify-frontend.sh | tee /tmp/amplify-deploy.out
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "## Deploy frontend de produção concluido"
+            echo "- Ambiente: prod"
+            echo "- Amplify app id: ${AMPLIFY_APP_ID}"
+            echo "- Amplify branch: ${AMPLIFY_BRANCH}"
+            echo "- API URL: ${VITE_API_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"

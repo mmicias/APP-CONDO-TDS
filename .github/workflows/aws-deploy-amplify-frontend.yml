@@ -1,16 +1,8 @@
-name: AWS Deploy Amplify Frontend
+name: AWS Deploy Amplify Frontend Staging
 
 on:
   workflow_dispatch:
     inputs:
-      target_env:
-        description: "Ambiente alvo"
-        type: choice
-        options:
-          - staging
-          - prod
-        required: true
-        default: staging
       branch_name:
         description: "Branch do Amplify (vazio = main ou vars.AMPLIFY_BRANCH)"
         type: string
@@ -21,15 +13,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: aws-deploy-amplify-${{ github.event.inputs.target_env }}
+  group: aws-deploy-amplify-staging
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Build and Deploy Frontend (${{ github.event.inputs.target_env }})
+    name: Build and Deploy Frontend (staging)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: ${{ github.event.inputs.target_env }}
+    environment: staging
 
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
@@ -96,7 +88,7 @@ jobs:
         run: |
           {
             echo "## Deploy frontend concluido"
-            echo "- Ambiente: ${{ github.event.inputs.target_env }}"
+            echo "- Ambiente: staging"
             echo "- Amplify app id: ${AMPLIFY_APP_ID}"
             echo "- Amplify branch: ${AMPLIFY_BRANCH}"
             echo "- API URL: ${VITE_API_URL}"

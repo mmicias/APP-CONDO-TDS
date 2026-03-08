@@ -1,16 +1,8 @@
-name: AWS Deploy ECS API
+name: AWS Deploy ECS API Staging
 
 on:
   workflow_dispatch:
     inputs:
-      target_env:
-        description: "Ambiente alvo"
-        type: choice
-        options:
-          - staging
-          - prod
-        required: true
-        default: staging
       image_tag:
         description: "Tag da imagem (vazio = tag unica automatica)"
         type: string
@@ -26,15 +18,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: aws-deploy-${{ github.event.inputs.target_env }}
+  group: aws-deploy-staging
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Build, Push and Deploy (${{ github.event.inputs.target_env }})
+    name: Build, Push and Deploy (staging)
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    environment: ${{ github.event.inputs.target_env }}
+    environment: staging
 
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
@@ -96,7 +88,7 @@ jobs:
           set -euo pipefail
 
           PROJECT="${PROJECT_NAME:-app-condo-darly}"
-          TARGET_ENV="${{ github.event.inputs.target_env }}"
+          TARGET_ENV="staging"
           BACKEND_REPO_NAME="${PROJECT}/backend"
 
           if [ -n "${{ github.event.inputs.image_tag }}" ]; then
@@ -184,7 +176,7 @@ jobs:
         run: |
           {
             echo "## Deploy concluido"
-            echo "- Ambiente: ${{ github.event.inputs.target_env }}"
+            echo "- Ambiente: staging"
             echo "- Image tag: ${{ steps.prep.outputs.image_tag }}"
             echo "- ECS cluster: ${{ steps.prep.outputs.ecs_cluster }}"
             echo "- Backend service: ${{ steps.prep.outputs.ecs_service_backend }}"

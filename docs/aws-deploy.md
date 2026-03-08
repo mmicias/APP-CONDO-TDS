@@ -66,8 +66,9 @@ Ordem sugerida:
 
 ### Automacao por GitHub Actions (ECS deploy da API)
 
-Workflow:
+Workflows:
 - `.github/workflows/aws-deploy-ecs.yml`
+- `.github/workflows/aws-deploy-ecs-production.yml`
 
 Fluxo:
 1. Builda backend/frontend
@@ -80,10 +81,14 @@ Importante:
 - esse workflow atualiza a API/backend e os containers ECS
 - ele nao publica o frontend web em `app.techuser.com.br` quando esse dominio estiver no Amplify
 
-Inputs:
-- `target_env`: `staging` ou `prod`
+Inputs (staging):
 - `image_tag`: opcional
 - `enable_morador_module`: `false` (Onda 1) / `true` (Onda 2)
+
+Inputs (produção):
+- `image_tag`: opcional
+- `enable_morador_module`
+- `confirm_production`: digitar `PROD`
 
 Execucao manual equivalente (terminal):
 1. Build e push no ECR:
@@ -208,8 +213,9 @@ Padrão atual:
 
 ### Automacao por GitHub Actions (Frontend no Amplify)
 
-Workflow:
+Workflows:
 - `.github/workflows/aws-deploy-amplify-frontend.yml`
+- `.github/workflows/aws-deploy-amplify-frontend-production.yml`
 
 Pre-requisitos no environment do GitHub (`staging`/`prod`):
 - `vars.AWS_REGION`
@@ -217,6 +223,13 @@ Pre-requisitos no environment do GitHub (`staging`/`prod`):
 - `vars.AMPLIFY_APP_ID`
 - opcional: `vars.AMPLIFY_BRANCH` (default `main`)
 - `secrets.AWS_ROLE_TO_ASSUME`
+
+Desenho recomendado:
+- `staging` e `prod` em contas AWS diferentes
+- cada environment do GitHub aponta para sua própria conta:
+  - `staging` -> role OIDC e `AWS_ACCOUNT_ID` da conta atual
+  - `prod` -> role OIDC e `AWS_ACCOUNT_ID` da conta de produção
+- o código permanece no mesmo repositório; o isolamento fica no environment
 
 Fluxo:
 1. Valida `main`
@@ -226,9 +239,11 @@ Fluxo:
 5. Dispara um `RELEASE` no Amplify e aguarda conclusão
 
 Recomendação operacional:
-- backend/API mudou: rodar `AWS Deploy ECS API`
-- frontend web mudou: rodar `AWS Deploy Amplify Frontend`
-- full-stack mudou: rodar os dois, nessa ordem
+- backend/API mudou em `staging`: rodar `AWS Deploy ECS API Staging`
+- frontend web mudou em `staging`: rodar `AWS Deploy Amplify Frontend Staging`
+- backend/API mudou em `prod`: rodar `AWS Deploy ECS API Production`
+- frontend web mudou em `prod`: rodar `AWS Deploy Amplify Frontend Production`
+- full-stack mudou: API primeiro, frontend depois
 
 ## DNS + ALB + ACM (matriz)
 
@@ -258,5 +273,28 @@ Recomendação operacional:
   - Terraform executado em pipeline ou estacao operacional controlada
 - `CloudShell`:
   - diagnostico
+
+## Configuração mínima do environment `prod` no GitHub
+
+Variables:
+- `AWS_REGION`
+- `AWS_ACCOUNT_ID`
+- `PROJECT_NAME`
+- `API_URL`
+- `AMPLIFY_APP_ID`
+- opcional: `AMPLIFY_BRANCH`
+- `VITE_ENABLE_THEME_TOGGLE`
+- `VITE_ENABLE_ESTOQUE_MODULE`
+- `VITE_WHATSAPP_GRUPO_MORADORES`
+- `VITE_WHATSAPP_CASA_PLAN`
+- `VITE_WEATHER_LAT`
+- `VITE_WEATHER_LON`
+- `VITE_WEATHER_LOCATION_LABEL`
+
+Secrets:
+- `AWS_ROLE_TO_ASSUME`
+
+Recomendação:
+- usar proteção de environment com aprovação manual para `prod`
   - verificacao manual
   - recuperacao pontual

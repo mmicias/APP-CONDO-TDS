@@ -1,0 +1,198 @@
+name: AWS Deploy ECS API Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Tag da imagem (vazio = tag unica automatica)"
+        type: string
+        required: false
+      enable_morador_module:
+        description: "Habilitar modulo Morador em produção"
+        type: boolean
+        required: true
+        default: true
+      confirm_production:
+        description: "Digite PROD para confirmar o deploy"
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aws-deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, Push and Deploy (prod)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: prod
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      PROJECT_NAME: ${{ vars.PROJECT_NAME }}
+      VITE_API_URL: ${{ vars.API_URL }}
+      VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
+      VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
+      VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
+      VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
+      VITE_WEATHER_LAT: ${{ vars.VITE_WEATHER_LAT }}
+      VITE_WEATHER_LON: ${{ vars.VITE_WEATHER_LON }}
+      VITE_WEATHER_LOCATION_LABEL: ${{ vars.VITE_WEATHER_LOCATION_LABEL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate production confirmation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event.inputs.confirm_production }}" != "PROD" ]; then
+            echo "Confirmação inválida. Digite exatamente PROD para liberar o deploy."
+            exit 1
+          fi
+
+      - name: Validate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "Deploy permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
+      - name: Validate required vars/secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${AWS_REGION:?Defina vars.AWS_REGION no environment prod}"
+          : "${AWS_ACCOUNT_ID:?Defina vars.AWS_ACCOUNT_ID no environment prod}"
+          : "${VITE_API_URL:?Defina vars.API_URL no environment prod}"
+
+      - name: UI contract checks (login + tema)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/qa-ui-login.sh
+
+      - name: Build validation (frontend + backend)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -f frontend/Dockerfile -t app-condo-darly-frontend-validate ./frontend
+          docker build -f backend/Dockerfile -t app-condo-darly-backend-validate ./backend
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Resolve deployment values
+        id: prep
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PROJECT="${PROJECT_NAME:-app-condo-darly}"
+          TARGET_ENV="prod"
+          BACKEND_REPO_NAME="${PROJECT}/backend"
+
+          if [ -n "${{ github.event.inputs.image_tag }}" ]; then
+            IMAGE_TAG="${{ github.event.inputs.image_tag }}"
+          else
+            IMAGE_TAG="${TARGET_ENV}-${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          fi
+
+          if aws ecr describe-images \
+            --repository-name "$BACKEND_REPO_NAME" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "$AWS_REGION" >/dev/null 2>&1; then
+            IMAGE_TAG="${IMAGE_TAG}-$(date +%Y%m%d%H%M%S)"
+          fi
+
+          ECS_CLUSTER="${PROJECT}-${TARGET_ENV}-cluster"
+          ECS_SERVICE_BACKEND="${PROJECT}-${TARGET_ENV}-backend-svc"
+          ECS_SERVICE_FRONTEND="${PROJECT}-${TARGET_ENV}-frontend-svc"
+          ENABLE_MORADOR="${{ github.event.inputs.enable_morador_module }}"
+
+          echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "ecs_cluster=${ECS_CLUSTER}" >> "$GITHUB_OUTPUT"
+          echo "ecs_service_backend=${ECS_SERVICE_BACKEND}" >> "$GITHUB_OUTPUT"
+          echo "ecs_service_frontend=${ECS_SERVICE_FRONTEND}" >> "$GITHUB_OUTPUT"
+          echo "enable_morador=${ENABLE_MORADOR}" >> "$GITHUB_OUTPUT"
+          echo "project_name=${PROJECT}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push images to ECR
+        shell: bash
+        env:
+          PROJECT_NAME: ${{ steps.prep.outputs.project_name }}
+          IMAGE_TAG: ${{ steps.prep.outputs.image_tag }}
+          VITE_ENABLE_MORADOR_PORTAL: ${{ steps.prep.outputs.enable_morador }}
+          VITE_ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}
+          VITE_ENABLE_THEME_TOGGLE: ${{ env.VITE_ENABLE_THEME_TOGGLE }}
+          VITE_ENABLE_ESTOQUE_MODULE: ${{ env.VITE_ENABLE_ESTOQUE_MODULE }}
+          VITE_WHATSAPP_GRUPO_MORADORES: ${{ env.VITE_WHATSAPP_GRUPO_MORADORES }}
+          VITE_WHATSAPP_CASA_PLAN: ${{ env.VITE_WHATSAPP_CASA_PLAN }}
+          VITE_WEATHER_LAT: ${{ env.VITE_WEATHER_LAT }}
+          VITE_WEATHER_LON: ${{ env.VITE_WEATHER_LON }}
+          VITE_WEATHER_LOCATION_LABEL: ${{ env.VITE_WEATHER_LOCATION_LABEL }}
+        run: |
+          set -euo pipefail
+          ./scripts/aws/build-and-push-ecr.sh | tee /tmp/ecr-build.out
+
+      - name: Resolve built image URIs
+        id: images
+        shell: bash
+        env:
+          PROJECT_NAME: ${{ steps.prep.outputs.project_name }}
+          IMAGE_TAG: ${{ steps.prep.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          BACKEND_IMAGE="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${PROJECT_NAME}/backend:${IMAGE_TAG}"
+          FRONTEND_IMAGE="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${PROJECT_NAME}/frontend:${IMAGE_TAG}"
+          echo "backend_image=${BACKEND_IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "frontend_image=${FRONTEND_IMAGE}" >> "$GITHUB_OUTPUT"
+
+      - name: Run backend database migrations
+        shell: bash
+        env:
+          ECS_CLUSTER: ${{ steps.prep.outputs.ecs_cluster }}
+          ECS_SERVICE_BACKEND: ${{ steps.prep.outputs.ecs_service_backend }}
+          BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
+        run: |
+          set -euo pipefail
+          ./scripts/aws/run-backend-migrations.sh
+
+      - name: Deploy ECS services
+        shell: bash
+        env:
+          ECS_CLUSTER: ${{ steps.prep.outputs.ecs_cluster }}
+          ECS_SERVICE_BACKEND: ${{ steps.prep.outputs.ecs_service_backend }}
+          ECS_SERVICE_FRONTEND: ${{ steps.prep.outputs.ecs_service_frontend }}
+          BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
+          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend_image }}
+          ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}
+        run: |
+          set -euo pipefail
+          ./scripts/aws/deploy-ecs-services.sh
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "## Deploy de produção concluido"
+            echo "- Ambiente: prod"
+            echo "- AWS account (prod): ${AWS_ACCOUNT_ID}"
+            echo "- Image tag: ${{ steps.prep.outputs.image_tag }}"
+            echo "- ECS cluster: ${{ steps.prep.outputs.ecs_cluster }}"
+            echo "- Backend service: ${{ steps.prep.outputs.ecs_service_backend }}"
+            echo "- Frontend service: ${{ steps.prep.outputs.ecs_service_frontend }}"
+            echo "- ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}"
+          } >> "$GITHUB_STEP_SUMMARY"
