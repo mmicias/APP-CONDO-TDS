@@ -5,6 +5,9 @@ API="${API_URL:-http://localhost:3001}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@condo.com}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin123}"
 DASHBOARD_FILE="${DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
+PROF_EMAIL="${PROF_EMAIL:-sindica@condo.com}"
+PROF_PASSWORD="${PROF_PASSWORD:-Sindica@123}"
+PROF_TENANT_ID="${PROF_TENANT_ID:-tenant-default}"
 
 PASS=0
 FAIL=0
@@ -33,6 +36,15 @@ if [ -z "$ADMIN_TOKEN" ]; then
   echo ""
   echo "Resumo regressao: PASS=$PASS FAIL=$FAIL"
   exit 1
+fi
+
+code=$(curl -s -o /tmp/qa_reg_prof_login.json -w "%{http_code}" -X POST "$API/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$PROF_EMAIL\",\"password\":\"$PROF_PASSWORD\",\"portal\":\"SINDICO_PROFISSIONAL\",\"tenantId\":\"$PROF_TENANT_ID\"}")
+check_code "Login administrador" "$code" "200"
+PROF_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_prof_login.json','utf8'));process.stdout.write(j.access_token||'')")
+if [ -z "$PROF_TOKEN" ]; then
+  ko "Token administrador ausente"
 fi
 
 ts=$(date +%s)
@@ -161,6 +173,10 @@ SOL_ZEL_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync(
 code=$(curl -s -o /tmp/qa_reg_ouv_moradores_admin.json -w "%{http_code}" "$API/ouvidoria/moradores" \
   -H "Authorization: Bearer $ADMIN_TOKEN")
 check_code "Admin lista ouvidoria moradores" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_reg_ouv_moradores_prof.json -w "%{http_code}" "$API/ouvidoria/moradores" \
+  -H "Authorization: Bearer $PROF_TOKEN")
+check_code "Administrador lista ouvidoria moradores" "$code" "200"
 segregacao_ok=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_reg_ouv_moradores_admin.json','utf8'));const id='$SOL_ZEL_ID';const found=(Array.isArray(list)?list:[]).some((x)=>x.id===id);process.stdout.write(found?'0':'1');")
 if [ "$segregacao_ok" = "1" ]; then
   ok "Solicitacao zelador permanece segregada da ouvidoria moradores"
@@ -169,9 +185,9 @@ else
 fi
 
 code=$(curl -s -o /tmp/qa_reg_sol_zel_reply.json -w "%{http_code}" -X PATCH "$API/ouvidoria/solicitacoes-zelador/$SOL_ZEL_ID/responder" \
-  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $PROF_TOKEN" -H 'Content-Type: application/json' \
   -d '{"respostaAdmin":"Recebido e planejado para esta semana."}')
-check_code "Admin responde solicitacao do zelador" "$code" "200"
+check_code "Administrador responde solicitacao do zelador" "$code" "200"
 
 code=$(curl -s -o /tmp/qa_reg_sol_zel_list_zelador.json -w "%{http_code}" "$API/ouvidoria/solicitacoes-zelador" \
   -H "Authorization: Bearer $Z_TOKEN")
@@ -202,6 +218,17 @@ check_code "SSE ocorrencias para morador" "$occ_sse_morador" "200"
 
 zel_sse_admin=$(curl -s --max-time 2 -o /tmp/qa_reg_zel_sse_admin.txt -w "%{http_code}" "$API/zeladoria/tarefas/stream?token=$ADMIN_SSE_TOKEN" || true)
 check_code "SSE zeladoria para admin" "$zel_sse_admin" "200"
+
+code=$(curl -s -o /tmp/qa_reg_sse_prof.json -w "%{http_code}" -X POST "$API/auth/sse-token" \
+  -H "Authorization: Bearer $PROF_TOKEN")
+check_code "Gerar SSE token administrador" "$code" "200"
+PROF_SSE_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_sse_prof.json','utf8'));process.stdout.write(j.sse_token||'')")
+
+zel_sse_prof=$(curl -s --max-time 2 -o /tmp/qa_reg_zel_sse_prof.txt -w "%{http_code}" "$API/zeladoria/tarefas/stream?token=$PROF_SSE_TOKEN" || true)
+check_code "SSE zeladoria para administrador" "$zel_sse_prof" "200"
+
+ouv_sse_prof=$(curl -s --max-time 2 -o /tmp/qa_reg_ouv_sse_prof.txt -w "%{http_code}" "$API/ouvidoria/stream?token=$PROF_SSE_TOKEN" || true)
+check_code "SSE ouvidoria para administrador" "$ouv_sse_prof" "200"
 
 # Regressao 5: textos e opcoes do dashboard morador
 if [ -f "$DASHBOARD_FILE" ]; then
