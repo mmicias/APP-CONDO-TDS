@@ -25,7 +25,7 @@ export class NotificacaoService {
     status: ZeladoriaStatus;
     local?: string | null;
     evento: ZeladoriaEvento;
-    targetRoles: Array<'ADMIN' | 'ZELADOR'>;
+    targetRoles: Array<'ADMIN' | 'SINDICO_PROFISSIONAL' | 'ZELADOR'>;
   }): Promise<void> {
     const recipients = await this.prisma.user.findMany({
       where: {
@@ -83,7 +83,7 @@ export class NotificacaoService {
     const recipients = await this.prisma.user.findMany({
       where: {
         tenantId: input.tenantId,
-        role: 'ADMIN',
+        role: { in: ['ADMIN', 'SINDICO_PROFISSIONAL'] },
       },
       select: { id: true },
     });
@@ -115,7 +115,7 @@ export class NotificacaoService {
 
     this.gateway.emitChecklistAtualizado({
       tenantId: input.tenantId,
-      targetRoles: ['ADMIN'],
+      targetRoles: ['ADMIN', 'SINDICO_PROFISSIONAL'],
       checklistItemId: input.checklistItemId,
       weekStartAt: input.weekStartAt,
       categoria: input.categoria,

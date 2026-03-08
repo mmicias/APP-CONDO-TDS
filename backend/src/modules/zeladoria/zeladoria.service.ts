@@ -588,7 +588,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
           where: { id: tarefaAtual.id },
           data: { funcionarioId: executorId },
         });
-        await this.publicarAtualizacao(updated, 'TAREFA_RECEBIDA', ['ADMIN']);
+        await this.publicarAtualizacao(updated, 'TAREFA_RECEBIDA', ['ADMIN', 'SINDICO_PROFISSIONAL']);
         return updated;
       }
 
@@ -607,7 +607,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       },
     });
 
-    await this.publicarAtualizacao(tarefa, 'TAREFA_RECEBIDA', ['ADMIN']);
+    await this.publicarAtualizacao(tarefa, 'TAREFA_RECEBIDA', ['ADMIN', 'SINDICO_PROFISSIONAL']);
     return tarefa;
   }
 
@@ -627,7 +627,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
             anexosAntes: [...(tarefaAtual.anexosAntes || []), ...novosAnexosAntes],
           },
         });
-        await this.publicarAtualizacao(updated, 'TAREFA_TRABALHANDO', ['ADMIN']);
+        await this.publicarAtualizacao(updated, 'TAREFA_TRABALHANDO', ['ADMIN', 'SINDICO_PROFISSIONAL']);
         return updated;
       }
       throw new ForbiddenException('Tarefa já está em execução por outro zelador.');
@@ -651,7 +651,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       },
     });
 
-    await this.publicarAtualizacao(tarefa, 'TAREFA_TRABALHANDO', ['ADMIN']);
+    await this.publicarAtualizacao(tarefa, 'TAREFA_TRABALHANDO', ['ADMIN', 'SINDICO_PROFISSIONAL']);
     return tarefa;
   }
 
@@ -690,7 +690,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       },
     });
 
-    await this.publicarAtualizacao(tarefa, 'TAREFA_FINALIZADA', ['ADMIN']);
+    await this.publicarAtualizacao(tarefa, 'TAREFA_FINALIZADA', ['ADMIN', 'SINDICO_PROFISSIONAL']);
     return tarefa;
   }
 
@@ -906,7 +906,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
   private async publicarAtualizacao(
     tarefa: { id: string; tenantId: string; status: string; local?: string | null },
     evento: ZeladoriaEvento,
-    targetRoles: Array<'ADMIN' | 'ZELADOR'>,
+    targetRoles: Array<'ADMIN' | 'SINDICO_PROFISSIONAL' | 'ZELADOR'>,
   ): Promise<void> {
     const status = tarefa.status as ZeladoriaStatus;
 

@@ -104,7 +104,7 @@ export class ZeladoriaController {
     }
 
     const payload = await this.authService.verifySseToken(token);
-    if (!['ADMIN', 'ZELADOR'].includes(payload.role.toUpperCase())) {
+    if (!['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR'].includes(payload.role.toUpperCase())) {
       throw new ForbiddenException('Acesso restrito.');
     }
 

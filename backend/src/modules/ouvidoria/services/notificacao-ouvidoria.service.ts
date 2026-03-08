@@ -26,7 +26,7 @@ export class NotificacaoOuvidoriaService {
     const recipients = await this.prisma.user.findMany({
       where: {
         tenantId: input.tenantId,
-        role: 'ADMIN',
+        role: { in: ['ADMIN', 'SINDICO_PROFISSIONAL'] },
       },
       select: { id: true },
     });
@@ -47,7 +47,7 @@ export class NotificacaoOuvidoriaService {
 
     this.gateway.emitEvento({
       tenantId: input.tenantId,
-      targetRoles: ['ADMIN'],
+      targetRoles: ['ADMIN', 'SINDICO_PROFISSIONAL'],
       solicitacaoId: input.solicitacao.id,
       tipo: input.solicitacao.tipo,
       status: input.solicitacao.status,
@@ -56,7 +56,7 @@ export class NotificacaoOuvidoriaService {
     });
 
     this.logger.log(
-      `Notificação de solicitação criada enviada para ADMIN (solicitação ${input.solicitacao.id}).`,
+      `Notificação de solicitação criada enviada para perfis administrativos (solicitação ${input.solicitacao.id}).`,
     );
   }
 
@@ -91,7 +91,7 @@ export class NotificacaoOuvidoriaService {
 
     this.gateway.emitEvento({
       tenantId: input.tenantId,
-      targetRoles: ['ADMIN'],
+      targetRoles: ['ADMIN', 'SINDICO_PROFISSIONAL'],
       solicitacaoId: input.solicitacao.id,
       tipo: input.solicitacao.tipo,
       status: input.solicitacao.status,

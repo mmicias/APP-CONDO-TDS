@@ -39,7 +39,7 @@ export class OuvidoriaController {
 
     const payload = await this.authService.verifySseToken(token);
     const role = payload.role.toUpperCase();
-    if (!['ADMIN', 'MORADOR', 'ZELADOR'].includes(role)) {
+    if (!['ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR', 'ZELADOR'].includes(role)) {
       throw new ForbiddenException('Acesso restrito.');
     }
 
@@ -60,7 +60,7 @@ export class OuvidoriaController {
 
   @Get('moradores')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('MORADOR', 'ADMIN')
+  @Roles('MORADOR', 'ADMIN', 'SINDICO_PROFISSIONAL')
   async findMoradores(@Req() req: any) {
     const userId = req.user.sub || req.user.id;
     return this.ouvidoriaService.listOuvidoriaMoradores(req.user.tenantId, req.user.role, userId);
@@ -111,7 +111,7 @@ export class OuvidoriaController {
   // Compatibilidade com endpoints legados
   @Post()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('MORADOR', 'ADMIN', 'ZELADOR')
+  @Roles('MORADOR', 'ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   async create(@Body() createOuvidoriaDto: CreateOuvidoriaDto, @Req() req: any) {
     const userId = req.user.sub || req.user.id;
     return this.ouvidoriaService.create(createOuvidoriaDto, userId, req.user.tenantId, req.user.role);
@@ -119,11 +119,11 @@ export class OuvidoriaController {
 
   @Get()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('MORADOR', 'ADMIN', 'ZELADOR')
+  @Roles('MORADOR', 'ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   async findAll(@Req() req: any) {
     const userId = req.user.sub || req.user.id;
 
-    if (req.user.role === 'ADMIN') {
+    if (req.user.role === 'ADMIN' || req.user.role === 'SINDICO_PROFISSIONAL') {
       return this.ouvidoriaService.findAll(req.user.tenantId);
     }
     return this.ouvidoriaService.findByMorador(userId, req.user.tenantId);

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Subject, filter } from 'rxjs';
 
-export type OuvidoriaRole = 'ADMIN' | 'MORADOR' | 'ZELADOR';
+export type OuvidoriaRole = 'ADMIN' | 'SINDICO_PROFISSIONAL' | 'MORADOR' | 'ZELADOR';
 export type OuvidoriaEvento = 'SOLICITACAO_CRIADA' | 'SOLICITACAO_RESPONDIDA';
 
 export interface OuvidoriaStreamEvent {

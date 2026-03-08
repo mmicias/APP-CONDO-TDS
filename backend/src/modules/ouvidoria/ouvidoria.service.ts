@@ -19,7 +19,7 @@ export class OuvidoriaService {
     }
 
     const normalizedRole = requesterRole.toUpperCase() as OuvidoriaRole;
-    if (!['ADMIN', 'MORADOR', 'ZELADOR'].includes(normalizedRole)) {
+    if (!['ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR', 'ZELADOR'].includes(normalizedRole)) {
       throw new BadRequestException('Perfil inválido para abrir solicitação de ouvidoria.');
     }
 
@@ -79,7 +79,7 @@ export class OuvidoriaService {
   async listOuvidoriaMoradores(tenantId: string, role: string, userId: string) {
     const normalizedRole = role.toUpperCase();
 
-    if (normalizedRole === 'ADMIN') {
+    if (normalizedRole === 'ADMIN' || normalizedRole === 'SINDICO_PROFISSIONAL') {
       return this.prisma.ouvidoria.findMany({
         where: {
           tenantId,

@@ -13,7 +13,7 @@ export type ZeladoriaTarefaAtualizadaEvent = {
 export type ZeladoriaNotificacaoEvent = {
   kind: 'notificacao';
   tenantId: string;
-  targetRoles: Array<'ADMIN' | 'ZELADOR'>;
+  targetRoles: Array<'ADMIN' | 'SINDICO_PROFISSIONAL' | 'ZELADOR'>;
   tarefaId: string;
   status: ZeladoriaStatus;
   local?: string | null;
@@ -24,7 +24,7 @@ export type ZeladoriaNotificacaoEvent = {
 export type ZeladoriaChecklistAtualizadoEvent = {
   kind: 'checklist_atualizado';
   tenantId: string;
-  targetRoles: Array<'ADMIN' | 'ZELADOR'>;
+  targetRoles: Array<'ADMIN' | 'SINDICO_PROFISSIONAL' | 'ZELADOR'>;
   checklistItemId: string;
   weekStartAt: string;
   categoria: string;
@@ -69,7 +69,7 @@ export class ZeladoriaGateway {
       filter((event) => event.tenantId === tenantId),
       filter((event) => {
         if (event.kind === 'notificacao' || event.kind === 'checklist_atualizado') {
-          return event.targetRoles.includes(normalizedRole as 'ADMIN' | 'ZELADOR');
+          return event.targetRoles.includes(normalizedRole as 'ADMIN' | 'SINDICO_PROFISSIONAL' | 'ZELADOR');
         }
         return true;
       }),
