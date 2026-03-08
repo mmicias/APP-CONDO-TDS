@@ -88,11 +88,17 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<LoginEntry />} />
+          <Route path="" element={<LoginEntry />} />
           <Route path="/login" element={<InternalLoginEntry />} />
+          <Route path="/login/" element={<InternalLoginEntry />} />
           <Route path="/morador/login" element={<LoginEntry />} />
+          <Route path="/morador/login/" element={<LoginEntry />} />
           <Route path="/register" element={<RegisterEntry />} />
+          <Route path="/register/" element={<RegisterEntry />} />
           <Route path="/recuperar-senha" element={<RecuperarSenha />} />
+          <Route path="/recuperar-senha/" element={<RecuperarSenha />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/reset-password/" element={<ResetPassword />} />
 
           <Route
             path="/dashboard"
