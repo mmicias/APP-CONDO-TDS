@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { Megaphone, Trash2, Plus, X, ArrowLeft, Edit2 } from 'lucide-react';
+import { useBackOrFallback } from '../utils/navigation';
 
 interface Comunicado {
   id: string;
@@ -15,6 +16,7 @@ interface Comunicado {
 
 export const AdminComunicados = () => {
   const navigate = useNavigate();
+  const goBack = useBackOrFallback('/admin/dashboard');
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -80,7 +82,7 @@ export const AdminComunicados = () => {
     <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
         <button 
-          onClick={() => navigate('/admin/dashboard')}
+          onClick={goBack}
           className="mb-6 flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors"
         >
           <ArrowLeft size={20} /> Voltar ao Dashboard

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock3, MessageSquare, Send, Wrench } from 'lucide-react';
 import api from '../services/api';
+import { useBackOrFallback } from '../utils/navigation';
 
 type StatusSolicitacao = 'PENDENTE' | 'RESPONDIDO';
 type FiltroStatus = 'TODAS' | StatusSolicitacao;
@@ -26,6 +27,7 @@ interface SolicitacaoZeladorAdmin {
 const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
 
 export const AdminSolicitacoesZelador = () => {
+  const goBack = useBackOrFallback('/admin/solicitacoes');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<FiltroStatus>('TODAS');
@@ -139,12 +141,13 @@ export const AdminSolicitacoesZelador = () => {
       <div className="max-w-6xl mx-auto">
         <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div className="flex items-center gap-3">
-            <Link
-              to="/admin/dashboard"
+            <button
+              type="button"
+              onClick={goBack}
               className="p-3 bg-white rounded-full shadow-sm hover:bg-slate-50 border border-slate-100 transition-all"
             >
               <ArrowLeft size={18} className="text-slate-600" />
-            </Link>
+            </button>
             <div>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Solicitacoes do Zelador</h1>
               <p className="text-slate-500 text-sm font-medium">

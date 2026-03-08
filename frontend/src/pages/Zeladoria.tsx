@@ -16,6 +16,7 @@ import {
 } from '../services/zeladoria';
 import { ArrowLeft, CheckCircle2, ClipboardCheck, PlayCircle, Wrench } from 'lucide-react';
 import { LOCAL_TAREFA_OPTIONS } from '../constants/condominio';
+import { useBackOrFallback } from '../utils/navigation';
 
 const statusColorMap: Record<StatusTarefa, string> = {
   CRIADA: 'bg-amber-100 text-amber-700',
@@ -168,6 +169,7 @@ const getViewModeFromQuery = (): ZeladoriaViewMode => {
 
 export const Zeladoria = () => {
   const { user } = useAuth();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
   const isAdmin = user?.role === 'ADMIN';
   const isZelador = user?.role === 'ZELADOR';
   const [viewMode] = useState<ZeladoriaViewMode>(() => getViewModeFromQuery());
@@ -236,7 +238,7 @@ export const Zeladoria = () => {
     if (isZelador && viewMode === 'solicitacoes') {
       return {
         ...next,
-        status: 'CRIADA',
+        status: 'ABERTA',
         funcionarioId: undefined,
       };
     }
@@ -423,6 +425,19 @@ export const Zeladoria = () => {
     } catch (error) {
       console.error(error);
       alert('Não foi possível iniciar a tarefa.');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleReceber = async (id: string) => {
+    try {
+      setActionLoadingId(id);
+      await ZeladoriaService.receber(id);
+      await loadTarefas(filtersRef.current);
+    } catch (error) {
+      console.error(error);
+      alert('Não foi possível receber a tarefa.');
     } finally {
       setActionLoadingId(null);
     }
@@ -630,6 +645,9 @@ export const Zeladoria = () => {
     const inicioDraft = getInicioDraft(tarefa.id);
     const draft = getFinalizacaoDraft(tarefa.id);
     const avaliacaoDraft = getAvaliacaoDraft(tarefa.id);
+    const assignedToCurrentZelador = !tarefa.funcionarioId || tarefa.funcionarioId === user?.id;
+    const canReceiveTask = isZelador && tarefa.status === 'CRIADA' && assignedToCurrentZelador;
+    const canStartTask = isZelador && tarefa.status === 'RECEBIDA' && assignedToCurrentZelador;
 
     return (
       <article
@@ -737,7 +755,25 @@ export const Zeladoria = () => {
 
         {isZelador && (
           <div className="flex flex-col gap-3">
-            {isOpenStatus(tarefa.status) && (
+            {canReceiveTask && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="text-xs font-black uppercase text-amber-700">Solicitação da administração</p>
+                  <p className="mt-1 text-sm text-slate-700">
+                    Receba a tarefa para assumir a execução e manter o status como aberta até o início do atendimento.
+                  </p>
+                </div>
+                <button
+                  onClick={() => handleReceber(tarefa.id)}
+                  disabled={actionLoadingId === tarefa.id}
+                  className="px-4 py-3 rounded-xl bg-amber-600 text-white text-xs font-black uppercase hover:bg-amber-700 disabled:opacity-60"
+                >
+                  Receber tarefa
+                </button>
+              </div>
+            )}
+
+            {canStartTask && (
               <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_auto] gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-3">
                 <div className="rounded-xl bg-white border border-amber-100 p-3">
                   <p className="text-xs font-bold text-slate-700 mb-2">Foto ou vídeo de antes</p>
@@ -1159,12 +1195,13 @@ export const Zeladoria = () => {
       <div className="max-w-6xl mx-auto">
         <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div className="flex items-center gap-3">
-            <Link
-              to={getHomeRouteForRole(user?.role)}
+            <button
+              type="button"
+              onClick={goBack}
               className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100 transition"
             >
               <ArrowLeft size={18} />
-            </Link>
+            </button>
             <div>
               <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
                 <Wrench className="text-blue-600" size={22} />

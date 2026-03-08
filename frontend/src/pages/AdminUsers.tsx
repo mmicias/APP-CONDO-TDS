@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { UserPlus, Trash2, ShieldCheck, X, Edit2, ArrowLeft, Users, Wrench } from 'lucide-react';
+import { useBackOrFallback } from '../utils/navigation';
 
 type UserRole = 'MORADOR' | 'ZELADOR' | 'ADMIN';
 type ApiUserRole = 'MORADOR' | 'ZELADOR' | 'ADMIN';
@@ -70,6 +71,7 @@ const buildEmptyForm = (role: UserRole): UserFormData => ({
 
 export const AdminUsers = () => {
   const navigate = useNavigate();
+  const goBack = useBackOrFallback('/admin/dashboard');
   const [searchParams, setSearchParams] = useSearchParams();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [showModal, setShowModal] = useState(false);
@@ -274,7 +276,7 @@ export const AdminUsers = () => {
     <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
         <button
-          onClick={() => navigate('/admin/dashboard')}
+          onClick={goBack}
           className="mb-4 sm:mb-6 flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors font-medium"
         >
           <ArrowLeft size={20} /> Voltar ao Dashboard

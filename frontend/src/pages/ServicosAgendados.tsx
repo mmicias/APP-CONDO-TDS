@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, CheckCircle2, Wrench } from 'lucide-react';
 import { LOCAL_TAREFA_OPTIONS, TIPO_SERVICO_AGENDADO_OPTIONS } from '../constants/condominio';
 import { useAuth } from '../context/AuthContext';
@@ -9,6 +8,7 @@ import {
   StatusServicoAgendado,
 } from '../services/servicosAgendados';
 import { getHomeRouteForRole } from '../utils/access';
+import { useBackOrFallback } from '../utils/navigation';
 
 const createInitialForm = () => ({
   tipo: 'MANUTENCAO' as const,
@@ -20,6 +20,7 @@ const createInitialForm = () => ({
 
 export const ServicosAgendados = () => {
   const { user } = useAuth();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
   const [form, setForm] = useState(createInitialForm);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -110,12 +111,13 @@ export const ServicosAgendados = () => {
     <div className="min-h-screen bg-slate-50 p-6 md:p-10">
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex items-center gap-3">
-          <Link
-            to={getHomeRouteForRole(user?.role)}
+          <button
+            type="button"
+            onClick={goBack}
             className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100"
           >
             <ArrowLeft size={18} />
-          </Link>
+          </button>
           <div>
             <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
               <CalendarClock size={22} className="text-blue-600" />

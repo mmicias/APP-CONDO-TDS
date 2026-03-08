@@ -1,5 +1,4 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft, AlertTriangle, Boxes, Send } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -9,6 +8,7 @@ import {
   PrioridadeSolicitacaoEstoque,
 } from '../services/estoque';
 import { getHomeRouteForRole } from '../utils/access';
+import { useBackOrFallback } from '../utils/navigation';
 
 const numberFormatter = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 0,
@@ -29,6 +29,7 @@ function statusClass(status: string) {
 
 export const ZeladorEstoque = () => {
   const { user } = useAuth();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -104,12 +105,13 @@ export const ZeladorEstoque = () => {
     <div className="min-h-screen bg-slate-50 p-6 md:p-10">
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex items-center gap-3">
-          <Link
-            to={getHomeRouteForRole(user?.role)}
+          <button
+            type="button"
+            onClick={goBack}
             className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100"
           >
             <ArrowLeft size={18} />
-          </Link>
+          </button>
           <div>
             <h1 className="text-2xl font-black text-slate-800">Reabastecimento de Materiais</h1>
             <p className="text-sm text-slate-500">Informe ao administrador os itens que precisam de reposicao.</p>

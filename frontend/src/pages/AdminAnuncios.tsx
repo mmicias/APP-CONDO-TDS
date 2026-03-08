@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api'; // Certifique-se de que o caminho está correto
 import { ArrowLeft, ImageIcon, Send, X } from 'lucide-react';
+import { useBackOrFallback } from '../utils/navigation';
 
 export const AdminAnuncios = () => {
   const [whatsapp, setWhatsapp] = useState('');
@@ -9,6 +10,7 @@ export const AdminAnuncios = () => {
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const goBack = useBackOrFallback('/admin/dashboard');
 
   // Gera o preview da imagem
   useEffect(() => {
@@ -59,7 +61,7 @@ export const AdminAnuncios = () => {
     <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="max-w-2xl mx-auto">
         <button
-          onClick={() => navigate('/admin/dashboard')}
+          onClick={goBack}
           className="mb-6 flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors"
         >
           <ArrowLeft size={20} /> Voltar ao Dashboard

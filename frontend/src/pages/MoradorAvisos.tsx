@@ -4,6 +4,7 @@ import { ArrowLeft, Droplets, Hammer, Megaphone, PlusSquare } from 'lucide-react
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { getHomeRouteForRole } from '../utils/access';
+import { useBackOrFallback } from '../utils/navigation';
 import {
   CreateMoradorAvisoInput,
   MoradorAviso,
@@ -40,6 +41,7 @@ function toAbsoluteUrl(url: string) {
 
 export const MoradorAvisos = () => {
   const { user } = useAuth();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
   const isAdmin = user?.role === 'ADMIN';
 
   const [avisos, setAvisos] = useState<MoradorAviso[]>([]);
@@ -190,9 +192,9 @@ export const MoradorAvisos = () => {
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link to={getHomeRouteForRole(user?.role)} className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100">
+            <button type="button" onClick={goBack} className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100">
               <ArrowLeft size={18} />
-            </Link>
+            </button>
             <div>
               <h1 className="text-2xl font-black text-slate-800">Avisos do Morador</h1>
               <p className="text-slate-500 text-sm">Comunique obras, vazamentos e atualizações no apartamento</p>

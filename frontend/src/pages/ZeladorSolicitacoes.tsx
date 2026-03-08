@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, ClipboardList, Clock3, PackagePlus, Send } from 'lucide-react';
 import api from '../services/api';
 import { LOCAL_TAREFA_OPTIONS } from '../constants/condominio';
+import { useBackOrFallback } from '../utils/navigation';
 
 type StatusSolicitacao = 'PENDENTE' | 'RESPONDIDO';
 
@@ -36,6 +37,7 @@ const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/,
 
 export const ZeladorSolicitacoes = () => {
   const navigate = useNavigate();
+  const goBack = useBackOrFallback('/zelador/dashboard');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [solicitacoes, setSolicitacoes] = useState<SolicitacaoZelador[]>([]);
@@ -151,7 +153,7 @@ export const ZeladorSolicitacoes = () => {
       <div className="max-w-5xl mx-auto">
         <header className="flex items-center gap-4 mb-8">
           <button
-            onClick={() => navigate('/zelador/dashboard')}
+            onClick={goBack}
             className="p-3 bg-white rounded-full shadow-sm hover:bg-slate-50 border border-slate-100 transition-all"
           >
             <ArrowLeft size={20} className="text-slate-600" />

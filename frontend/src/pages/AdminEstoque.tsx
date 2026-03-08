@@ -1,5 +1,4 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, PackageOpen, PlusCircle, RefreshCw, SendHorizontal } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -10,6 +9,7 @@ import {
   TipoMovimentoEstoque,
 } from '../services/estoque';
 import { getHomeRouteForRole } from '../utils/access';
+import { useBackOrFallback } from '../utils/navigation';
 
 const numberFormatter = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 0,
@@ -30,6 +30,7 @@ function badgeSolicitacao(status: string) {
 
 export const AdminEstoque = () => {
   const { user } = useAuth();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
 
   const [loading, setLoading] = useState(true);
   const [savingItem, setSavingItem] = useState(false);
@@ -184,16 +185,17 @@ export const AdminEstoque = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Link
-              to={getHomeRouteForRole(user?.role)}
+            <button
+              type="button"
+              onClick={goBack}
               className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100"
             >
               <ArrowLeft size={18} />
-            </Link>
+            </button>
             <div>
-              <h1 className="text-2xl font-black text-slate-800">Gestao de Estoque</h1>
+              <h1 className="text-2xl font-black text-slate-800">Reposição e Estoque</h1>
               <p className="text-sm text-slate-500">
-                Controle de materiais do condominio e fluxo com o portal do zelador.
+                Controle de materiais, abastecimento e reposições aprovadas pela administração.
               </p>
             </div>
           </div>
@@ -216,7 +218,7 @@ export const AdminEstoque = () => {
             <p className="text-3xl font-black text-amber-700 mt-1">{baixoEstoque.length}</p>
           </div>
           <div className="bg-white rounded-2xl border border-slate-100 p-4">
-            <p className="text-[11px] uppercase font-black text-slate-500">Solicitacoes pendentes</p>
+            <p className="text-[11px] uppercase font-black text-slate-500">Reposições pendentes</p>
             <p className="text-3xl font-black text-blue-700 mt-1">{pendingCount}</p>
           </div>
         </section>

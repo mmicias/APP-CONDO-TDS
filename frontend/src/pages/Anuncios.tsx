@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { AnuncioService } from '../services/anuncios';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { getHomeRouteForRole } from '../utils/access';
+import { useBackOrFallback } from '../utils/navigation';
 
 export const Anuncios = () => {
   const { user } = useAuth();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
   const [anuncios, setAnuncios] = useState([]);
   const apiBaseUrl = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
 
@@ -19,12 +20,13 @@ export const Anuncios = () => {
     <div className="min-h-screen bg-slate-50 p-4 md:p-8">
       <div className="max-w-6xl mx-auto">
         <header className="mb-6 flex items-center gap-3">
-          <Link
-            to={getHomeRouteForRole(user?.role)}
+          <button
+            type="button"
+            onClick={goBack}
             className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100 transition"
           >
             <ArrowLeft size={18} />
-          </Link>
+          </button>
           <div>
             <h1 className="text-2xl font-black text-slate-800">Mural de Anúncios</h1>
             <p className="text-slate-500 text-sm">Serviços e oportunidades no condomínio.</p>

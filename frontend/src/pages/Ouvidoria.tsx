@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { getHomeRouteForRole } from '../utils/access';
+import { useBackOrFallback } from '../utils/navigation';
 import { 
   ArrowLeft, MessageSquare, Send, 
   Clock, LifeBuoy, User, Reply 
@@ -30,6 +31,7 @@ const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/,
 export const Ouvidoria = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
   const [mensagens, setMensagens] = useState<Ouvidoria[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ assunto: '', mensagem: '', tipo: 'SUGESTAO' });
@@ -138,7 +140,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     <div className="min-h-screen bg-slate-50 p-6 md:p-10">
       <div className="max-w-4xl mx-auto">
         <header className="flex items-center gap-4 mb-10">
-          <button onClick={() => navigate(getHomeRouteForRole(user?.role))} className="p-3 bg-white rounded-full shadow-sm hover:bg-slate-50 border border-slate-100 transition-all">
+          <button onClick={goBack} className="p-3 bg-white rounded-full shadow-sm hover:bg-slate-50 border border-slate-100 transition-all">
             <ArrowLeft size={20} className="text-slate-600" />
           </button>
           <div>

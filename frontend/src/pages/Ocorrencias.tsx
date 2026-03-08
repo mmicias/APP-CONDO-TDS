@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { getHomeRouteForRole } from '../utils/access';
+import { useBackOrFallback } from '../utils/navigation';
 import { 
   AlertCircle, Send, CheckCircle, Clock, 
   Camera, MapPin, ArrowLeft,
@@ -12,6 +13,7 @@ import {
 export const Ocorrencias = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [lista, setLista] = useState([]);
@@ -192,7 +194,7 @@ export const Ocorrencias = () => {
       <div className="max-w-6xl mx-auto">
         
         <header className="mb-8 flex items-center gap-4">
-          <button onClick={() => navigate(getHomeRouteForRole(user?.role))} className="p-2 bg-white rounded-xl shadow-sm hover:text-blue-600 transition-all">
+          <button onClick={goBack} className="p-2 bg-white rounded-xl shadow-sm hover:text-blue-600 transition-all">
             <ArrowLeft size={20} />
           </button>
           <h1 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Ocorrências</h1>

@@ -14,6 +14,7 @@ import { EstoqueService } from '../services/estoque';
 import { useAuth } from '../context/AuthContext';
 import { getHomeRouteForRole } from '../utils/access';
 import { FEATURE_ESTOQUE_MODULE } from '../utils/features';
+import { useBackOrFallback } from '../utils/navigation';
 
 type CentralCard = {
   id: string;
@@ -22,12 +23,14 @@ type CentralCard = {
   pendingLabel: string;
   pendingCount: number;
   route: string;
+  actionLabel?: string;
   icon: typeof AlertCircle;
   accentClass: string;
 };
 
 export const AdminSolicitacoesCentral = () => {
   const { user } = useAuth();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
   const [loading, setLoading] = useState(true);
   const [cards, setCards] = useState<CentralCard[]>([]);
 
@@ -38,6 +41,7 @@ export const AdminSolicitacoesCentral = () => {
 
         const requests: Promise<any>[] = [
           api.get('/ocorrencias'),
+          api.get('/zeladoria/tarefas', { params: { page: 1, limit: 100, status: 'ABERTA' } }),
           api.get('/ouvidoria/solicitacoes-zelador'),
           api.get('/ouvidoria/moradores'),
         ];
@@ -46,9 +50,10 @@ export const AdminSolicitacoesCentral = () => {
           requests.push(EstoqueService.listarSolicitacoes({ page: 1, limit: 100 }));
         }
 
-        const [ocorrenciasRes, solicitacoesZeladorRes, ouvidoriaRes, estoqueRes] = await Promise.all(requests);
+        const [ocorrenciasRes, tarefasZeladoriaRes, solicitacoesZeladorRes, ouvidoriaRes, estoqueRes] = await Promise.all(requests);
 
         const ocorrencias = Array.isArray(ocorrenciasRes?.data) ? ocorrenciasRes.data : [];
+        const tarefasZeladoria = Array.isArray(tarefasZeladoriaRes?.data?.items) ? tarefasZeladoriaRes.data.items : [];
         const solicitacoesZelador = Array.isArray(solicitacoesZeladorRes?.data) ? solicitacoesZeladorRes.data : [];
         const ouvidorias = Array.isArray(ouvidoriaRes?.data) ? ouvidoriaRes.data : [];
         const estoqueSolicitacoes = Array.isArray(estoqueRes?.data?.items) ? estoqueRes.data.items : [];
@@ -63,6 +68,17 @@ export const AdminSolicitacoesCentral = () => {
             route: '/ocorrencias',
             icon: AlertCircle,
             accentClass: 'bg-amber-50 border-amber-200 text-amber-700',
+          },
+          {
+            id: 'tarefas-zeladoria',
+            title: 'Tarefas para Zeladoria',
+            subtitle: 'Abra, acompanhe e priorize tarefas operacionais enviadas pela síndica para execução do zelador.',
+            pendingLabel: 'Tarefas abertas',
+            pendingCount: tarefasZeladoria.length,
+            route: '/zeladoria',
+            actionLabel: 'Criar e acompanhar',
+            icon: ClipboardList,
+            accentClass: 'bg-blue-50 border-blue-200 text-blue-700',
           },
           {
             id: 'solicitacoes-zelador',
@@ -89,11 +105,12 @@ export const AdminSolicitacoesCentral = () => {
         if (FEATURE_ESTOQUE_MODULE) {
           nextCards.push({
             id: 'estoque',
-            title: 'Solicitações de Estoque',
-            subtitle: 'Reposições e abastecimentos solicitados para análise e conclusão pela administração.',
+            title: 'Reposição de Estoque',
+            subtitle: 'Controle do abastecimento de materiais e reposições aprovadas pela administração.',
             pendingLabel: 'Reposições pendentes',
             pendingCount: estoqueSolicitacoes.filter((item: any) => item.status === 'PENDENTE').length,
             route: '/admin/estoque',
+            actionLabel: 'Gerenciar estoque',
             icon: PackageOpen,
             accentClass: 'bg-violet-50 border-violet-200 text-violet-700',
           });
@@ -115,12 +132,13 @@ export const AdminSolicitacoesCentral = () => {
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
-            <Link
-              to={getHomeRouteForRole(user?.role)}
+            <button
+              type="button"
+              onClick={goBack}
               className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-100"
             >
               <ArrowLeft size={18} />
-            </Link>
+            </button>
             <div>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Central de Solicitações</h1>
               <p className="text-sm text-slate-500">
@@ -174,6 +192,9 @@ export const AdminSolicitacoesCentral = () => {
                     Acessar fluxo
                     <ArrowRight size={15} />
                   </Link>
+                  {card.actionLabel && (
+                    <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">{card.actionLabel}</p>
+                  )}
                 </div>
               </article>
             );
