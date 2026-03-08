@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { UserPlus, Trash2, ShieldCheck, X, Edit2, ArrowLeft, Users, Wrench } from 'lucide-react';
 import { useBackOrFallback } from '../utils/navigation';
+import { useAuth } from '../context/AuthContext';
+import { listarCondominiosPublicos } from '../services/condominios';
 
 type UserRole = 'MORADOR' | 'ZELADOR' | 'ADMIN';
 type ApiUserRole = 'MORADOR' | 'ZELADOR' | 'ADMIN';
@@ -36,7 +38,6 @@ const ROLE_CONFIG: Record<UserRole, { label: string; singular: string; emptyLabe
   ADMIN: { label: 'Admins', singular: 'Admin', emptyLabel: 'Nenhum admin cadastrado.' },
 };
 
-const CONDOMINIO_OPTIONS = ['Terra Do Sol', 'Recanto Do Sol', 'Seleto'] as const;
 const ZELADOR_EMAIL_DOMAIN = 'zelador.local';
 
 const normalizeMatricula = (value: string) => value.trim().toUpperCase();
@@ -56,14 +57,14 @@ const buildZeladorEmail = (matricula: string) => {
   return `${localPart}@${ZELADOR_EMAIL_DOMAIN}`;
 };
 
-const buildEmptyForm = (role: UserRole): UserFormData => ({
+const buildEmptyForm = (role: UserRole, condominio = ''): UserFormData => ({
   nome: '',
   email: '',
   cpf: '',
   password: '',
   apto: '',
   bloco: '',
-  condominio: CONDOMINIO_OPTIONS[0],
+  condominio,
   empresa: '',
   matricula: '',
   role,
@@ -72,11 +73,13 @@ const buildEmptyForm = (role: UserRole): UserFormData => ({
 export const AdminUsers = () => {
   const navigate = useNavigate();
   const goBack = useBackOrFallback('/admin/dashboard');
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [activeRole, setActiveRole] = useState<UserRole>('MORADOR');
+  const [tenantName, setTenantName] = useState('');
   const [formData, setFormData] = useState<UserFormData>(buildEmptyForm('MORADOR'));
   const perfilParam = searchParams.get('perfil');
   const novoParam = searchParams.get('novo');
@@ -89,6 +92,21 @@ export const AdminUsers = () => {
   };
 
   useEffect(() => { loadUsers(); }, []);
+
+  useEffect(() => {
+    const loadTenantName = async () => {
+      try {
+        if (!user?.tenantId) return;
+        const condominios = await listarCondominiosPublicos();
+        const currentTenant = condominios.find((item) => item.id === user.tenantId);
+        setTenantName(currentTenant?.nome || '');
+      } catch (error) {
+        console.error('Erro ao carregar condomínio atual:', error);
+      }
+    };
+
+    void loadTenantName();
+  }, [user?.tenantId]);
 
   useEffect(() => {
     if (perfilParam === 'MORADOR' || perfilParam === 'ZELADOR' || perfilParam === 'ADMIN') {
@@ -108,10 +126,10 @@ export const AdminUsers = () => {
     if (activeRole !== perfilParam) return;
 
     setEditingId(null);
-    setFormData(buildEmptyForm(perfilParam));
+    setFormData(buildEmptyForm(perfilParam, tenantName));
     setShowModal(true);
     setSearchParams({ perfil: perfilParam }, { replace: true });
-  }, [novoParam, perfilParam, activeRole, setSearchParams]);
+  }, [novoParam, perfilParam, activeRole, setSearchParams, tenantName]);
 
   const usersByRole = useMemo(
     () => ({
@@ -126,7 +144,7 @@ export const AdminUsers = () => {
 
   const openNewModal = () => {
     setEditingId(null);
-    setFormData(buildEmptyForm(activeRole));
+    setFormData(buildEmptyForm(activeRole, tenantName));
     setShowModal(true);
   };
 
@@ -134,7 +152,7 @@ export const AdminUsers = () => {
     setActiveRole(role);
     setSearchParams({ perfil: role });
     if (!editingId) {
-      setFormData(buildEmptyForm(role));
+      setFormData(buildEmptyForm(role, tenantName));
     }
   };
 
@@ -164,7 +182,7 @@ export const AdminUsers = () => {
             nome: normalizedNome,
             email: buildZeladorEmail(formData.matricula),
             cpf: normalizeMatricula(formData.matricula),
-            apto: formData.condominio,
+            apto: formData.condominio.trim(),
             bloco: formData.empresa.trim(),
             password: normalizedPassword,
             role: 'ZELADOR',
@@ -267,7 +285,7 @@ export const AdminUsers = () => {
   const closeModal = () => {
     setShowModal(false);
     setEditingId(null);
-    setFormData(buildEmptyForm(activeRole));
+    setFormData(buildEmptyForm(activeRole, tenantName));
   };
 
   const isZeladorForm = formData.role === 'ZELADOR';
@@ -284,9 +302,16 @@ export const AdminUsers = () => {
 
         <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-slate-100">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
-            <h2 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
-              <ShieldCheck className="text-blue-600" /> Gestão de Usuários da Administração
-            </h2>
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                <ShieldCheck className="text-blue-600" /> Gestão de Usuários da Administração
+              </h2>
+              {tenantName && (
+                <p className="mt-1 text-xs font-semibold text-slate-500">
+                  Condomínio ativo: {tenantName}
+                </p>
+              )}
+            </div>
             <button
               onClick={openNewModal}
               className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition-all"
@@ -420,19 +445,15 @@ export const AdminUsers = () => {
               {isZeladorForm ? (
                 <>
                   <div>
-                    <label className="block text-slate-700 text-sm font-bold mb-1">Condomínio</label>
-                    <select
-                      required
-                      className="w-full p-3 border rounded-xl bg-white"
+                    <label className="block text-slate-700 text-sm font-bold mb-1">Condomínio vinculado</label>
+                    <input
+                      readOnly
+                      className="w-full p-3 border rounded-xl bg-slate-50 text-slate-600"
                       value={formData.condominio}
-                      onChange={e => setFormData({ ...formData, condominio: e.target.value })}
-                    >
-                      {CONDOMINIO_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                    />
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      O cadastro do zelador fica preso ao condomínio do síndico logado.
+                    </p>
                   </div>
 
                   <div>
