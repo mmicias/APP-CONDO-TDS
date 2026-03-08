@@ -52,7 +52,7 @@ const emptyProfissionalForm: ProfissionalFormState = {
   email: '',
   cpf: '',
   password: '',
-  cargo: 'Síndica Profissional',
+  cargo: 'Administrador',
   tenantIds: [],
 };
 
@@ -92,7 +92,7 @@ export const PlatformCondominios = () => {
       setProfissionais(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.error('Erro ao carregar síndicas profissionais:', error);
-      alert('Não foi possível carregar a carteira de síndicas profissionais.');
+      alert('Não foi possível carregar a carteira de administradores.');
     }
   };
 
@@ -124,14 +124,14 @@ export const PlatformCondominios = () => {
 
   const startEditProfissional = (item: ProfissionalRecord) => {
     setEditingProfissionalId(item.id);
-    setProfissionalForm({
-      nome: item.nome,
-      email: item.email,
-      cpf: item.cpf,
-      password: '',
-      cargo: 'Síndica Profissional',
-      tenantIds: item.tenantIds,
-    });
+      setProfissionalForm({
+        nome: item.nome,
+        email: item.email,
+        cpf: item.cpf,
+        password: '',
+        cargo: 'Administrador',
+        tenantIds: item.tenantIds,
+      });
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -199,11 +199,11 @@ export const PlatformCondominios = () => {
 
       await loadProfissionais();
       resetProfissionalForm();
-      alert(editingProfissionalId ? 'Síndica profissional atualizada com sucesso.' : 'Síndica profissional criada com sucesso.');
+      alert(editingProfissionalId ? 'Administrador atualizado com sucesso.' : 'Administrador criado com sucesso.');
     } catch (error: any) {
       const backendMessage = error?.response?.data?.message;
       const message = Array.isArray(backendMessage) ? backendMessage[0] : backendMessage;
-      alert(message || 'Não foi possível salvar a síndica profissional.');
+      alert(message || 'Não foi possível salvar o administrador.');
     } finally {
       setSavingProfissional(false);
     }
@@ -384,7 +384,7 @@ export const PlatformCondominios = () => {
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
               <h2 className="text-xl font-black tracking-tight text-slate-800">
-                {editingProfissionalId ? 'Editar síndica profissional' : 'Nova síndica profissional'}
+                {editingProfissionalId ? 'Editar administrador' : 'Novo administrador'}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
                 Vincule uma conta a vários condomínios sem conceder acesso global de plataforma.
@@ -488,7 +488,7 @@ export const PlatformCondominios = () => {
               className="inline-flex items-center gap-2 rounded-2xl bg-fuchsia-600 px-5 py-3 text-sm font-bold text-white transition-all hover:bg-fuchsia-700 disabled:opacity-70"
             >
               <UsersRound size={16} />
-              {savingProfissional ? 'Salvando...' : editingProfissionalId ? 'Atualizar síndica profissional' : 'Criar síndica profissional'}
+              {savingProfissional ? 'Salvando...' : editingProfissionalId ? 'Atualizar administrador' : 'Criar administrador'}
             </button>
           </form>
         </section>

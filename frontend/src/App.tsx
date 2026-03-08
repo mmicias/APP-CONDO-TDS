@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { LoginPage } from './pages/Login';
+import { LoginPage, MoradorLoginPage } from './pages/Login';
 import { RegisterPage } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
 import { Ocorrencias } from './pages/Ocorrencias';
@@ -26,10 +26,18 @@ import { PlatformCondominios } from './pages/PlatformCondominios';
 import { AppRole, getHomeRouteForRole } from './utils/access';
 import { FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE } from './utils/features';
 
-const PrivateRoute = ({ children, roles }: { children: JSX.Element; roles?: AppRole[] }) => {
+const PrivateRoute = ({
+  children,
+  roles,
+  loginPath = '/login',
+}: {
+  children: JSX.Element;
+  roles?: AppRole[];
+  loginPath?: string;
+}) => {
   const { signed, user, loading } = useAuth();
   if (loading) return null;
-  if (!signed) return <Navigate to="/" />;
+  if (!signed) return <Navigate to={loginPath} replace />;
   if (roles && user && !roles.includes(user.role)) {
     return <Navigate to={getHomeRouteForRole(user.role)} replace />;
   }
@@ -42,13 +50,22 @@ const LoginEntry = () => {
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
+  return <MoradorLoginPage />;
+};
+
+const InternalLoginEntry = () => {
+  const { signed, user, loading } = useAuth();
+  if (loading) return null;
+  if (signed) {
+    return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
+  }
   return <LoginPage />;
 };
 
 const RoleHomeRedirect = () => {
   const { signed, user, loading } = useAuth();
   if (loading) return null;
-  if (!signed) return <Navigate to="/" replace />;
+  if (!signed) return <Navigate to="/login" replace />;
   return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
 };
 
@@ -71,6 +88,8 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<LoginEntry />} />
+          <Route path="/login" element={<InternalLoginEntry />} />
+          <Route path="/morador/login" element={<LoginEntry />} />
           <Route path="/register" element={<RegisterEntry />} />
           <Route path="/recuperar-senha" element={<RecuperarSenha />} />
           <Route path="/reset-password" element={<ResetPassword />} />
@@ -79,7 +98,7 @@ export default function App() {
             path="/dashboard"
             element={
               FEATURE_MORADOR_MODULE ? (
-                <PrivateRoute roles={['MORADOR']}>
+                <PrivateRoute roles={['MORADOR']} loginPath="/">
                   <Dashboard />
                 </PrivateRoute>
               ) : (
@@ -119,12 +138,12 @@ export default function App() {
               )
             }
           />
-          <Route path="/ocorrencias" element={<PrivateRoute roles={ocorrenciasRoles}><Ocorrencias /></PrivateRoute>} />
-          <Route path="/ouvidoria" element={<PrivateRoute roles={ouvidoriaRoles}><Ouvidoria /></PrivateRoute>} />
+          <Route path="/ocorrencias" element={<PrivateRoute roles={ocorrenciasRoles} loginPath="/"><Ocorrencias /></PrivateRoute>} />
+          <Route path="/ouvidoria" element={<PrivateRoute roles={ouvidoriaRoles} loginPath="/"><Ouvidoria /></PrivateRoute>} />
           <Route path="/zeladoria" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR']}><Zeladoria /></PrivateRoute>} />
           <Route path="/admin/servicos-agendados" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><ServicosAgendados /></PrivateRoute>} />
-          <Route path="/anuncios" element={<PrivateRoute roles={anunciosRoles}><Anuncios /></PrivateRoute>} />
-          <Route path="/morador/avisos" element={<PrivateRoute roles={moradorAvisosRoles}><MoradorAvisos /></PrivateRoute>} />
+          <Route path="/anuncios" element={<PrivateRoute roles={anunciosRoles} loginPath="/"><Anuncios /></PrivateRoute>} />
+          <Route path="/morador/avisos" element={<PrivateRoute roles={moradorAvisosRoles} loginPath="/"><MoradorAvisos /></PrivateRoute>} />
 
           <Route path="/admin/usuarios" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminUsers /></PrivateRoute>} />
           <Route path="/admin/comunicados" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminComunicados /></PrivateRoute>} />

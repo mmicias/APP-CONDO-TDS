@@ -29,7 +29,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 type MoradorLoginMethod = 'PHONE_OTP' | 'EMAIL';
 type OtpStep = 'REQUEST' | 'VERIFY';
 
-const portalOptions: Array<{
+const allPortalOptions: Array<{
   role: AppRole;
   label: string;
   visibility: string;
@@ -59,8 +59,8 @@ const portalOptions: Array<{
   },
   {
     role: 'SINDICO_PROFISSIONAL',
-    label: 'Síndica Profissional',
-    visibility: 'Perfil MULTI-CONDOMÍNIO',
+    label: 'Módulo Administrador',
+    visibility: 'Perfil ADMINISTRADOR',
     helper: 'Gestão operacional de vários condomínios com troca de contexto por carteira vinculada.',
   },
   {
@@ -78,6 +78,9 @@ const portalVisuals: Record<AppRole, { accent: string; icon: typeof User }> = {
   SINDICO_PROFISSIONAL: { accent: 'text-fuchsia-700 bg-fuchsia-100 border-fuchsia-200', icon: Building2 as typeof User },
   SUPER_ADMIN: { accent: 'text-slate-700 bg-slate-100 border-slate-200', icon: Globe2 as typeof User },
 };
+
+const moradorPortalOptions = allPortalOptions.filter((option) => option.role === 'MORADOR');
+const backofficePortalOptions = allPortalOptions.filter((option) => option.role !== 'MORADOR');
 
 type PortalLoginCardProps = {
   role: AppRole;
@@ -658,12 +661,21 @@ const PortalLoginCard = ({
   );
 };
 
-export const LoginPage = () => {
+type LoginPageLayoutProps = {
+  portalOptions: typeof allPortalOptions;
+  headline: string;
+  subtitle: string;
+  heroTitle: string;
+  heroDescription: string;
+};
+
+const LoginPageLayout = ({ portalOptions, headline, subtitle, heroTitle, heroDescription }: LoginPageLayoutProps) => {
   const navigate = useNavigate();
   const [activePortal, setActivePortal] = useState<AppRole | null>(null);
   const [condominios, setCondominios] = useState<CondominioPublico[]>([]);
   const [selectedTenantId, setSelectedTenantIdState] = useState('');
   const [tenantLoading, setTenantLoading] = useState(true);
+  const includesPlatformPortal = portalOptions.some((option) => option.role === 'SUPER_ADMIN');
 
   useEffect(() => {
     const resetPortal = () => setActivePortal(null);
@@ -709,10 +721,10 @@ export const LoginPage = () => {
                 <Building2 size={24} />
               </div>
               <h1 className="text-2xl sm:text-3xl font-black leading-tight">
-                {selectedCondominio?.nome || 'Portal do Condomínio'}
+                {selectedCondominio?.nome || heroTitle}
               </h1>
               <p className="mt-3 text-sm sm:text-base text-slate-200">
-                Acesso seguro por portal para Morador, Zelador e Síndico com autenticação segmentada por perfil.
+                {heroDescription}
               </p>
             </div>
           </section>
@@ -722,9 +734,9 @@ export const LoginPage = () => {
               <div className="bg-blue-600 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
                 <Lock className="text-white" size={24} />
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-800">Entrar no sistema</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-800">{headline}</h2>
               <p className="text-slate-500 mt-2 text-sm sm:text-base leading-relaxed">
-                Selecione o portal adequado e autentique com as credenciais correspondentes.
+                {subtitle}
               </p>
             </div>
 
@@ -752,9 +764,11 @@ export const LoginPage = () => {
                   ))
                 )}
               </select>
-              <p className="mt-1 text-[11px] text-slate-500">
-                O portal da plataforma ignora essa seleção e opera com escopo global.
-              </p>
+              {includesPlatformPortal && (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  O portal da plataforma ignora essa seleção e opera com escopo global.
+                </p>
+              )}
             </div>
 
             <div className="space-y-4">
@@ -779,3 +793,23 @@ export const LoginPage = () => {
     </div>
   );
 };
+
+export const LoginPage = () => (
+  <LoginPageLayout
+    portalOptions={backofficePortalOptions}
+    headline="Acesso interno"
+    subtitle="Selecione o módulo administrativo ou operacional e autentique com as credenciais correspondentes."
+    heroTitle="Portal Operacional do Condomínio"
+    heroDescription="Acesso segmentado para Zelador, Síndico, Administrador e Plataforma com autenticação por perfil."
+  />
+);
+
+export const MoradorLoginPage = () => (
+  <LoginPageLayout
+    portalOptions={moradorPortalOptions}
+    headline="Entrar como morador"
+    subtitle="Acesse os serviços do condomínio com seu cadastro de morador, sem exposição aos demais módulos."
+    heroTitle="Portal do Morador"
+    heroDescription="Acesso dedicado para moradores com login, cadastro e recuperação de senha vinculados ao condomínio selecionado."
+  />
+);
