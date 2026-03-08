@@ -12,7 +12,7 @@ on:
         required: true
         default: staging
       image_tag:
-        description: "Tag da imagem (vazio = sha curto do commit)"
+        description: "Tag da imagem (vazio = tag unica automatica)"
         type: string
         required: false
       enable_morador_module:
@@ -214,14 +214,23 @@ jobs:
         run: |
           set -euo pipefail
 
+          PROJECT="${PROJECT_NAME:-app-condo-darly}"
+          TARGET_ENV="${{ github.event.inputs.target_env }}"
+          BACKEND_REPO_NAME="${PROJECT}/backend"
+
           if [ -n "${{ github.event.inputs.image_tag }}" ]; then
             IMAGE_TAG="${{ github.event.inputs.image_tag }}"
           else
-            IMAGE_TAG="${GITHUB_SHA::12}"
+            IMAGE_TAG="${TARGET_ENV}-${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           fi
 
-          PROJECT="${PROJECT_NAME:-app-condo-darly}"
-          TARGET_ENV="${{ github.event.inputs.target_env }}"
+          if aws ecr describe-images \
+            --repository-name "$BACKEND_REPO_NAME" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "$AWS_REGION" >/dev/null 2>&1; then
+            IMAGE_TAG="${IMAGE_TAG}-$(date +%Y%m%d%H%M%S)"
+          fi
+
           ECS_CLUSTER="${PROJECT}-${TARGET_ENV}-cluster"
           ECS_SERVICE_BACKEND="${PROJECT}-${TARGET_ENV}-backend-svc"
           ECS_SERVICE_FRONTEND="${PROJECT}-${TARGET_ENV}-frontend-svc"
