@@ -21,6 +21,7 @@ import { AdminSolicitacoesCentral } from './pages/AdminSolicitacoesCentral';
 import { ServicosAgendados } from './pages/ServicosAgendados';
 import { AdminEstoque } from './pages/AdminEstoque';
 import { ZeladorEstoque } from './pages/ZeladorEstoque';
+import { AdminCondominio } from './pages/AdminCondominio';
 import { AppRole, getHomeRouteForRole } from './utils/access';
 import { FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE } from './utils/features';
 
@@ -88,6 +89,7 @@ export default function App() {
           <Route path="/admin/dashboard" element={<PrivateRoute roles={['ADMIN']}><Dashboard /></PrivateRoute>} />
           <Route path="/admin/solicitacoes" element={<PrivateRoute roles={['ADMIN']}><AdminSolicitacoesCentral /></PrivateRoute>} />
           <Route path="/admin/solicitacoes-zelador" element={<PrivateRoute roles={['ADMIN']}><AdminSolicitacoesZelador /></PrivateRoute>} />
+          <Route path="/admin/condominio" element={<PrivateRoute roles={['ADMIN']}><AdminCondominio /></PrivateRoute>} />
           <Route
             path="/admin/estoque"
             element={

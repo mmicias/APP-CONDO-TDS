@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { UpdateCondominioDto } from './dto/update-condominio.dto';
 
 @Injectable()
 export class CondominiosService {
@@ -16,5 +17,100 @@ export class CondominiosService {
       },
       orderBy: [{ nome: 'asc' }],
     });
+  }
+
+  async getCurrent(tenantId: string) {
+    const condominio = await this.prisma.condominio.findUnique({
+      where: { id: tenantId },
+      select: {
+        id: true,
+        slug: true,
+        nome: true,
+        dominio: true,
+        ativo: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!condominio) {
+      throw new NotFoundException('Condomínio não encontrado.');
+    }
+
+    return condominio;
+  }
+
+  async updateCurrent(tenantId: string, data: UpdateCondominioDto) {
+    const existing = await this.prisma.condominio.findUnique({
+      where: { id: tenantId },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Condomínio não encontrado.');
+    }
+
+    const updateData: Record<string, string | null> = {};
+
+    if (typeof data.nome === 'string') {
+      updateData.nome = this.normalizeRequiredText(data.nome, 'Nome do condomínio');
+    }
+
+    if (typeof data.slug === 'string') {
+      updateData.slug = this.normalizeSlug(data.slug);
+    }
+
+    if (typeof data.dominio === 'string') {
+      updateData.dominio = this.normalizeDomain(data.dominio);
+    }
+
+    if (!Object.keys(updateData).length) {
+      throw new BadRequestException('Nenhum campo válido informado para atualização.');
+    }
+
+    try {
+      return await this.prisma.condominio.update({
+        where: { id: tenantId },
+        data: updateData,
+        select: {
+          id: true,
+          slug: true,
+          nome: true,
+          dominio: true,
+          ativo: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    } catch (error: any) {
+      if (error?.code === 'P2002') {
+        const target = Array.isArray(error?.meta?.target) ? error.meta.target.join(',') : String(error?.meta?.target || '');
+        if (target.toLowerCase().includes('slug')) {
+          throw new ConflictException('Slug já utilizado por outro condomínio.');
+        }
+        if (target.toLowerCase().includes('dominio')) {
+          throw new ConflictException('Domínio já utilizado por outro condomínio.');
+        }
+        throw new ConflictException('Já existe outro condomínio com os mesmos identificadores.');
+      }
+      throw error;
+    }
+  }
+
+  private normalizeRequiredText(value: string, label: string): string {
+    const normalized = (value || '').trim();
+    if (!normalized) {
+      throw new BadRequestException(`${label} é obrigatório.`);
+    }
+    return normalized;
+  }
+
+  private normalizeSlug(value: string): string {
+    return this.normalizeRequiredText(value, 'Slug').toLowerCase();
+  }
+
+  private normalizeDomain(value: string): string | null {
+    const normalized = (value || '').trim().toLowerCase();
+    return normalized || null;
   }
 }

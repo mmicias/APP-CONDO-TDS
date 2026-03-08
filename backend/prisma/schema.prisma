@@ -95,7 +95,7 @@ model Condominio {
   id        String   @id
   slug      String   @unique
   nome      String
-  dominio   String?
+  dominio   String?  @unique
   ativo     Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

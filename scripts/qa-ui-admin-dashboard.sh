@@ -5,6 +5,7 @@ DASHBOARD_FILE="${DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
 WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClockWidget.tsx}"
 CENTRAL_FILE="${CENTRAL_FILE:-frontend/src/pages/AdminSolicitacoesCentral.tsx}"
 ZELADORIA_FILE="${ZELADORIA_FILE:-frontend/src/pages/Zeladoria.tsx}"
+CONDOMINIO_FILE="${CONDOMINIO_FILE:-frontend/src/pages/AdminCondominio.tsx}"
 
 PASS=0
 FAIL=0
@@ -97,6 +98,11 @@ if [ ! -f "$ZELADORIA_FILE" ]; then
   exit 1
 fi
 
+if [ ! -f "$CONDOMINIO_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $CONDOMINIO_FILE"
+  exit 1
+fi
+
 echo "== QA UI Dashboard Admin =="
 echo "Arquivo: $DASHBOARD_FILE"
 
@@ -131,9 +137,13 @@ check_contains_in_file "$CENTRAL_FILE" "Rota da central para ocorrencias" "route
 check_contains_in_file "$ZELADORIA_FILE" "Zeladoria permite abrir camera do dispositivo" "capture={CAMERA_CAPTURE_MODE}"
 check_contains_in_file "$ZELADORIA_FILE" "Zeladoria oferece acao abrir camera" "Abrir câmera do dispositivo"
 check_contains_in_file "$ZELADORIA_FILE" "Zeladoria mantem selecao de arquivos existentes" "Selecionar arquivos existentes"
+check_contains "Atalho Condominio presente em servicos do condominio" "to=\"/admin/condominio\""
 check_not_contains "Modal Criar Usuarios e Status removido" "Criar Usuários e Status"
 check_contains "Widget clima/hora importado no dashboard" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
 check_contains "Widget clima/hora renderizado no dashboard" "<WeatherClockWidget className=\"mb-8\" />"
+check_contains_in_file "$CONDOMINIO_FILE" "Pagina de configuracoes do condominio declarada" "Configurações do Condomínio"
+check_contains_in_file "$CONDOMINIO_FILE" "Admin condominio carrega endpoint current" "api.get('/condominios/current')"
+check_contains_in_file "$CONDOMINIO_FILE" "Admin condominio atualiza endpoint current" "api.patch('/condominios/current', payload)"
 check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe bloco de clima atual" "Clima agora"
 check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe previsao de 3 dias" "mt-4 grid grid-cols-3 gap-2"
 check_not_contains_in_file "$WEATHER_WIDGET_FILE" "Layout antigo em dois paineis removido" "xl:grid-cols-[1.1fr_1fr]"
