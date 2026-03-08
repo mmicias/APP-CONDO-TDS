@@ -216,7 +216,15 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     const finalizedStatuses = ['FINALIZADA', 'AVALIADA'];
     const pendingStatuses = ['CRIADA', 'RECEBIDA', 'TRABALHANDO'];
 
-    const [condominios, zeladores, concluidasPorTenant, pendentesPorTenant, totalConcluidas, latestFinishedTasks] =
+    const [
+      condominios,
+      zeladores,
+      concluidasPorTenant,
+      pendentesPorTenant,
+      concluidasPorTenantEZelador,
+      totalConcluidas,
+      latestFinishedTasks,
+    ] =
       await Promise.all([
         this.prisma.condominio.findMany({
           where: { id: { in: tenantIds } },
@@ -244,6 +252,15 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
           where: {
             tenantId: { in: tenantIds },
             status: { in: pendingStatuses },
+          },
+          _count: { _all: true },
+        }),
+        this.prisma.zeladoriaTarefa.groupBy({
+          by: ['tenantId', 'funcionarioId'],
+          where: {
+            tenantId: { in: tenantIds },
+            status: { in: finalizedStatuses },
+            funcionarioId: { not: null },
           },
           _count: { _all: true },
         }),
@@ -278,6 +295,11 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     const concludedByTenantMap = new Map(concluidasPorTenant.map((item) => [item.tenantId, item._count._all]));
     const pendingByTenantMap = new Map(pendentesPorTenant.map((item) => [item.tenantId, item._count._all]));
     const zeladorMap = new Map(zeladores.map((item) => [`${item.tenantId}:${item.id}`, item.nome]));
+    const concludedByTenantAndZeladorMap = new Map(
+      concluidasPorTenantEZelador
+        .filter((item) => typeof item.funcionarioId === 'string' && item.funcionarioId.length > 0)
+        .map((item) => [`${item.tenantId}:${item.funcionarioId}`, item._count._all]),
+    );
 
     const tasksByTenantAndZelador = latestFinishedTasks.reduce(
       (acc, task) => {
@@ -315,7 +337,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
           return {
             id: zelador.id,
             nome: zeladorMap.get(key) || zelador.nome,
-            totalConcluidas: tasksByTenantAndZelador.get(key)?.length || 0,
+            totalConcluidas: concludedByTenantAndZeladorMap.get(key) || 0,
             ultimaConclusaoAt: lastFinishedAt ? lastFinishedAt.toISOString() : null,
             tarefasConcluidas: tasks.map((task) => ({
               id: task.id,

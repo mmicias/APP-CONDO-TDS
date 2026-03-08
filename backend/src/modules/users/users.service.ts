@@ -208,7 +208,7 @@ export class UsersService {
     const email = this.normalizeEmail(data.email);
     const cpf = this.normalizeCpf(data.cpf);
     const tenantIds = await this.validateTenantIds(data.tenantIds);
-    const cargo = this.normalizeOptionalText(data.cargo) || 'Síndica Profissional';
+    const cargo = this.normalizeOptionalText(data.cargo) || 'Administrador';
 
     if (cpf.length !== 11) {
       throw new BadRequestException('CPF inválido');
@@ -255,7 +255,7 @@ export class UsersService {
     });
 
     if (!existing) {
-      throw new NotFoundException('Síndica profissional não encontrada.');
+      throw new NotFoundException('Administrador não encontrado.');
     }
 
     const updateData: Record<string, any> = {};
@@ -274,7 +274,7 @@ export class UsersService {
       updateData.cpf = cpf;
     }
     if (typeof data.cargo === 'string') {
-      updateData.bloco = this.normalizeOptionalText(data.cargo) || 'Síndica Profissional';
+      updateData.bloco = this.normalizeOptionalText(data.cargo) || 'Administrador';
     }
     if (typeof data.password === 'string' && data.password.trim()) {
       updateData.password = await bcrypt.hash(data.password, 10);
@@ -370,15 +370,15 @@ export class UsersService {
 
     if (role === 'SINDICO_PROFISSIONAL') {
       if (hasEmail && hasCpf) {
-        return 'E-mail e CPF já cadastrados para outra síndica profissional.';
+        return 'E-mail e CPF já cadastrados para outro administrador.';
       }
       if (hasEmail) {
-        return 'E-mail já cadastrado para outra síndica profissional.';
+        return 'E-mail já cadastrado para outro administrador.';
       }
       if (hasCpf) {
-        return 'CPF já cadastrado para outra síndica profissional.';
+        return 'CPF já cadastrado para outro administrador.';
       }
-      return 'Já existe uma síndica profissional com os mesmos dados.';
+      return 'Já existe um administrador com os mesmos dados.';
     }
 
     if (hasEmail && hasCpf) {

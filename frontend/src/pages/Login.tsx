@@ -382,7 +382,12 @@ const PortalLoginCard = ({
             <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${portalVisual.accent}`}>
               <PortalIcon size={16} />
             </span>
-            <h3 className="text-sm sm:text-base font-bold text-slate-800 leading-tight">{label}</h3>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-slate-800 leading-tight">{label}</h3>
+              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                {requiresTenant ? 'Requer condomínio selecionado' : 'Escopo global'}
+              </p>
+            </div>
           </div>
           <span
             className={`text-[10px] sm:text-[11px] font-semibold rounded-full px-2 py-1 border shrink-0 ${
@@ -765,11 +770,10 @@ const LoginPageLayout = ({ portalOptions, headline, subtitle, heroTitle, heroDes
                   ))
                 )}
               </select>
-              {includesPlatformPortal && (
-                <p className="mt-1 text-[11px] text-slate-500">
-                  O portal da plataforma ignora essa seleção e opera com escopo global.
-                </p>
-              )}
+              <p className="mt-1 text-[11px] text-slate-500">
+                Seleção obrigatória para Morador, Zelador, Síndico e Administrador.
+                {includesPlatformPortal ? ' O portal da plataforma ignora essa seleção e opera com escopo global.' : ''}
+              </p>
             </div>
 
             <div className="space-y-4">
