@@ -198,10 +198,14 @@ Fluxo da pipeline:
 - merge via PR para `main`
 - `CI QA` verde
 - `Security Baseline` verde ou risco aceito
-- deploy manual para `staging` via `AWS Deploy ECS`
+- se mudou backend/API: deploy manual via `AWS Deploy ECS API`
+- se mudou frontend web (`app.techuser.com.br`): deploy manual via `AWS Deploy Amplify Frontend`
+- se mudou full-stack: primeiro `AWS Deploy ECS API`, depois `AWS Deploy Amplify Frontend`
 
 Observacao:
-- o workflow `AWS Deploy ECS` agora exige `QA Gate` e valida que a execucao parte da branch `main`
+- `AWS Deploy ECS API` publica backend no ECS e roda migrations
+- `AWS Deploy Amplify Frontend` publica o app web no Amplify
+- ambos validam que a execucao parte da branch `main`
 
 ## Security Baseline (GitHub)
 

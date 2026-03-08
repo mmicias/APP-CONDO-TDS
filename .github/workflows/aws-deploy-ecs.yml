@@ -1,4 +1,4 @@
-name: AWS Deploy ECS
+name: AWS Deploy ECS API
 
 on:
   workflow_dispatch:

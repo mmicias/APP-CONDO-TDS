@@ -64,7 +64,7 @@ Ordem sugerida:
 3. Criar target groups/listeners
 4. Criar/atualizar ECS services
 
-### Automacao por GitHub Actions (ECS deploy)
+### Automacao por GitHub Actions (ECS deploy da API)
 
 Workflow:
 - `.github/workflows/aws-deploy-ecs.yml`
@@ -75,6 +75,10 @@ Fluxo:
 3. Executa `prisma migrate deploy` em task one-off ECS (mesma rede/segredos do backend)
 4. Registra nova revisao de task definition a partir da revisao ativa
 5. Atualiza ECS services e aguarda estabilizacao
+
+Importante:
+- esse workflow atualiza a API/backend e os containers ECS
+- ele nao publica o frontend web em `app.techuser.com.br` quando esse dominio estiver no Amplify
 
 Inputs:
 - `target_env`: `staging` ou `prod`
@@ -177,6 +181,30 @@ Observacoes:
   - `vite_whatsapp_grupo_moradores`
   - `vite_whatsapp_casa_plan`
 - Para Onda 2, ativar as duas flags para `true`.
+
+### Automacao por GitHub Actions (Frontend no Amplify)
+
+Workflow:
+- `.github/workflows/aws-deploy-amplify-frontend.yml`
+
+Pre-requisitos no environment do GitHub (`staging`/`prod`):
+- `vars.AWS_REGION`
+- `vars.API_URL`
+- `vars.AMPLIFY_APP_ID`
+- opcional: `vars.AMPLIFY_BRANCH` (default `main`)
+- `secrets.AWS_ROLE_TO_ASSUME`
+
+Fluxo:
+1. Valida `main`
+2. Executa QA estático do login
+3. Executa build do frontend
+4. Assume a role AWS via OIDC
+5. Dispara um `RELEASE` no Amplify e aguarda conclusão
+
+Recomendação operacional:
+- backend/API mudou: rodar `AWS Deploy ECS API`
+- frontend web mudou: rodar `AWS Deploy Amplify Frontend`
+- full-stack mudou: rodar os dois, nessa ordem
 
 ## DNS + ALB + ACM (matriz)
 
