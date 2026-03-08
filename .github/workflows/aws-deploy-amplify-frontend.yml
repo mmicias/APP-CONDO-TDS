@@ -1,4 +1,4 @@
-name: AWS Deploy Amplify Frontend Staging
+name: Staging | Amplify Frontend Deploy
 
 on:
   workflow_dispatch:
