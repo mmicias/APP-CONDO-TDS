@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 concurrency:
   group: security-baseline-${{ github.ref }}
@@ -46,10 +47,46 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="8.24.2"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp
+          sudo install /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Run gitleaks (SARIF)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          gitleaks git . \
+            --verbose \
+            --redact \
+            --report-format sarif \
+            --report-path artifacts/gitleaks.sarif \
+            --exit-code 0
+
+      - name: Run gitleaks gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          gitleaks git . --verbose --redact
+
+      - name: Upload gitleaks SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: artifacts/gitleaks.sarif
+
+      - name: Upload gitleaks artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-sarif
+          path: artifacts/gitleaks.sarif
 
   trivy-fs:
     name: Vulnerability Scan (Trivy)
@@ -58,16 +95,49 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Run trivy filesystem scan
-        uses: aquasecurity/trivy-action@0.28.0
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.2.2
         with:
-          scan-type: fs
-          scan-ref: .
-          vuln-type: os,library
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          format: table
-          exit-code: "1"
+          version: v0.56.1
+
+      - name: Run trivy filesystem scan (SARIF)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          trivy fs . \
+            --scanners vuln \
+            --vuln-type os,library \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --format sarif \
+            --output artifacts/trivy-fs.sarif \
+            --exit-code 0
+
+      - name: Run trivy filesystem gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          trivy fs . \
+            --scanners vuln \
+            --vuln-type os,library \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --format table \
+            --exit-code 1
+
+      - name: Upload trivy SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: artifacts/trivy-fs.sarif
+
+      - name: Upload trivy artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-fs-sarif
+          path: artifacts/trivy-fs.sarif
 
   codeql:
     name: CodeQL (SAST)
