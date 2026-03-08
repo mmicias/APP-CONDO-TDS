@@ -1,5 +1,13 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
 
+function isAuthenticationRequest(url: string) {
+  return (
+    url.includes('/auth/login') ||
+    url.includes('/auth/login/otp/request') ||
+    url.includes('/auth/login/otp/verify')
+  );
+}
+
 function resolveLoginPathFromStoredUser() {
   try {
     const rawUser = localStorage.getItem('@CondoApp:user');
@@ -48,7 +56,8 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = String(error.config?.url || '');
+    if (error.response?.status === 401 && !isAuthenticationRequest(requestUrl)) {
       const loginPath = resolveLoginPathFromStoredUser();
       localStorage.removeItem('@CondoApp:token');
       localStorage.removeItem('@CondoApp:user');
