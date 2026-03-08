@@ -6,12 +6,6 @@ on:
       - main
       - master
       - develop
-  push:
-    branches:
-      - main
-      - master
-      - develop
-      - "feature/**"
   schedule:
     - cron: "0 8 * * 1"
   workflow_dispatch:
