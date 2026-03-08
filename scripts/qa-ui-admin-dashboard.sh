@@ -4,6 +4,7 @@ set -u
 DASHBOARD_FILE="${DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
 WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClockWidget.tsx}"
 CENTRAL_FILE="${CENTRAL_FILE:-frontend/src/pages/AdminSolicitacoesCentral.tsx}"
+ZELADORIA_FILE="${ZELADORIA_FILE:-frontend/src/pages/Zeladoria.tsx}"
 
 PASS=0
 FAIL=0
@@ -91,6 +92,11 @@ if [ ! -f "$CENTRAL_FILE" ]; then
   exit 1
 fi
 
+if [ ! -f "$ZELADORIA_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $ZELADORIA_FILE"
+  exit 1
+fi
+
 echo "== QA UI Dashboard Admin =="
 echo "Arquivo: $DASHBOARD_FILE"
 
@@ -122,6 +128,9 @@ check_contains_in_file "$CENTRAL_FILE" "Card de reposicao de estoque na central"
 check_contains_in_file "$CENTRAL_FILE" "Rota da central para tarefas da zeladoria" "route: '/zeladoria'"
 check_contains_in_file "$CENTRAL_FILE" "Rota da central para solicitacoes do zelador" "route: '/admin/solicitacoes-zelador'"
 check_contains_in_file "$CENTRAL_FILE" "Rota da central para ocorrencias" "route: '/ocorrencias'"
+check_contains_in_file "$ZELADORIA_FILE" "Zeladoria permite abrir camera do dispositivo" "capture={CAMERA_CAPTURE_MODE}"
+check_contains_in_file "$ZELADORIA_FILE" "Zeladoria oferece acao abrir camera" "Abrir câmera do dispositivo"
+check_contains_in_file "$ZELADORIA_FILE" "Zeladoria mantem selecao de arquivos existentes" "Selecionar arquivos existentes"
 check_not_contains "Modal Criar Usuarios e Status removido" "Criar Usuários e Status"
 check_contains "Widget clima/hora importado no dashboard" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
 check_contains "Widget clima/hora renderizado no dashboard" "<WeatherClockWidget className=\"mb-8\" />"

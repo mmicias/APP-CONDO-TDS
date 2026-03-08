@@ -141,6 +141,7 @@ const isOpenStatus = (status: StatusTarefa) => status === 'CRIADA' || status ===
 const isConcludedStatus = (status: StatusTarefa) => status === 'FINALIZADA' || status === 'AVALIADA';
 const isImageFile = (file: File) => file.type.toLowerCase().startsWith('image/');
 const formatFileSizeMb = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+const CAMERA_CAPTURE_MODE = 'environment';
 
 const validateEvidenceFiles = (files: File[], stageLabel: string) => {
   if (files.length > MAX_ATTACHMENTS_PER_STAGE) {
@@ -157,6 +158,8 @@ const validateEvidenceFiles = (files: File[], stageLabel: string) => {
 
   return null;
 };
+
+const mergeEvidenceFiles = (currentFiles: File[], nextFiles: File[]) => [...currentFiles, ...nextFiles];
 
 const getViewModeFromQuery = (): ZeladoriaViewMode => {
   if (typeof window === 'undefined') return 'geral';
@@ -777,22 +780,49 @@ export const Zeladoria = () => {
               <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_auto] gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-3">
                 <div className="rounded-xl bg-white border border-amber-100 p-3">
                   <p className="text-xs font-bold text-slate-700 mb-2">Foto ou vídeo de antes</p>
-                  <input
-                    type="file"
-                    accept="image/*,video/*"
-                    multiple
-                    onChange={(e) => {
-                      const nextFiles = Array.from(e.target.files || []);
-                      const validation = validateEvidenceFiles(nextFiles, 'antes da execução');
-                      if (validation) {
-                        alert(validation);
-                        e.currentTarget.value = '';
-                        return;
-                      }
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
+                      <span>Abrir câmera do dispositivo</span>
+                      <input
+                        type="file"
+                        accept="image/*,video/*"
+                        capture={CAMERA_CAPTURE_MODE}
+                        className="text-[11px] font-medium text-slate-500"
+                        onChange={(e) => {
+                          const nextFiles = Array.from(e.target.files || []);
+                          const mergedFiles = mergeEvidenceFiles(inicioDraft.anexosAntes, nextFiles);
+                          const validation = validateEvidenceFiles(mergedFiles, 'antes da execução');
+                          if (validation) {
+                            alert(validation);
+                            e.currentTarget.value = '';
+                            return;
+                          }
 
-                      updateInicioDraft(tarefa.id, { anexosAntes: nextFiles });
-                    }}
-                  />
+                          updateInicioDraft(tarefa.id, { anexosAntes: mergedFiles });
+                        }}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
+                      <span>Selecionar arquivos existentes</span>
+                      <input
+                        type="file"
+                        accept="image/*,video/*"
+                        multiple
+                        className="text-[11px] font-medium text-slate-500"
+                        onChange={(e) => {
+                          const nextFiles = Array.from(e.target.files || []);
+                          const validation = validateEvidenceFiles(nextFiles, 'antes da execução');
+                          if (validation) {
+                            alert(validation);
+                            e.currentTarget.value = '';
+                            return;
+                          }
+
+                          updateInicioDraft(tarefa.id, { anexosAntes: nextFiles });
+                        }}
+                      />
+                    </label>
+                  </div>
                   <p className="mt-2 text-[11px] text-slate-500">
                     Imagens até {formatFileSizeMb(MAX_IMAGE_UPLOAD_BYTES)} e vídeos até {formatFileSizeMb(MAX_VIDEO_UPLOAD_BYTES)}.
                   </p>
@@ -852,24 +882,53 @@ export const Zeladoria = () => {
 
                     <div className="rounded-xl bg-white border border-slate-200 p-3">
                       <p className="text-xs font-bold text-slate-600 mb-2">Foto ou vídeo de depois</p>
-                      <input
-                        type="file"
-                        accept="image/*,video/*"
-                        multiple
-                        onChange={(e) => {
-                          const nextFiles = Array.from(e.target.files || []);
-                          const validation = validateEvidenceFiles(nextFiles, 'depois da execução');
-                          if (validation) {
-                            alert(validation);
-                            e.currentTarget.value = '';
-                            return;
-                          }
+                      <div className="grid grid-cols-1 gap-2">
+                        <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
+                          <span>Abrir câmera do dispositivo</span>
+                          <input
+                            type="file"
+                            accept="image/*,video/*"
+                            capture={CAMERA_CAPTURE_MODE}
+                            className="text-[11px] font-medium text-slate-500"
+                            onChange={(e) => {
+                              const nextFiles = Array.from(e.target.files || []);
+                              const mergedFiles = mergeEvidenceFiles(draft.anexosDepois, nextFiles);
+                              const validation = validateEvidenceFiles(mergedFiles, 'depois da execução');
+                              if (validation) {
+                                alert(validation);
+                                e.currentTarget.value = '';
+                                return;
+                              }
 
-                          updateFinalizacaoDraft(tarefa.id, {
-                            anexosDepois: nextFiles,
-                          });
-                        }}
-                      />
+                              updateFinalizacaoDraft(tarefa.id, {
+                                anexosDepois: mergedFiles,
+                              });
+                            }}
+                          />
+                        </label>
+                        <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
+                          <span>Selecionar arquivos existentes</span>
+                          <input
+                            type="file"
+                            accept="image/*,video/*"
+                            multiple
+                            className="text-[11px] font-medium text-slate-500"
+                            onChange={(e) => {
+                              const nextFiles = Array.from(e.target.files || []);
+                              const validation = validateEvidenceFiles(nextFiles, 'depois da execução');
+                              if (validation) {
+                                alert(validation);
+                                e.currentTarget.value = '';
+                                return;
+                              }
+
+                              updateFinalizacaoDraft(tarefa.id, {
+                                anexosDepois: nextFiles,
+                              });
+                            }}
+                          />
+                        </label>
+                      </div>
                       <p className="mt-2 text-[11px] text-slate-500">
                         Imagens até {formatFileSizeMb(MAX_IMAGE_UPLOAD_BYTES)} e vídeos até {formatFileSizeMb(MAX_VIDEO_UPLOAD_BYTES)}.
                       </p>
@@ -1064,23 +1123,51 @@ export const Zeladoria = () => {
                       <div className="mt-3 grid grid-cols-1 xl:grid-cols-[1fr_1fr_auto] gap-3">
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                           <p className="text-[11px] font-bold text-slate-600 mb-2">Foto ou vídeo de antes</p>
-                          <input
-                            type="file"
-                            accept="image/*,video/*"
-                            multiple
-                            disabled={!isZelador || checklistActionId === item.id}
-                            onChange={(e) => {
-                              const nextFiles = Array.from(e.target.files || []);
-                              const validation = validateEvidenceFiles(nextFiles, 'antes da tarefa diária');
-                              if (validation) {
-                                alert(validation);
-                                e.currentTarget.value = '';
-                                return;
-                              }
+                          <div className="grid grid-cols-1 gap-2">
+                            <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
+                              <span>Abrir câmera do dispositivo</span>
+                              <input
+                                type="file"
+                                accept="image/*,video/*"
+                                capture={CAMERA_CAPTURE_MODE}
+                                disabled={!isZelador || checklistActionId === item.id}
+                                className="text-[11px] font-medium text-slate-500"
+                                onChange={(e) => {
+                                  const nextFiles = Array.from(e.target.files || []);
+                                  const mergedFiles = mergeEvidenceFiles(draft.anexosAntes, nextFiles);
+                                  const validation = validateEvidenceFiles(mergedFiles, 'antes da tarefa diária');
+                                  if (validation) {
+                                    alert(validation);
+                                    e.currentTarget.value = '';
+                                    return;
+                                  }
 
-                              updateChecklistDraft(item.id, { anexosAntes: nextFiles });
-                            }}
-                          />
+                                  updateChecklistDraft(item.id, { anexosAntes: mergedFiles });
+                                }}
+                              />
+                            </label>
+                            <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
+                              <span>Selecionar arquivos existentes</span>
+                              <input
+                                type="file"
+                                accept="image/*,video/*"
+                                multiple
+                                disabled={!isZelador || checklistActionId === item.id}
+                                className="text-[11px] font-medium text-slate-500"
+                                onChange={(e) => {
+                                  const nextFiles = Array.from(e.target.files || []);
+                                  const validation = validateEvidenceFiles(nextFiles, 'antes da tarefa diária');
+                                  if (validation) {
+                                    alert(validation);
+                                    e.currentTarget.value = '';
+                                    return;
+                                  }
+
+                                  updateChecklistDraft(item.id, { anexosAntes: nextFiles });
+                                }}
+                              />
+                            </label>
+                          </div>
                           <p className="mt-2 text-[11px] text-slate-500">
                             {draft.anexosAntes.length > 0
                               ? `${draft.anexosAntes.length} arquivo(s) selecionado(s).`
@@ -1090,23 +1177,51 @@ export const Zeladoria = () => {
 
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                           <p className="text-[11px] font-bold text-slate-600 mb-2">Foto ou vídeo de depois</p>
-                          <input
-                            type="file"
-                            accept="image/*,video/*"
-                            multiple
-                            disabled={!isZelador || checklistActionId === item.id}
-                            onChange={(e) => {
-                              const nextFiles = Array.from(e.target.files || []);
-                              const validation = validateEvidenceFiles(nextFiles, 'depois da tarefa diária');
-                              if (validation) {
-                                alert(validation);
-                                e.currentTarget.value = '';
-                                return;
-                              }
+                          <div className="grid grid-cols-1 gap-2">
+                            <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
+                              <span>Abrir câmera do dispositivo</span>
+                              <input
+                                type="file"
+                                accept="image/*,video/*"
+                                capture={CAMERA_CAPTURE_MODE}
+                                disabled={!isZelador || checklistActionId === item.id}
+                                className="text-[11px] font-medium text-slate-500"
+                                onChange={(e) => {
+                                  const nextFiles = Array.from(e.target.files || []);
+                                  const mergedFiles = mergeEvidenceFiles(draft.anexosDepois, nextFiles);
+                                  const validation = validateEvidenceFiles(mergedFiles, 'depois da tarefa diária');
+                                  if (validation) {
+                                    alert(validation);
+                                    e.currentTarget.value = '';
+                                    return;
+                                  }
 
-                              updateChecklistDraft(item.id, { anexosDepois: nextFiles });
-                            }}
-                          />
+                                  updateChecklistDraft(item.id, { anexosDepois: mergedFiles });
+                                }}
+                              />
+                            </label>
+                            <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
+                              <span>Selecionar arquivos existentes</span>
+                              <input
+                                type="file"
+                                accept="image/*,video/*"
+                                multiple
+                                disabled={!isZelador || checklistActionId === item.id}
+                                className="text-[11px] font-medium text-slate-500"
+                                onChange={(e) => {
+                                  const nextFiles = Array.from(e.target.files || []);
+                                  const validation = validateEvidenceFiles(nextFiles, 'depois da tarefa diária');
+                                  if (validation) {
+                                    alert(validation);
+                                    e.currentTarget.value = '';
+                                    return;
+                                  }
+
+                                  updateChecklistDraft(item.id, { anexosDepois: nextFiles });
+                                }}
+                              />
+                            </label>
+                          </div>
                           <p className="mt-2 text-[11px] text-slate-500">
                             {draft.anexosDepois.length > 0
                               ? `${draft.anexosDepois.length} arquivo(s) selecionado(s).`
