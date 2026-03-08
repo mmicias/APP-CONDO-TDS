@@ -58,6 +58,12 @@ const portalOptions: Array<{
     helper: 'Gestão administrativa e operacional do condomínio.',
   },
   {
+    role: 'SINDICO_PROFISSIONAL',
+    label: 'Síndica Profissional',
+    visibility: 'Perfil MULTI-CONDOMÍNIO',
+    helper: 'Gestão operacional de vários condomínios com troca de contexto por carteira vinculada.',
+  },
+  {
     role: 'SUPER_ADMIN',
     label: 'Módulo Plataforma',
     visibility: 'Perfil PLATAFORMA',
@@ -69,6 +75,7 @@ const portalVisuals: Record<AppRole, { accent: string; icon: typeof User }> = {
   MORADOR: { accent: 'text-emerald-700 bg-emerald-100 border-emerald-200', icon: User },
   ZELADOR: { accent: 'text-amber-700 bg-amber-100 border-amber-200', icon: Wrench },
   ADMIN: { accent: 'text-sky-700 bg-sky-100 border-sky-200', icon: ShieldCheck },
+  SINDICO_PROFISSIONAL: { accent: 'text-fuchsia-700 bg-fuchsia-100 border-fuchsia-200', icon: Building2 as typeof User },
   SUPER_ADMIN: { accent: 'text-slate-700 bg-slate-100 border-slate-200', icon: Globe2 as typeof User },
 };
 

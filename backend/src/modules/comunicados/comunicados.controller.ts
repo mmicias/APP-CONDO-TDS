@@ -12,26 +12,26 @@ export class ComunicadosController {
   constructor(private readonly comunicadosService: ComunicadosService) {}
 
   @Get()
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   findAll(@Req() req: any, @Query('includeHidden') includeHidden?: string) {
     const allowHidden = req.user?.role === 'ADMIN' && String(includeHidden).toLowerCase() === 'true';
     return this.comunicadosService.findAll(req.user.tenantId, { includeHidden: allowHidden });
   }
 
   @Post()
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   create(@Body() createComunicadoDto: CreateComunicadoDto, @Req() req: any) {
     return this.comunicadosService.create(createComunicadoDto, req.user.tenantId);
   }
 
   @Patch(':id')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   update(@Param('id') id: string, @Body() updateData: any, @Req() req: any) {
     return this.comunicadosService.update(id, updateData, req.user.tenantId);
   }
 
   @Delete(':id')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   remove(@Param('id') id: string, @Req() req: any) {
     return this.comunicadosService.remove(id, req.user.tenantId);
   }

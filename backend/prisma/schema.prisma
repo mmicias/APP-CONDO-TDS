@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   MORADOR
+  SINDICO_PROFISSIONAL
   SUPER_ADMIN
   ZELADOR
 }
@@ -128,6 +129,7 @@ model User {
   whatsappSolicitacoes WhatsappGrupoSolicitacao[]
   notificacoes  NotificacaoPush[]
   otpChallenges AuthOtpChallenge[]
+  acessosCondominio UserCondominioAcesso[]
   estoqueMovimentos EstoqueMovimento[] @relation("EstoqueMovimentoAtor")
   estoqueSolicitacoesSolicitadas EstoqueSolicitacao[] @relation("EstoqueSolicitacaoSolicitante")
   estoqueSolicitacoesRespondidas EstoqueSolicitacao[] @relation("EstoqueSolicitacaoRespondente")
@@ -137,6 +139,18 @@ model User {
   @@unique([tenantId, cpf])
   @@unique([tenantId, phoneE164])
   @@index([tenantId, role])
+}
+
+model UserCondominioAcesso {
+  id        String   @id @default(uuid())
+  userId    String
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tenantId])
+  @@index([tenantId, userId])
 }
 
 model AuthOtpChallenge {

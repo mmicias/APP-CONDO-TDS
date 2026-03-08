@@ -117,21 +117,21 @@ export class ZeladoriaController {
 
   @Post('tarefas')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   create(@Body() dto: CreateTarefaDto, @Request() req: any) {
     return this.zeladoriaService.create(dto, req.user.tenantId);
   }
 
   @Get('tarefas')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN', 'ZELADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   findAll(@Query() filters: ListTarefasDto, @Request() req: any) {
     return this.zeladoriaService.findAll(filters, req.user.tenantId);
   }
 
   @Get('checklist/semana')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN', 'ZELADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   listarChecklistSemanal(@Query() query: ListChecklistSemanalDto, @Request() req: any) {
     return this.zeladoriaService.listarChecklistSemanal(req.user.tenantId, query.weekStart);
   }
@@ -168,7 +168,7 @@ export class ZeladoriaController {
 
   @Patch('tarefas/:id')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   update(@Param('id') tarefaId: string, @Body() dto: UpdateTarefaDto, @Request() req: any) {
     return this.zeladoriaService.update(tarefaId, dto, req.user.tenantId);
   }
@@ -222,7 +222,7 @@ export class ZeladoriaController {
 
   @Patch('tarefas/:id/avaliar')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   avaliar(@Param('id') tarefaId: string, @Body() dto: AvaliarTarefaDto, @Request() req: any) {
     return this.zeladoriaService.avaliar(tarefaId, dto, req.user.tenantId);
   }

@@ -13,25 +13,25 @@ export class TelefonesUteisController {
   constructor(private readonly service: TelefonesUteisService) {}
 
   @Get()
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   findAll(@Req() req: any) {
     return this.service.findAll(req.user.tenantId);
   }
 
   @Post()
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   create(@Body() dto: CreateTelefoneUtilDto, @Req() req: any) {
     return this.service.create(dto, req.user.tenantId);
   }
 
   @Patch(':id')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   update(@Param('id') id: string, @Body() dto: UpdateTelefoneUtilDto, @Req() req: any) {
     return this.service.update(id, dto, req.user.tenantId);
   }
 
   @Delete(':id')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   remove(@Param('id') id: string, @Req() req: any) {
     return this.service.remove(id, req.user.tenantId);
   }

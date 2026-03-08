@@ -27,6 +27,8 @@ import api from '../services/api';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { WeatherClockWidget } from '../components/WeatherClockWidget';
 import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
+import { listarCondominiosAcessiveis, setSelectedTenantId } from '../services/condominios';
+import { isAdminLikeRole } from '../utils/access';
 
 const DISK_DENUNCIAS = [
   { label: 'Disque Denúncia (SP)', phone: '181' },
@@ -105,8 +107,9 @@ function statusClass(status?: string) {
 }
 
 export const Dashboard = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, switchTenant } = useAuth();
   const navigate = useNavigate();
+  const isAdminScope = isAdminLikeRole(user?.role);
 
   const [stats, setStats] = useState({
     abertas: 0,
@@ -119,6 +122,8 @@ export const Dashboard = () => {
   });
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [loading, setLoading] = useState(true);
+  const [accessibleTenants, setAccessibleTenants] = useState<Array<{ id: string; nome: string }>>([]);
+  const [switchingTenant, setSwitchingTenant] = useState(false);
 
   const loadDashboardData = async () => {
     try {
@@ -131,7 +136,7 @@ export const Dashboard = () => {
 
       let totalTarefasZelador = 0;
       let totalSolicitacoesZeladorAbertas = 0;
-      if (user?.role === 'ADMIN') {
+      if (isAdminScope) {
         try {
           const resTarefasCriadas = await api.get('/zeladoria/tarefas', {
             params: { status: 'CRIADA', page: 1, limit: 1 },
@@ -152,7 +157,7 @@ export const Dashboard = () => {
 
       let totalMoradores = 0;
       let totalZeladores = 0;
-      if (user?.role === 'ADMIN') {
+      if (isAdminScope) {
         const resUsers = await api.get('/users');
         totalMoradores = resUsers.data.filter((u: any) => u.role === 'MORADOR').length;
         totalZeladores = resUsers.data.filter((u: any) => u.role === 'ZELADOR').length;
@@ -177,7 +182,43 @@ export const Dashboard = () => {
 
   useEffect(() => {
     void loadDashboardData();
-  }, [user?.role]);
+  }, [user?.role, user?.tenantId]);
+
+  useEffect(() => {
+    const loadAccessibleTenants = async () => {
+      if (!user || !isAdminScope) {
+        setAccessibleTenants([]);
+        return;
+      }
+
+      try {
+        const items = await listarCondominiosAcessiveis();
+        setAccessibleTenants(items.map((item) => ({ id: item.id, nome: item.nome })));
+      } catch (error) {
+        console.error('Erro ao carregar condomínios acessíveis:', error);
+      }
+    };
+
+    void loadAccessibleTenants();
+  }, [isAdminScope, user?.id, user?.tenantId]);
+
+  const handleSwitchTenant = async (nextTenantId: string) => {
+    if (!nextTenantId || nextTenantId === user?.tenantId) return;
+
+    try {
+      setSwitchingTenant(true);
+      const updatedUser = await switchTenant(nextTenantId);
+      setSelectedTenantId(nextTenantId);
+      navigate(updatedUser.role === 'SINDICO_PROFISSIONAL' ? '/profissional/dashboard' : '/admin/dashboard', { replace: true });
+      window.location.reload();
+    } catch (error: any) {
+      const backendMessage = error?.response?.data?.message;
+      const message = Array.isArray(backendMessage) ? backendMessage[0] : backendMessage;
+      alert(message || 'Não foi possível trocar o condomínio ativo.');
+    } finally {
+      setSwitchingTenant(false);
+    }
+  };
 
   const topActionBaseClass =
     'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold leading-tight text-center shadow-sm transition-all';
@@ -209,17 +250,27 @@ export const Dashboard = () => {
               Olá, {user?.nome?.split(' ')[0]}
             </h1>
             <p className="text-slate-500 text-sm font-medium mt-1">
-              Bem-vindo ao painel de {user?.role === 'ADMIN' ? 'Administração' : 'Morador'}
+              Bem-vindo ao painel de{' '}
+              {user?.role === 'SINDICO_PROFISSIONAL'
+                ? 'Síndica Profissional'
+                : user?.role === 'ADMIN'
+                  ? 'Administração'
+                  : 'Morador'}
             </p>
+            {user?.role === 'SINDICO_PROFISSIONAL' && (
+              <p className="mt-2 text-xs font-semibold text-fuchsia-700">
+                Condomínio ativo: {accessibleTenants.find((item) => item.id === user?.tenantId)?.nome || user?.tenantId}
+              </p>
+            )}
           </div>
           <div
             className={`grid w-full gap-2 sm:gap-3 ${
-              user?.role === 'ADMIN'
+              isAdminScope
                 ? `grid-cols-1 sm:grid-cols-2 ${FEATURE_ESTOQUE_MODULE ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} lg:w-auto`
                 : 'grid-cols-1 lg:w-auto'
             }`}
           >
-            {user?.role === 'ADMIN' && (
+            {isAdminScope && (
               <Link
                 to="/admin/usuarios"
                 className={`${topActionBaseClass} bg-blue-600 text-white border-blue-600 hover:bg-blue-700`}
@@ -228,7 +279,7 @@ export const Dashboard = () => {
                 <span>Criar Usuários</span>
               </Link>
             )}
-            {user?.role === 'ADMIN' && (
+            {isAdminScope && (
               <Link
                 to="/admin/solicitacoes"
                 className={`${topActionBaseClass} bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200`}
@@ -237,7 +288,7 @@ export const Dashboard = () => {
                 <span>Central de Solicitações</span>
               </Link>
             )}
-            {user?.role === 'ADMIN' && FEATURE_ESTOQUE_MODULE && (
+            {isAdminScope && FEATURE_ESTOQUE_MODULE && (
               <Link
                 to="/admin/estoque"
                 className={`${topActionBaseClass} bg-violet-100 text-violet-800 border-violet-300 hover:bg-violet-200`}
@@ -255,6 +306,31 @@ export const Dashboard = () => {
             </Link>
           </div>
         </header>
+
+        {user?.role === 'SINDICO_PROFISSIONAL' && accessibleTenants.length > 1 && (
+          <section className="mb-6 rounded-3xl border border-fuchsia-200 bg-fuchsia-50 p-4">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 className="text-sm font-black uppercase tracking-[0.2em] text-fuchsia-700">Carteira de Condomínios</h2>
+                <p className="mt-1 text-sm text-fuchsia-900">
+                  Troque o contexto operacional sem sair da conta profissional.
+                </p>
+              </div>
+              <select
+                value={user?.tenantId || ''}
+                disabled={switchingTenant}
+                onChange={(event) => void handleSwitchTenant(event.target.value)}
+                className="min-w-[260px] rounded-2xl border border-fuchsia-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100 disabled:opacity-70"
+              >
+                {accessibleTenants.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </section>
+        )}
 
         <WeatherClockWidget className="mb-8" />
 
@@ -285,7 +361,7 @@ export const Dashboard = () => {
             </div>
           </div>
 
-          {user?.role === 'ADMIN' && (
+          {isAdminScope && (
             <div
               onClick={() => navigate('/admin/usuarios?perfil=MORADOR')}
               className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
@@ -300,7 +376,7 @@ export const Dashboard = () => {
             </div>
           )}
 
-          {user?.role === 'ADMIN' && (
+          {isAdminScope && (
             <div
               onClick={() => navigate('/admin/usuarios?perfil=ZELADOR')}
               className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
@@ -322,7 +398,7 @@ export const Dashboard = () => {
               <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <Megaphone size={20} className="text-blue-600" /> Mural de Avisos
               </h3>
-              {user?.role === 'ADMIN' && (
+              {isAdminScope && (
                 <Link to="/admin/comunicados" className="text-[10px] font-black text-blue-600 hover:underline uppercase">
                   Gerenciar
                 </Link>
@@ -386,7 +462,7 @@ export const Dashboard = () => {
                   <span className="text-[10px] font-bold text-slate-500 uppercase">Classificados</span>
                 </Link>
 
-                {user?.role === 'ADMIN' && (
+                {isAdminScope && (
                   <Link to="/admin/anuncios" className="flex flex-col items-center gap-2 group">
                     <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:bg-blue-600 group-hover:text-white transition-all">
                       <Settings size={20} />
@@ -402,7 +478,7 @@ export const Dashboard = () => {
                 <Settings size={14} /> Serviços do Condomínio
               </h3>
               <div className="flex gap-6">
-                {user?.role === 'ADMIN' ? (
+                {isAdminScope ? (
                   <>
                     <Link to="/zeladoria" className="flex flex-col items-center gap-2 group">
                       <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:bg-blue-600 group-hover:text-white transition-all">

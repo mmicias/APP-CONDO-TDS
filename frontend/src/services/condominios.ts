@@ -7,10 +7,21 @@ export type CondominioPublico = {
   dominio?: string | null;
 };
 
+export type CondominioAcessivel = CondominioPublico & {
+  ativo?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
 export const SELECTED_TENANT_STORAGE_KEY = '@CondoApp:selectedTenantId';
 
 export async function listarCondominiosPublicos(): Promise<CondominioPublico[]> {
   const response = await api.get('/condominios/public');
+  return Array.isArray(response.data) ? response.data : [];
+}
+
+export async function listarCondominiosAcessiveis(): Promise<CondominioAcessivel[]> {
+  const response = await api.get('/condominios/accessible');
   return Array.isArray(response.data) ? response.data : [];
 }
 

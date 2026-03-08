@@ -25,9 +25,9 @@ export class LoginDto {
   @MinLength(6, { message: 'A senha deve ter no mínimo 6 caracteres' })
   password: string;
 
-  @ApiProperty({ required: false, enum: ['MORADOR', 'ZELADOR', 'ADMIN', 'SUPER_ADMIN'], example: 'ADMIN' })
+  @ApiProperty({ required: false, enum: ['MORADOR', 'ZELADOR', 'ADMIN', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN'], example: 'ADMIN' })
   @IsOptional()
   @IsString()
-  @IsIn(['MORADOR', 'ZELADOR', 'ADMIN', 'SUPER_ADMIN'], { message: 'Portal inválido' })
-  portal?: 'MORADOR' | 'ZELADOR' | 'ADMIN' | 'SUPER_ADMIN';
+  @IsIn(['MORADOR', 'ZELADOR', 'ADMIN', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN'], { message: 'Portal inválido' })
+  portal?: 'MORADOR' | 'ZELADOR' | 'ADMIN' | 'SINDICO_PROFISSIONAL' | 'SUPER_ADMIN';
 }

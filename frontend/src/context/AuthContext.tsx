@@ -28,6 +28,7 @@ interface AuthContextData {
   signed: boolean;
   user: User | null;
   login(identifier: string, password: string, portal?: AppRole, tenantId?: string): Promise<User>;
+  switchTenant(tenantId: string): Promise<User>;
   requestLoginOtp(phone: string, channel?: OtpChannel, portal?: 'MORADOR', tenantId?: string): Promise<OtpRequestResult>;
   verifyLoginOtp(challengeId: string, code: string, portal?: 'MORADOR'): Promise<User>;
   logout(): void;
@@ -97,6 +98,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return persistSession(access_token, userData);
   }
 
+  async function switchTenant(tenantId: string): Promise<User> {
+    const response = await api.post('/auth/switch-tenant', { tenantId });
+    const { access_token, user: userData } = response.data;
+    return persistSession(access_token, userData);
+  }
+
   async function requestLoginOtp(
     phone: string,
     channel: OtpChannel = 'WHATSAPP',
@@ -147,6 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signed: !!user,
         user,
         login,
+        switchTenant,
         requestLoginOtp,
         verifyLoginOtp,
         logout,

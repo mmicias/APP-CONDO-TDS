@@ -87,16 +87,17 @@ export default function App() {
               )
             }
           />
-          <Route path="/admin/dashboard" element={<PrivateRoute roles={['ADMIN']}><Dashboard /></PrivateRoute>} />
+          <Route path="/admin/dashboard" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><Dashboard /></PrivateRoute>} />
+          <Route path="/profissional/dashboard" element={<PrivateRoute roles={['SINDICO_PROFISSIONAL']}><Dashboard /></PrivateRoute>} />
           <Route path="/plataforma/condominios" element={<PrivateRoute roles={['SUPER_ADMIN']}><PlatformCondominios /></PrivateRoute>} />
-          <Route path="/admin/solicitacoes" element={<PrivateRoute roles={['ADMIN']}><AdminSolicitacoesCentral /></PrivateRoute>} />
-          <Route path="/admin/solicitacoes-zelador" element={<PrivateRoute roles={['ADMIN']}><AdminSolicitacoesZelador /></PrivateRoute>} />
-          <Route path="/admin/condominio" element={<PrivateRoute roles={['ADMIN']}><AdminCondominio /></PrivateRoute>} />
+          <Route path="/admin/solicitacoes" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminSolicitacoesCentral /></PrivateRoute>} />
+          <Route path="/admin/solicitacoes-zelador" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminSolicitacoesZelador /></PrivateRoute>} />
+          <Route path="/admin/condominio" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminCondominio /></PrivateRoute>} />
           <Route
             path="/admin/estoque"
             element={
               FEATURE_ESTOQUE_MODULE ? (
-                <PrivateRoute roles={['ADMIN']}>
+                <PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}>
                   <AdminEstoque />
                 </PrivateRoute>
               ) : (
@@ -120,14 +121,14 @@ export default function App() {
           />
           <Route path="/ocorrencias" element={<PrivateRoute roles={ocorrenciasRoles}><Ocorrencias /></PrivateRoute>} />
           <Route path="/ouvidoria" element={<PrivateRoute roles={ouvidoriaRoles}><Ouvidoria /></PrivateRoute>} />
-          <Route path="/zeladoria" element={<PrivateRoute roles={['ADMIN', 'ZELADOR']}><Zeladoria /></PrivateRoute>} />
-          <Route path="/admin/servicos-agendados" element={<PrivateRoute roles={['ADMIN']}><ServicosAgendados /></PrivateRoute>} />
+          <Route path="/zeladoria" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR']}><Zeladoria /></PrivateRoute>} />
+          <Route path="/admin/servicos-agendados" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><ServicosAgendados /></PrivateRoute>} />
           <Route path="/anuncios" element={<PrivateRoute roles={anunciosRoles}><Anuncios /></PrivateRoute>} />
           <Route path="/morador/avisos" element={<PrivateRoute roles={moradorAvisosRoles}><MoradorAvisos /></PrivateRoute>} />
 
-          <Route path="/admin/usuarios" element={<PrivateRoute roles={['ADMIN']}><AdminUsers /></PrivateRoute>} />
-          <Route path="/admin/comunicados" element={<PrivateRoute roles={['ADMIN']}><AdminComunicados /></PrivateRoute>} />
-          <Route path="/admin/anuncios" element={<PrivateRoute roles={['ADMIN']}><AdminAnuncios /></PrivateRoute>} />
+          <Route path="/admin/usuarios" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminUsers /></PrivateRoute>} />
+          <Route path="/admin/comunicados" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminComunicados /></PrivateRoute>} />
+          <Route path="/admin/anuncios" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminAnuncios /></PrivateRoute>} />
 
           <Route path="*" element={<RoleHomeRedirect />} />
         </Routes>

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { Building2, Globe, LogOut, PlusCircle, RefreshCcw, Save, ShieldCheck } from 'lucide-react';
+import { Building2, Globe, LogOut, PlusCircle, RefreshCcw, Save, ShieldCheck, UsersRound } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -21,12 +21,39 @@ type FormState = {
   ativo: boolean;
 };
 
+type ProfissionalRecord = {
+  id: string;
+  nome: string;
+  email: string;
+  cpf: string;
+  tenantIds: string[];
+  condominios: Array<{ id: string; nome: string }>;
+};
+
+type ProfissionalFormState = {
+  nome: string;
+  email: string;
+  cpf: string;
+  password: string;
+  cargo: string;
+  tenantIds: string[];
+};
+
 const emptyForm: FormState = {
   id: '',
   nome: '',
   slug: '',
   dominio: '',
   ativo: true,
+};
+
+const emptyProfissionalForm: ProfissionalFormState = {
+  nome: '',
+  email: '',
+  cpf: '',
+  password: '',
+  cargo: 'Síndica Profissional',
+  tenantIds: [],
 };
 
 export const PlatformCondominios = () => {
@@ -36,6 +63,10 @@ export const PlatformCondominios = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [condominios, setCondominios] = useState<CondominioRecord[]>([]);
   const [formData, setFormData] = useState<FormState>(emptyForm);
+  const [profissionais, setProfissionais] = useState<ProfissionalRecord[]>([]);
+  const [savingProfissional, setSavingProfissional] = useState(false);
+  const [editingProfissionalId, setEditingProfissionalId] = useState<string | null>(null);
+  const [profissionalForm, setProfissionalForm] = useState<ProfissionalFormState>(emptyProfissionalForm);
 
   const title = useMemo(
     () => (editingId ? 'Atualizar condomínio da plataforma' : 'Cadastrar novo condomínio'),
@@ -55,8 +86,19 @@ export const PlatformCondominios = () => {
     }
   };
 
+  const loadProfissionais = async () => {
+    try {
+      const response = await api.get('/users/platform/profissionais');
+      setProfissionais(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      console.error('Erro ao carregar síndicas profissionais:', error);
+      alert('Não foi possível carregar a carteira de síndicas profissionais.');
+    }
+  };
+
   useEffect(() => {
     void loadCondominios();
+    void loadProfissionais();
   }, []);
 
   const resetForm = () => {
@@ -72,6 +114,23 @@ export const PlatformCondominios = () => {
       slug: item.slug,
       dominio: item.dominio || '',
       ativo: item.ativo,
+    });
+  };
+
+  const resetProfissionalForm = () => {
+    setEditingProfissionalId(null);
+    setProfissionalForm(emptyProfissionalForm);
+  };
+
+  const startEditProfissional = (item: ProfissionalRecord) => {
+    setEditingProfissionalId(item.id);
+    setProfissionalForm({
+      nome: item.nome,
+      email: item.email,
+      cpf: item.cpf,
+      password: '',
+      cargo: 'Síndica Profissional',
+      tenantIds: item.tenantIds,
     });
   };
 
@@ -108,6 +167,45 @@ export const PlatformCondominios = () => {
       alert(message || 'Não foi possível salvar o condomínio.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSubmitProfissional = async (event: FormEvent) => {
+    event.preventDefault();
+
+    const payload = {
+      nome: profissionalForm.nome.trim(),
+      email: profissionalForm.email.trim().toLowerCase(),
+      cpf: profissionalForm.cpf.trim(),
+      password: profissionalForm.password,
+      cargo: profissionalForm.cargo.trim(),
+      tenantIds: profissionalForm.tenantIds,
+    };
+
+    try {
+      setSavingProfissional(true);
+      if (editingProfissionalId) {
+        await api.patch(`/users/platform/profissionais/${editingProfissionalId}`, {
+          nome: payload.nome,
+          email: payload.email,
+          cpf: payload.cpf,
+          password: payload.password || undefined,
+          cargo: payload.cargo,
+          tenantIds: payload.tenantIds,
+        });
+      } else {
+        await api.post('/users/platform/profissionais', payload);
+      }
+
+      await loadProfissionais();
+      resetProfissionalForm();
+      alert(editingProfissionalId ? 'Síndica profissional atualizada com sucesso.' : 'Síndica profissional criada com sucesso.');
+    } catch (error: any) {
+      const backendMessage = error?.response?.data?.message;
+      const message = Array.isArray(backendMessage) ? backendMessage[0] : backendMessage;
+      alert(message || 'Não foi possível salvar a síndica profissional.');
+    } finally {
+      setSavingProfissional(false);
     }
   };
 
@@ -280,6 +378,162 @@ export const PlatformCondominios = () => {
               ))}
             </div>
           )}
+        </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mb-5 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-black tracking-tight text-slate-800">
+                {editingProfissionalId ? 'Editar síndica profissional' : 'Nova síndica profissional'}
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Vincule uma conta a vários condomínios sem conceder acesso global de plataforma.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={resetProfissionalForm}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition-all hover:bg-slate-50"
+            >
+              <RefreshCcw size={14} />
+              Limpar
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmitProfissional} className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">Nome</label>
+                <input
+                  required
+                  value={profissionalForm.nome}
+                  onChange={(event) => setProfissionalForm((current) => ({ ...current, nome: event.target.value }))}
+                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">Cargo</label>
+                <input
+                  value={profissionalForm.cargo}
+                  onChange={(event) => setProfissionalForm((current) => ({ ...current, cargo: event.target.value }))}
+                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">E-mail</label>
+                <input
+                  required
+                  type="email"
+                  value={profissionalForm.email}
+                  onChange={(event) => setProfissionalForm((current) => ({ ...current, email: event.target.value }))}
+                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">CPF</label>
+                <input
+                  required
+                  value={profissionalForm.cpf}
+                  onChange={(event) => setProfissionalForm((current) => ({ ...current, cpf: event.target.value }))}
+                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-bold text-slate-700">
+                {editingProfissionalId ? 'Nova senha (opcional)' : 'Senha'}
+              </label>
+              <input
+                type="password"
+                required={!editingProfissionalId}
+                value={profissionalForm.password}
+                onChange={(event) => setProfissionalForm((current) => ({ ...current, password: event.target.value }))}
+                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-bold text-slate-700">Carteira de condomínios</label>
+              <div className="grid gap-2 md:grid-cols-2">
+                {condominios.map((item) => (
+                  <label
+                    key={item.id}
+                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={profissionalForm.tenantIds.includes(item.id)}
+                      onChange={(event) =>
+                        setProfissionalForm((current) => ({
+                          ...current,
+                          tenantIds: event.target.checked
+                            ? [...current.tenantIds, item.id]
+                            : current.tenantIds.filter((tenantId) => tenantId !== item.id),
+                        }))
+                      }
+                    />
+                    <span>{item.nome}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingProfissional}
+              className="inline-flex items-center gap-2 rounded-2xl bg-fuchsia-600 px-5 py-3 text-sm font-bold text-white transition-all hover:bg-fuchsia-700 disabled:opacity-70"
+            >
+              <UsersRound size={16} />
+              {savingProfissional ? 'Salvando...' : editingProfissionalId ? 'Atualizar síndica profissional' : 'Criar síndica profissional'}
+            </button>
+          </form>
+        </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-black tracking-tight text-slate-800">Carteira profissional cadastrada</h2>
+              <p className="mt-1 text-sm text-slate-500">Contas que operam múltiplos condomínios sem acesso global irrestrito.</p>
+            </div>
+            <span className="rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-black uppercase tracking-wide text-fuchsia-700">
+              {profissionais.length} perfis
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {profissionais.map((item) => (
+              <article key={item.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <h3 className="text-sm font-black text-slate-800">{item.nome}</h3>
+                    <p className="mt-1 text-xs text-slate-500">{item.email}</p>
+                    <p className="mt-1 text-xs text-slate-500">CPF: {item.cpf}</p>
+                    <p className="mt-2 text-[11px] font-black uppercase tracking-wide text-slate-400">Condomínios vinculados</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {item.condominios.map((condominio) => (
+                        <span key={condominio.id} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700">
+                          {condominio.nome}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => startEditProfissional(item)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition-all hover:bg-slate-100"
+                  >
+                    <Save size={14} />
+                    Editar
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
       </main>
     </div>

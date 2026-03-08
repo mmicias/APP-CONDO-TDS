@@ -12,13 +12,13 @@ export class TransparenciaController {
   constructor(private readonly transparenciasService: TransparenciasService) {}
 
   @Post()
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   create(@Body() dto: CreateTransparenciaDto, @Req() req: any) {
     return this.transparenciasService.create(dto, req.user.tenantId);
   }
 
   @Get()
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   findAll(@Req() req: any) {
     return this.transparenciasService.findAll(req.user.tenantId);
   }

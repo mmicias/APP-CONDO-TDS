@@ -18,37 +18,37 @@ export class EstoqueController {
   constructor(private readonly estoqueService: EstoqueService) {}
 
   @Post('itens')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   createItem(@Body() dto: CreateEstoqueItemDto, @Req() req: any) {
     return this.estoqueService.createItem(dto, req.user);
   }
 
   @Get('itens')
-  @Roles('ADMIN', 'ZELADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   listItens(@Query() filters: ListEstoqueItensDto, @Req() req: any) {
     return this.estoqueService.listItens(filters, req.user.tenantId);
   }
 
   @Patch('itens/:id')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   updateItem(@Param('id') itemId: string, @Body() dto: UpdateEstoqueItemDto, @Req() req: any) {
     return this.estoqueService.updateItem(itemId, dto, req.user.tenantId);
   }
 
   @Get('alertas/baixo-estoque')
-  @Roles('ADMIN', 'ZELADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   listBaixoEstoque(@Req() req: any) {
     return this.estoqueService.listBaixoEstoque(req.user.tenantId);
   }
 
   @Post('movimentos')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   createMovimento(@Body() dto: CreateEstoqueMovimentoDto, @Req() req: any) {
     return this.estoqueService.createMovimento(dto, req.user);
   }
 
   @Get('movimentos')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   listMovimentos(@Query() filters: ListEstoqueMovimentosDto, @Req() req: any) {
     return this.estoqueService.listMovimentos(filters, req.user.tenantId);
   }
@@ -60,13 +60,13 @@ export class EstoqueController {
   }
 
   @Get('solicitacoes')
-  @Roles('ADMIN', 'ZELADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   listSolicitacoes(@Query() filters: ListEstoqueSolicitacoesDto, @Req() req: any) {
     return this.estoqueService.listSolicitacoes(filters, req.user);
   }
 
   @Patch('solicitacoes/:id/status')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   updateSolicitacaoStatus(
     @Param('id') solicitacaoId: string,
     @Body() dto: UpdateEstoqueSolicitacaoStatusDto,

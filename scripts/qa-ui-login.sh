@@ -138,6 +138,7 @@ fi
 echo "== QA UI Login + Tema =="
 
 check_contains "$LOGIN_FILE" "Perfil sindico no card de login" "Perfil SÍNDICO"
+check_contains "$LOGIN_FILE" "Perfil sindica profissional no card de login" "Perfil MULTI-CONDOMÍNIO"
 check_contains "$LOGIN_FILE" "Perfil plataforma no card de login" "Perfil PLATAFORMA"
 check_contains "$LOGIN_FILE" "Login possui seletor de condominio" "Condomínio"
 check_contains "$LOGIN_FILE" "Login informa escopo global para plataforma" "Escopo global da plataforma"
@@ -149,6 +150,7 @@ check_contains "$LOGIN_FILE" "Clique no perfil alterna abertura/fechamento" "onA
 check_contains "$LOGIN_FILE" "Formulario renderiza somente quando ativo" "{active && ("
 check_contains "$LOGIN_FILE" "Reset de portal no pageshow (cache navegador)" "window.addEventListener('pageshow', resetPortal);"
 check_contains "$APP_FILE" "Rota de gestao central de condominios da plataforma declarada" "path=\"/plataforma/condominios\""
+check_contains "$APP_FILE" "Rota do dashboard da sindica profissional declarada" "path=\"/profissional/dashboard\""
 check_contains "$PLATFORM_FILE" "Pagina da plataforma declarada" "Gestão Central de Condomínios"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma lista endpoint admin" "api.get('/condominios/admin')"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma cria condominio" "api.post('/condominios/admin', payload)"

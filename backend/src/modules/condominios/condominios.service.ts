@@ -36,6 +36,53 @@ export class CondominiosService {
     });
   }
 
+  async listAccessible(userId: string, role: string, activeTenantId: string) {
+    const normalizedRole = String(role || '').trim().toUpperCase();
+
+    if (normalizedRole === 'SUPER_ADMIN') {
+      return this.listAll();
+    }
+
+    if (normalizedRole === 'SINDICO_PROFISSIONAL') {
+      const accesses = await this.prisma.userCondominioAcesso.findMany({
+        where: { userId },
+        select: { tenantId: true },
+      });
+
+      const tenantIds = accesses.map((item) => item.tenantId);
+      if (!tenantIds.length) {
+        return [];
+      }
+
+      return this.prisma.condominio.findMany({
+        where: { id: { in: tenantIds } },
+        orderBy: [{ nome: 'asc' }],
+        select: {
+          id: true,
+          slug: true,
+          nome: true,
+          dominio: true,
+          ativo: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    }
+
+    return this.prisma.condominio.findMany({
+      where: { id: activeTenantId },
+      select: {
+        id: true,
+        slug: true,
+        nome: true,
+        dominio: true,
+        ativo: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
   async createGlobal(data: CreateCondominioDto) {
     try {
       return await this.prisma.condominio.create({

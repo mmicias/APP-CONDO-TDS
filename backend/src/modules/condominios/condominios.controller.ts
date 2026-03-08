@@ -18,16 +18,23 @@ export class CondominiosController {
 
   @Get('current')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   getCurrent(@Req() req: any) {
     return this.condominiosService.getCurrent(req.user.tenantId);
   }
 
   @Patch('current')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   updateCurrent(@Body() data: UpdateCondominioDto, @Req() req: any) {
     return this.condominiosService.updateCurrent(req.user.tenantId, data);
+  }
+
+  @Get('accessible')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN')
+  listAccessible(@Req() req: any) {
+    return this.condominiosService.listAccessible(req.user.sub, req.user.role, req.user.tenantId);
   }
 
   @Get('admin')

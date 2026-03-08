@@ -98,7 +98,7 @@ export class OcorrenciasController {
 
   @Post()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
@@ -148,7 +148,7 @@ export class OcorrenciasController {
 
   @Get()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'MORADOR', 'ZELADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR', 'ZELADOR')
   findAll(@Req() req: any) {
     if (req.user.role === 'ADMIN' || req.user.role === 'ZELADOR') {
       return this.ocorrenciasService.findAll(req.user.tenantId);
@@ -158,7 +158,7 @@ export class OcorrenciasController {
 
   @Patch(':id/status')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'ZELADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   updateStatus(@Param('id') id: string, @Body() dto: UpdateOcorrenciaStatusDto, @Req() req: any) {
     return this.ocorrenciasService.updateStatus(
       id,
@@ -172,7 +172,7 @@ export class OcorrenciasController {
 
   @Delete(':id')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   async remove(@Param('id') id: string, @Req() req: any) {
     return this.ocorrenciasService.remove(id, req.user.tenantId);
   }

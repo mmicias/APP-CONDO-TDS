@@ -13,19 +13,19 @@ export class ServicosAgendadosController {
   constructor(private readonly servicosAgendadosService: ServicosAgendadosService) {}
 
   @Post()
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   create(@Body() dto: CreateServicoAgendadoDto, @Req() req: any) {
     return this.servicosAgendadosService.create(dto, req.user);
   }
 
   @Get()
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   findAll(@Query() filters: ListServicosAgendadosDto, @Req() req: any) {
     return this.servicosAgendadosService.findAll(filters, req.user.tenantId);
   }
 
   @Patch(':id/fechar')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   fechar(@Param('id') id: string, @Body() dto: FecharServicoAgendadoDto, @Req() req: any) {
     return this.servicosAgendadosService.fechar(id, dto, req.user);
   }

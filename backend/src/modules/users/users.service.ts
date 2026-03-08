@@ -3,6 +3,8 @@ import { PrismaService } from '../../database/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { CreateProfissionalDto } from './dto/create-profissional.dto';
+import { UpdateProfissionalDto } from './dto/update-profissional.dto';
 
 @Injectable()
 export class UsersService {
@@ -163,6 +165,156 @@ export class UsersService {
     }
   }
 
+  async findAllProfissionais() {
+    const profissionais = await this.prisma.user.findMany({
+      where: { role: 'SINDICO_PROFISSIONAL' },
+      select: {
+        id: true,
+        nome: true,
+        email: true,
+        cpf: true,
+        createdAt: true,
+        acessosCondominio: {
+          select: { tenantId: true },
+        },
+      },
+      orderBy: { nome: 'asc' },
+    });
+
+    const tenantIds = Array.from(
+      new Set(profissionais.flatMap((item) => item.acessosCondominio.map((acesso) => acesso.tenantId))),
+    );
+
+    const condominios = tenantIds.length
+      ? await this.prisma.condominio.findMany({
+          where: { id: { in: tenantIds } },
+          select: { id: true, nome: true, slug: true, dominio: true, ativo: true },
+        })
+      : [];
+
+    const byId = new Map(condominios.map((item) => [item.id, item]));
+
+    return profissionais.map((item) => ({
+      ...item,
+      tenantIds: item.acessosCondominio.map((acesso) => acesso.tenantId),
+      condominios: item.acessosCondominio
+        .map((acesso) => byId.get(acesso.tenantId))
+        .filter(Boolean),
+    }));
+  }
+
+  async createProfissional(data: CreateProfissionalDto) {
+    const nome = this.normalizeRequiredText(data.nome, 'Nome');
+    const email = this.normalizeEmail(data.email);
+    const cpf = this.normalizeCpf(data.cpf);
+    const tenantIds = await this.validateTenantIds(data.tenantIds);
+    const cargo = this.normalizeOptionalText(data.cargo) || 'Síndica Profissional';
+
+    if (cpf.length !== 11) {
+      throw new BadRequestException('CPF inválido');
+    }
+
+    try {
+      const hashedPassword = await bcrypt.hash(data.password, 10);
+      const profissional = await this.prisma.user.create({
+        data: {
+          nome,
+          email,
+          cpf,
+          apto: 'Carteira',
+          bloco: cargo,
+          tenantId: 'platform',
+          role: 'SINDICO_PROFISSIONAL',
+          password: hashedPassword,
+          acessosCondominio: {
+            create: tenantIds.map((tenantId) => ({ tenantId })),
+          },
+        },
+        select: {
+          id: true,
+          nome: true,
+          email: true,
+          cpf: true,
+          role: true,
+        },
+      });
+
+      return profissional;
+    } catch (e: any) {
+      if (e?.code === 'P2002') {
+        throw new ConflictException(this.buildConflictMessage(e, 'SINDICO_PROFISSIONAL'));
+      }
+      throw e;
+    }
+  }
+
+  async updateProfissional(id: string, data: UpdateProfissionalDto) {
+    const existing = await this.prisma.user.findFirst({
+      where: { id, role: 'SINDICO_PROFISSIONAL' },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Síndica profissional não encontrada.');
+    }
+
+    const updateData: Record<string, any> = {};
+
+    if (typeof data.nome === 'string') {
+      updateData.nome = this.normalizeRequiredText(data.nome, 'Nome');
+    }
+    if (typeof data.email === 'string') {
+      updateData.email = this.normalizeEmail(data.email);
+    }
+    if (typeof data.cpf === 'string') {
+      const cpf = this.normalizeCpf(data.cpf);
+      if (cpf.length !== 11) {
+        throw new BadRequestException('CPF inválido');
+      }
+      updateData.cpf = cpf;
+    }
+    if (typeof data.cargo === 'string') {
+      updateData.bloco = this.normalizeOptionalText(data.cargo) || 'Síndica Profissional';
+    }
+    if (typeof data.password === 'string' && data.password.trim()) {
+      updateData.password = await bcrypt.hash(data.password, 10);
+    }
+
+    const tenantIds = Array.isArray(data.tenantIds) ? await this.validateTenantIds(data.tenantIds) : null;
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.user.update({
+          where: { id },
+          data: updateData,
+          select: {
+            id: true,
+            nome: true,
+            email: true,
+            cpf: true,
+            role: true,
+          },
+        });
+
+        if (tenantIds) {
+          await tx.userCondominioAcesso.deleteMany({ where: { userId: id } });
+          if (tenantIds.length) {
+            await tx.userCondominioAcesso.createMany({
+              data: tenantIds.map((tenantId) => ({ userId: id, tenantId })),
+            });
+          }
+        }
+
+        return updated;
+      });
+    } catch (e: any) {
+      if (e?.code === 'P2002') {
+        throw new ConflictException(this.buildConflictMessage(e, 'SINDICO_PROFISSIONAL'));
+      }
+      throw e;
+    }
+  }
+
   private normalizeEmail(email: string): string {
     const normalized = (email || '').trim().toLowerCase();
     if (!normalized) {
@@ -183,9 +335,14 @@ export class UsersService {
     return /^[A-Z0-9._-]{3,40}$/.test(matricula);
   }
 
-  private normalizeRole(role: unknown): 'ADMIN' | 'MORADOR' | 'ZELADOR' {
+  private normalizeRole(role: unknown): 'ADMIN' | 'MORADOR' | 'SINDICO_PROFISSIONAL' | 'ZELADOR' {
     const normalizedRole = String(role || 'MORADOR').trim().toUpperCase();
-    if (normalizedRole === 'ADMIN' || normalizedRole === 'MORADOR' || normalizedRole === 'ZELADOR') {
+    if (
+      normalizedRole === 'ADMIN' ||
+      normalizedRole === 'MORADOR' ||
+      normalizedRole === 'SINDICO_PROFISSIONAL' ||
+      normalizedRole === 'ZELADOR'
+    ) {
       return normalizedRole;
     }
     return 'MORADOR';
@@ -199,7 +356,7 @@ export class UsersService {
     return normalized;
   }
 
-  private buildConflictMessage(error: any, role: 'ADMIN' | 'MORADOR' | 'ZELADOR'): string {
+  private buildConflictMessage(error: any, role: 'ADMIN' | 'MORADOR' | 'SINDICO_PROFISSIONAL' | 'ZELADOR'): string {
     const targets = this.extractUniqueTargets(error);
     const hasEmail = this.hasUniqueTarget(targets, 'email');
     const hasCpf = this.hasUniqueTarget(targets, 'cpf');
@@ -209,6 +366,19 @@ export class UsersService {
         return 'Matrícula (login) já cadastrada para outro zelador.';
       }
       return 'Já existe um zelador com os mesmos dados de acesso.';
+    }
+
+    if (role === 'SINDICO_PROFISSIONAL') {
+      if (hasEmail && hasCpf) {
+        return 'E-mail e CPF já cadastrados para outra síndica profissional.';
+      }
+      if (hasEmail) {
+        return 'E-mail já cadastrado para outra síndica profissional.';
+      }
+      if (hasCpf) {
+        return 'CPF já cadastrado para outra síndica profissional.';
+      }
+      return 'Já existe uma síndica profissional com os mesmos dados.';
     }
 
     if (hasEmail && hasCpf) {
@@ -238,6 +408,30 @@ export class UsersService {
   private hasUniqueTarget(targets: string[], field: string): boolean {
     const needle = field.toLowerCase();
     return targets.some((target) => target === needle || target.includes(needle));
+  }
+
+  private normalizeOptionalText(value?: string): string {
+    return (value || '').trim();
+  }
+
+  private async validateTenantIds(tenantIds: string[]): Promise<string[]> {
+    const normalized = Array.from(new Set((tenantIds || []).map((item) => (item || '').trim()).filter(Boolean)));
+    if (!normalized.length) {
+      throw new BadRequestException('Selecione ao menos um condomínio para a carteira profissional.');
+    }
+
+    const found = await this.prisma.condominio.findMany({
+      where: { id: { in: normalized } },
+      select: { id: true },
+    });
+
+    const foundIds = new Set(found.map((item) => item.id));
+    const missing = normalized.filter((item) => !foundIds.has(item));
+    if (missing.length) {
+      throw new BadRequestException(`Condomínios inválidos: ${missing.join(', ')}`);
+    }
+
+    return normalized;
   }
 
   private async getMoradorDeletionBlockerSummary(userId: string, tenantId: string): Promise<string | null> {

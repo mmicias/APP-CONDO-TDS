@@ -28,7 +28,7 @@ type SsePayload = AuthPayload & {
   typ: 'sse';
 };
 
-type AppPortal = 'MORADOR' | 'ZELADOR' | 'ADMIN' | 'SUPER_ADMIN';
+type AppPortal = 'MORADOR' | 'ZELADOR' | 'ADMIN' | 'SINDICO_PROFISSIONAL' | 'SUPER_ADMIN';
 type OtpChannel = 'SMS' | 'WHATSAPP';
 type ForgotPasswordChannel = 'EMAIL' | 'WHATSAPP';
 
@@ -50,7 +50,10 @@ export class AuthService {
 
   async signIn(identifier: string, password: string, portal?: AppPortal, tenantIdInput?: string) {
     const requestedPortal = portal ? this.normalizePortal(portal) : undefined;
-    const tenantId = requestedPortal === 'SUPER_ADMIN' ? undefined : await this.resolveTenantId(tenantIdInput);
+    const tenantId =
+      requestedPortal === 'SUPER_ADMIN' || requestedPortal === 'SINDICO_PROFISSIONAL'
+        ? undefined
+        : await this.resolveTenantId(tenantIdInput);
     const candidates = await this.findUsersForSignIn(identifier, requestedPortal, tenantId);
     const user = await this.resolveUserByPassword(candidates, password);
 
@@ -69,7 +72,10 @@ export class AuthService {
       throw new UnauthorizedException('Credenciais inválidas para o portal selecionado');
     }
 
-    const resolvedTenantId = user.tenantId || this.getDefaultTenantId();
+    const resolvedTenantId =
+      requestedPortal === 'SINDICO_PROFISSIONAL'
+        ? await this.resolveProfessionalTenantId(user.id, tenantIdInput)
+        : user.tenantId || this.getDefaultTenantId();
     const payload: AuthPayload = {
       sub: user.id,
       email: user.email,
@@ -527,14 +533,19 @@ export class AuthService {
     const users = await this.prisma.user.findMany({
       where: {
         email: normalizedEmail,
+        ...(portal === 'SINDICO_PROFISSIONAL' ? { role: 'SINDICO_PROFISSIONAL' } : {}),
         ...(portal === 'SUPER_ADMIN' ? { role: 'SUPER_ADMIN' } : {}),
-        ...(portal !== 'SUPER_ADMIN' && preferredTenantId ? { tenantId: preferredTenantId } : {}),
+        ...(portal !== 'SUPER_ADMIN' && portal !== 'SINDICO_PROFISSIONAL' && preferredTenantId
+          ? { tenantId: preferredTenantId }
+          : {}),
       },
       orderBy: { createdAt: 'desc' },
       take: 10,
     });
 
-    return portal === 'SUPER_ADMIN' ? users : this.prioritizeUsersByTenant(users, preferredTenantId);
+    return portal === 'SUPER_ADMIN' || portal === 'SINDICO_PROFISSIONAL'
+      ? users
+      : this.prioritizeUsersByTenant(users, preferredTenantId);
   }
 
   private async resolveUserByPassword(users: User[], password: string): Promise<User | null> {
@@ -614,10 +625,82 @@ export class AuthService {
 
   private normalizePortal(portal: unknown): AppPortal {
     const normalized = String(portal || '').trim().toUpperCase();
-    if (normalized === 'MORADOR' || normalized === 'ZELADOR' || normalized === 'ADMIN' || normalized === 'SUPER_ADMIN') {
+    if (
+      normalized === 'MORADOR' ||
+      normalized === 'ZELADOR' ||
+      normalized === 'ADMIN' ||
+      normalized === 'SINDICO_PROFISSIONAL' ||
+      normalized === 'SUPER_ADMIN'
+    ) {
       return normalized;
     }
     throw new BadRequestException('Portal inválido');
+  }
+
+  async switchTenant(userId: string, role: string, tenantIdInput: string) {
+    const normalizedRole = String(role || '').trim().toUpperCase();
+    const tenantId = await this.resolveTenantId(tenantIdInput);
+
+    if (normalizedRole === 'SINDICO_PROFISSIONAL') {
+      const allowed = await this.prisma.userCondominioAcesso.findFirst({
+        where: { userId, tenantId },
+        select: { id: true },
+      });
+
+      if (!allowed) {
+        throw new UnauthorizedException('Você não possui acesso ao condomínio selecionado.');
+      }
+    } else if (normalizedRole !== 'SUPER_ADMIN') {
+      throw new UnauthorizedException('Troca de condomínio não disponível para este perfil.');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, nome: true, email: true, role: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Usuário não encontrado.');
+    }
+
+    const payload: AuthPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      tenantId,
+    };
+
+    return {
+      access_token: await this.jwtService.signAsync(payload),
+      user: { id: user.id, nome: user.nome, role: user.role, tenantId },
+    };
+  }
+
+  private async resolveProfessionalTenantId(userId: string, tenantIdInput?: string): Promise<string> {
+    const requestedTenantId = this.normalizeTenantId(tenantIdInput);
+    const accesses = await this.prisma.userCondominioAcesso.findMany({
+      where: { userId },
+      select: { tenantId: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    if (!accesses.length) {
+      throw new UnauthorizedException('Nenhum condomínio vinculado ao perfil profissional.');
+    }
+
+    if (requestedTenantId) {
+      const matched = accesses.find((item) => item.tenantId === requestedTenantId);
+      if (!matched) {
+        throw new UnauthorizedException('Condomínio inválido para a carteira da síndica profissional.');
+      }
+      return requestedTenantId;
+    }
+
+    if (accesses.length === 1) {
+      return accesses[0].tenantId;
+    }
+
+    throw new BadRequestException('Selecione o condomínio para continuar.');
   }
 
   private normalizeForgotPasswordChannel(channel?: unknown): ForgotPasswordChannel {

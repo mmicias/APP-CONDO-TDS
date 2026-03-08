@@ -107,7 +107,7 @@ export class MoradorController {
 
   @Post()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   @UseInterceptors(
     FileFieldsInterceptor(
       [
@@ -127,14 +127,14 @@ export class MoradorController {
 
   @Get()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   findAll(@Req() req: any, @Query() filters: ListMoradorAvisosDto) {
     return this.moradorService.findAll(req.user, filters);
   }
 
   @Patch(':id')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   @UseInterceptors(
     FileFieldsInterceptor(
       [
@@ -155,7 +155,7 @@ export class MoradorController {
 
   @Patch(':id/status')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   updateStatus(@Req() req: any, @Param('id') avisoId: string, @Body() dto: UpdateMoradorAvisoStatusDto) {
     return this.moradorService.updateStatus(req.user, avisoId, dto.status);
   }

@@ -6,6 +6,7 @@ WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClock
 CENTRAL_FILE="${CENTRAL_FILE:-frontend/src/pages/AdminSolicitacoesCentral.tsx}"
 ZELADORIA_FILE="${ZELADORIA_FILE:-frontend/src/pages/Zeladoria.tsx}"
 CONDOMINIO_FILE="${CONDOMINIO_FILE:-frontend/src/pages/AdminCondominio.tsx}"
+PLATFORM_FILE="${PLATFORM_FILE:-frontend/src/pages/PlatformCondominios.tsx}"
 
 PASS=0
 FAIL=0
@@ -103,6 +104,11 @@ if [ ! -f "$CONDOMINIO_FILE" ]; then
   exit 1
 fi
 
+if [ ! -f "$PLATFORM_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $PLATFORM_FILE"
+  exit 1
+fi
+
 echo "== QA UI Dashboard Admin =="
 echo "Arquivo: $DASHBOARD_FILE"
 
@@ -138,6 +144,11 @@ check_contains_in_file "$ZELADORIA_FILE" "Zeladoria permite abrir camera do disp
 check_contains_in_file "$ZELADORIA_FILE" "Zeladoria oferece acao abrir camera" "Abrir câmera do dispositivo"
 check_contains_in_file "$ZELADORIA_FILE" "Zeladoria mantem selecao de arquivos existentes" "Selecionar arquivos existentes"
 check_contains "Atalho Condominio presente em servicos do condominio" "to=\"/admin/condominio\""
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard carrega condominios acessiveis" "listarCondominiosAcessiveis()"
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard permite troca de condominio" "switchTenant(nextTenantId)"
+check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma lista sindicas profissionais" "api.get('/users/platform/profissionais')"
+check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma cria sindica profissional" "api.post('/users/platform/profissionais', payload)"
+check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma atualiza sindica profissional" 'api.patch(`/users/platform/profissionais/${editingProfissionalId}`'
 check_not_contains "Modal Criar Usuarios e Status removido" "Criar Usuários e Status"
 check_contains "Widget clima/hora importado no dashboard" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
 check_contains "Widget clima/hora renderizado no dashboard" "<WeatherClockWidget className=\"mb-8\" />"

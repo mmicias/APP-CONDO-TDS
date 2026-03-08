@@ -60,14 +60,14 @@ export class AnunciosController {
 
   @Get()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   findAll(@Req() req: any) {
     return this.anunciosService.findAll(req.user.tenantId);
   }
 
   @Post()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   @UseInterceptors(FileInterceptor('file', anuncioUploadOptions))
   async create(@UploadedFile() file: Express.Multer.File, @Body('whatsapp') whatsapp: string, @Req() req: any) {
     if (!file) {
@@ -91,7 +91,7 @@ export class AnunciosController {
 
   @Patch(':id')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   @UseInterceptors(FileInterceptor('file', anuncioUploadOptions))
   async update(@Param('id') id: string, @UploadedFile() file: Express.Multer.File, @Body() body: any, @Req() req: any) {
     const fileUrl = file ? `/uploads/anuncios/${file.filename}` : undefined;
@@ -104,7 +104,7 @@ export class AnunciosController {
 
   @Delete(':id')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   remove(@Param('id') id: string, @Req() req: any) {
     return this.anunciosService.remove(id, req.user.tenantId);
   }

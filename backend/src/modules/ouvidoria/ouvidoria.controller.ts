@@ -68,7 +68,7 @@ export class OuvidoriaController {
 
   @Patch('moradores/:id/responder')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   async responderMorador(
     @Param('id') id: string,
     @Body('respostaAdmin') respostaAdmin: string | undefined,
@@ -89,7 +89,7 @@ export class OuvidoriaController {
 
   @Get('solicitacoes-zelador')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'ZELADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')
   async findSolicitacoesZelador(@Req() req: any) {
     const userId = req.user.sub || req.user.id;
     return this.ouvidoriaService.listSolicitacoesZelador(req.user.tenantId, req.user.role, userId);
@@ -97,7 +97,7 @@ export class OuvidoriaController {
 
   @Patch('solicitacoes-zelador/:id/responder')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   async responderSolicitacaoZelador(
     @Param('id') id: string,
     @Body('respostaAdmin') respostaAdmin: string | undefined,
@@ -138,7 +138,7 @@ export class OuvidoriaController {
 
   @Patch(':id/responder')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
   async responder(
     @Param('id') id: string,
     @Body('respostaAdmin') respostaAdmin: string | undefined,
