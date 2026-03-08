@@ -44,6 +44,9 @@ B64
 docs_code=$(curl -s -o /tmp/qa_docs.json -w "%{http_code}" "$API/docs")
 check_code "API docs" "$docs_code" "200"
 
+condominios_public_code=$(curl -s -o /tmp/qa_condominios_public.json -w "%{http_code}" "$API/condominios/public")
+check_code "Condominios public list" "$condominios_public_code" "200"
+
 front_code=$(curl_front_code /tmp/qa_front.html "$FRONT")
 check_code_in_set "Frontend root" "$front_code" "$FRONT_EXPECTED_CODES"
 

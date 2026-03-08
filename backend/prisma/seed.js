@@ -12,6 +12,8 @@ async function main() {
   const adminApto = process.env.SEED_ADMIN_APTO || "00";
   const adminBloco = process.env.SEED_ADMIN_BLOCO || "Adm";
   const tenantId = process.env.SEED_TENANT_ID || process.env.TENANT_DEFAULT_ID || "tenant-default";
+  const tenantSlug = process.env.SEED_TENANT_SLUG || "terra-do-sol";
+  const tenantNome = process.env.SEED_TENANT_NOME || "Condomínio Terra do Sol";
   const adminPassword =
     process.env.SEED_ADMIN_PASSWORD || (nodeEnv === "production" ? undefined : "admin123");
 
@@ -20,6 +22,21 @@ async function main() {
   }
 
   const passwordHash = await bcrypt.hash(adminPassword, 10);
+
+  await prisma.condominio.upsert({
+    where: { id: tenantId },
+    update: {
+      slug: tenantSlug,
+      nome: tenantNome,
+      ativo: true,
+    },
+    create: {
+      id: tenantId,
+      slug: tenantSlug,
+      nome: tenantNome,
+      ativo: true,
+    },
+  });
 
   const admin = await prisma.user.upsert({
     where: {

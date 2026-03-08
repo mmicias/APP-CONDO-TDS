@@ -2,6 +2,11 @@ import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MinLength, ValidateIf 
 import { ApiProperty } from '@nestjs/swagger';
 
 export class LoginDto {
+  @ApiProperty({ required: false, example: 'tenant-default' })
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
+
   @ApiProperty({ required: false, example: 'admin@condo.com' })
   @ValidateIf((o) => !o.matricula)
   @IsEmail({}, { message: 'E-mail inválido' })

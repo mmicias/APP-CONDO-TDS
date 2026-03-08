@@ -91,6 +91,18 @@ enum PrioridadeSolicitacaoEstoque {
   ALTA
 }
 
+model Condominio {
+  id        String   @id
+  slug      String   @unique
+  nome      String
+  dominio   String?
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ativo, nome])
+}
+
 model User {
   id              String    @id @default(uuid())
   tenantId        String    @default("tenant-default")

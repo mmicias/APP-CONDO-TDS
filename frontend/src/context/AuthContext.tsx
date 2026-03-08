@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
 import { AppRole, normalizeRole } from '../utils/access';
 import { FEATURE_MORADOR_MODULE } from '../utils/features';
+import { getSelectedTenantId, setSelectedTenantId } from '../services/condominios';
 
 const TOKEN_STORAGE_KEY = '@CondoApp:token';
 const USER_STORAGE_KEY = '@CondoApp:user';
@@ -26,8 +27,8 @@ interface OtpRequestResult {
 interface AuthContextData {
   signed: boolean;
   user: User | null;
-  login(identifier: string, password: string, portal?: AppRole): Promise<User>;
-  requestLoginOtp(phone: string, channel?: OtpChannel, portal?: 'MORADOR'): Promise<OtpRequestResult>;
+  login(identifier: string, password: string, portal?: AppRole, tenantId?: string): Promise<User>;
+  requestLoginOtp(phone: string, channel?: OtpChannel, portal?: 'MORADOR', tenantId?: string): Promise<OtpRequestResult>;
   verifyLoginOtp(challengeId: string, code: string, portal?: 'MORADOR'): Promise<User>;
   logout(): void;
   loading: boolean;
@@ -78,14 +79,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     api.defaults.headers.Authorization = `Bearer ${accessToken}`;
 
     setUser(userToSave);
+    if (userToSave.tenantId) {
+      setSelectedTenantId(userToSave.tenantId);
+    }
     return userToSave;
   };
 
-  async function login(identifier: string, password: string, portal?: AppRole): Promise<User> {
+  async function login(identifier: string, password: string, portal?: AppRole, tenantId?: string): Promise<User> {
+    const resolvedTenantId = (tenantId || getSelectedTenantId()).trim();
     const payload =
       portal === 'ZELADOR'
-        ? { matricula: identifier, password, portal }
-        : { email: identifier, password, portal };
+        ? { matricula: identifier, password, portal, tenantId: resolvedTenantId || undefined }
+        : { email: identifier, password, portal, tenantId: resolvedTenantId || undefined };
 
     const response = await api.post('/auth/login', payload);
     const { access_token, user: userData } = response.data;
@@ -96,11 +101,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     phone: string,
     channel: OtpChannel = 'WHATSAPP',
     portal: 'MORADOR' = 'MORADOR',
+    tenantId?: string,
   ): Promise<OtpRequestResult> {
+    const resolvedTenantId = (tenantId || getSelectedTenantId()).trim();
     const response = await api.post('/auth/login/otp/request', {
       phone,
       channel,
       portal,
+      tenantId: resolvedTenantId || undefined,
     });
 
     return {

@@ -2,6 +2,11 @@ import { IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class RequestLoginOtpDto {
+  @ApiProperty({ required: false, example: 'tenant-default' })
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
+
   @ApiProperty({ example: '+5511999999999' })
   @IsString()
   @IsNotEmpty({ message: 'O telefone é obrigatório' })

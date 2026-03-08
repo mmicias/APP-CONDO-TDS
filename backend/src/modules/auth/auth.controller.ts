@@ -16,16 +16,22 @@ export class AuthController {
   @Post('login')
   async signIn(@Body() loginDto: LoginDto) {
     const identifier = loginDto.email ?? loginDto.matricula ?? '';
-    return this.authService.signIn(identifier, loginDto.password, loginDto.portal);
+    return this.authService.signIn(identifier, loginDto.password, loginDto.portal, loginDto.tenantId);
   }
 
   @HttpCode(HttpStatus.OK)
   @Post('login/otp/request')
   async requestLoginOtp(@Body() dto: RequestLoginOtpDto, @Req() req: any) {
-    return this.authService.requestLoginOtp(dto.phone, dto.channel, dto.portal, {
-      ip: req.ip,
-      userAgent: req.headers?.['user-agent'] ?? '',
-    });
+    return this.authService.requestLoginOtp(
+      dto.phone,
+      dto.channel,
+      dto.portal,
+      {
+        ip: req.ip,
+        userAgent: req.headers?.['user-agent'] ?? '',
+      },
+      dto.tenantId,
+    );
   }
 
   @HttpCode(HttpStatus.OK)
@@ -41,7 +47,7 @@ export class AuthController {
 
   @Post('forgot-password')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
-    return this.authService.forgotPassword(dto.email, dto.phone, dto.channel);
+    return this.authService.forgotPassword(dto.email, dto.phone, dto.channel, dto.tenantId);
   }
 
   @Post('reset-password')

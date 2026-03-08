@@ -1,10 +1,17 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building, CreditCard, Lock, Mail, Smartphone, User, Users, Wrench } from 'lucide-react';
 import api from '../services/api';
+import {
+  CondominioPublico,
+  getSelectedTenantId,
+  listarCondominiosPublicos,
+  setSelectedTenantId,
+} from '../services/condominios';
 
 type RegisterFormData = {
+  tenantId: string;
   nome: string;
   email: string;
   phone?: string;
@@ -20,11 +27,31 @@ function normalizeCpf(value: string): string {
 
 export const RegisterPage = () => {
   const navigate = useNavigate();
+  const [condominios, setCondominios] = useState<CondominioPublico[]>([]);
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormData>();
+  const tenantIdRegister = register('tenantId', {
+    required: 'Selecione o condomínio',
+  });
+
+  useEffect(() => {
+    const loadCondominios = async () => {
+      const items = await listarCondominiosPublicos();
+      setCondominios(items);
+      const storedTenantId = getSelectedTenantId();
+      const nextTenantId = items.find((item) => item.id === storedTenantId)?.id || items[0]?.id || '';
+      if (nextTenantId) {
+        setValue('tenantId', nextTenantId);
+        setSelectedTenantId(nextTenantId);
+      }
+    };
+
+    void loadCondominios();
+  }, [setValue]);
 
   const onSubmit = async (rawData: RegisterFormData) => {
     const payload = {
@@ -35,6 +62,7 @@ export const RegisterPage = () => {
       cpf: normalizeCpf(rawData.cpf),
       apto: rawData.apto.trim(),
       bloco: rawData.bloco.trim(),
+      tenantId: rawData.tenantId.trim(),
     };
 
     try {
@@ -92,6 +120,28 @@ export const RegisterPage = () => {
             <p className="text-slate-500 text-sm mb-6">Preencha os dados abaixo para ativar seu acesso.</p>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+              <div className="relative">
+                <Building className="absolute left-3 top-3 text-slate-400" size={18} />
+                <select
+                  {...tenantIdRegister}
+                  className={`w-full pl-10 pr-4 py-2.5 border rounded-xl outline-none focus:ring-2 appearance-none ${
+                    errors.tenantId ? 'border-red-500 focus:ring-red-100' : 'border-slate-200 focus:ring-blue-100'
+                  }`}
+                  onChange={(event) => {
+                    tenantIdRegister.onChange(event);
+                    setSelectedTenantId(event.target.value);
+                  }}
+                >
+                  <option value="">Selecione o condomínio</option>
+                  {condominios.map((condominio) => (
+                    <option key={condominio.id} value={condominio.id}>
+                      {condominio.nome}
+                    </option>
+                  ))}
+                </select>
+                {errors.tenantId && <p className="mt-1 text-xs text-red-600">{errors.tenantId.message}</p>}
+              </div>
+
               <div className="relative">
                 <User className="absolute left-3 top-3 text-slate-400" size={18} />
                 <input

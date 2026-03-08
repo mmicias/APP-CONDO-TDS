@@ -48,9 +48,10 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  async signIn(identifier: string, password: string, portal?: AppPortal) {
+  async signIn(identifier: string, password: string, portal?: AppPortal, tenantIdInput?: string) {
     const requestedPortal = portal ? this.normalizePortal(portal) : undefined;
-    const candidates = await this.findUsersForSignIn(identifier, requestedPortal);
+    const tenantId = await this.resolveTenantId(tenantIdInput);
+    const candidates = await this.findUsersForSignIn(identifier, requestedPortal, tenantId);
     const user = await this.resolveUserByPassword(candidates, password);
 
     if (!user) {
@@ -68,21 +69,27 @@ export class AuthService {
       throw new UnauthorizedException('Credenciais inválidas para o portal selecionado');
     }
 
-    const tenantId = user.tenantId || this.getDefaultTenantId();
+    const resolvedTenantId = user.tenantId || this.getDefaultTenantId();
     const payload: AuthPayload = {
       sub: user.id,
       email: user.email,
       role: user.role,
-      tenantId,
+      tenantId: resolvedTenantId,
     };
 
     return {
       access_token: await this.jwtService.signAsync(payload),
-      user: { id: user.id, nome: user.nome, role: user.role, tenantId },
+      user: { id: user.id, nome: user.nome, role: user.role, tenantId: resolvedTenantId },
     };
   }
 
-  async requestLoginOtp(phone: string, channel?: OtpChannel, portal?: 'MORADOR', context: OtpRequestContext = {}) {
+  async requestLoginOtp(
+    phone: string,
+    channel?: OtpChannel,
+    portal?: 'MORADOR',
+    context: OtpRequestContext = {},
+    tenantIdInput?: string,
+  ) {
     this.assertPhoneOtpEnabled();
 
     const normalizedPortal = this.normalizePortal(portal || 'MORADOR');
@@ -93,8 +100,9 @@ export class AuthService {
     const normalizedPhone = this.normalizePhoneE164(phone);
     const normalizedChannel = this.normalizeOtpChannel(channel || 'WHATSAPP');
     const otpProvider = this.getOtpProvider();
-    const user = await this.findPreferredUserByPhone(normalizedPhone, normalizedPortal);
-    const tenantId = user?.tenantId || this.getDefaultTenantId();
+    const requestedTenantId = await this.resolveTenantId(tenantIdInput);
+    const user = await this.findPreferredUserByPhone(normalizedPhone, normalizedPortal, requestedTenantId);
+    const tenantId = user?.tenantId || requestedTenantId;
     const now = new Date();
 
     const requestIp = this.normalizeRequestIp(context.ip);
@@ -314,6 +322,7 @@ export class AuthService {
     }
     const normalizedPhone = data.phone ? this.normalizePhoneE164(data.phone) : undefined;
     const normalizedCpf = this.normalizeCpf(data.cpf);
+    const tenantId = await this.resolveTenantId(data.tenantId);
     const nome = this.normalizeRequiredText(data.nome, 'Nome');
     const apto = this.normalizeRequiredText(data.apto, 'Apartamento');
     const bloco = this.normalizeRequiredText(data.bloco, 'Bloco');
@@ -334,7 +343,7 @@ export class AuthService {
           phoneE164: normalizedPhone,
           password: hashedPassword,
           role: 'MORADOR',
-          tenantId: this.getDefaultTenantId(),
+          tenantId,
         },
       });
 
@@ -354,7 +363,7 @@ export class AuthService {
     }
   }
 
-  async forgotPassword(email?: string, phone?: string, channel?: ForgotPasswordChannel) {
+  async forgotPassword(email?: string, phone?: string, channel?: ForgotPasswordChannel, tenantIdInput?: string) {
     const selectedChannel = this.normalizeForgotPasswordChannel(channel);
     const genericResponse = {
       message:
@@ -365,6 +374,7 @@ export class AuthService {
 
     const normalizedEmail = this.normalizeEmail(email || '');
     const normalizedPhone = phone ? this.normalizePhoneE164(phone) : undefined;
+    const tenantId = await this.resolveTenantId(tenantIdInput);
 
     if (selectedChannel === 'EMAIL' && !normalizedEmail) {
       return genericResponse;
@@ -376,8 +386,8 @@ export class AuthService {
     try {
       const user =
         selectedChannel === 'WHATSAPP'
-          ? await this.findUserForPasswordResetByPhone(normalizedPhone as string)
-          : await this.findUserForPasswordResetByEmail(normalizedEmail);
+          ? await this.findUserForPasswordResetByPhone(normalizedPhone as string, tenantId)
+          : await this.findUserForPasswordResetByEmail(normalizedEmail, tenantId);
 
       if (!user) {
         return genericResponse;
@@ -449,38 +459,47 @@ export class AuthService {
     return (email || '').trim().toLowerCase();
   }
 
+  private normalizeTenantId(tenantId?: string): string | undefined {
+    const normalized = (tenantId || '').trim();
+    return normalized || undefined;
+  }
+
   private normalizeMatricula(matricula: string): string {
     return (matricula || '').trim().toUpperCase();
   }
 
-  private async findUserForPasswordResetByEmail(email: string): Promise<User | null> {
+  private async findUserForPasswordResetByEmail(email: string, preferredTenantId?: string): Promise<User | null> {
     if (!email) return null;
 
     const users = await this.prisma.user.findMany({
-      where: { email },
+      where: {
+        email,
+        ...(preferredTenantId ? { tenantId: preferredTenantId } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       take: 20,
     });
 
-    return this.prioritizeUsersByTenant(users)[0] ?? null;
+    return this.prioritizeUsersByTenant(users, preferredTenantId)[0] ?? null;
   }
 
-  private async findUserForPasswordResetByPhone(phoneE164: string): Promise<User | null> {
+  private async findUserForPasswordResetByPhone(phoneE164: string, preferredTenantId?: string): Promise<User | null> {
     if (!phoneE164) return null;
 
     const users = await this.prisma.user.findMany({
       where: {
         phoneE164,
         role: 'MORADOR',
+        ...(preferredTenantId ? { tenantId: preferredTenantId } : {}),
       },
       orderBy: { createdAt: 'desc' },
       take: 20,
     });
 
-    return this.prioritizeUsersByTenant(users)[0] ?? null;
+    return this.prioritizeUsersByTenant(users, preferredTenantId)[0] ?? null;
   }
 
-  private async findUsersForSignIn(identifier: string, portal?: AppPortal): Promise<User[]> {
+  private async findUsersForSignIn(identifier: string, portal?: AppPortal, preferredTenantId?: string): Promise<User[]> {
     const rawIdentifier = (identifier || '').trim();
 
     if (!rawIdentifier) {
@@ -495,22 +514,26 @@ export class AuthService {
         where: {
           role: 'ZELADOR',
           cpf: matricula,
+          ...(preferredTenantId ? { tenantId: preferredTenantId } : {}),
         },
         orderBy: { createdAt: 'desc' },
         take: 10,
       });
 
-      return this.prioritizeUsersByTenant(users);
+      return this.prioritizeUsersByTenant(users, preferredTenantId);
     }
 
     const normalizedEmail = this.normalizeEmail(rawIdentifier);
     const users = await this.prisma.user.findMany({
-      where: { email: normalizedEmail },
+      where: {
+        email: normalizedEmail,
+        ...(preferredTenantId ? { tenantId: preferredTenantId } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       take: 10,
     });
 
-    return this.prioritizeUsersByTenant(users);
+    return this.prioritizeUsersByTenant(users, preferredTenantId);
   }
 
   private async resolveUserByPassword(users: User[], password: string): Promise<User | null> {
@@ -523,20 +546,25 @@ export class AuthService {
     return null;
   }
 
-  private async findPreferredUserByPhone(phoneE164: string, role: AppPortal): Promise<User | null> {
+  private async findPreferredUserByPhone(
+    phoneE164: string,
+    role: AppPortal,
+    preferredTenantId?: string,
+  ): Promise<User | null> {
     const users = await this.prisma.user.findMany({
       where: {
         phoneE164,
         role,
+        ...(preferredTenantId ? { tenantId: preferredTenantId } : {}),
       },
       orderBy: { createdAt: 'desc' },
       take: 20,
     });
 
-    return this.prioritizeUsersByTenant(users)[0] ?? null;
+    return this.prioritizeUsersByTenant(users, preferredTenantId)[0] ?? null;
   }
 
-  private prioritizeUsersByTenant(users: User[]): User[] {
+  private prioritizeUsersByTenant(users: User[], preferredTenantId?: string): User[] {
     const defaultTenantId = this.getDefaultTenantId();
     const uniqueUsers = new Map<string, User>();
 
@@ -547,8 +575,8 @@ export class AuthService {
     }
 
     return Array.from(uniqueUsers.values()).sort((left, right) => {
-      const leftPriority = left.tenantId === defaultTenantId ? 0 : 1;
-      const rightPriority = right.tenantId === defaultTenantId ? 0 : 1;
+      const leftPriority = left.tenantId === preferredTenantId ? 0 : left.tenantId === defaultTenantId ? 1 : 2;
+      const rightPriority = right.tenantId === preferredTenantId ? 0 : right.tenantId === defaultTenantId ? 1 : 2;
 
       if (leftPriority !== rightPriority) {
         return leftPriority - rightPriority;
@@ -556,6 +584,27 @@ export class AuthService {
 
       return right.createdAt.getTime() - left.createdAt.getTime();
     });
+  }
+
+  private async resolveTenantId(tenantIdInput?: string): Promise<string> {
+    const normalizedTenantId = this.normalizeTenantId(tenantIdInput);
+    if (!normalizedTenantId) {
+      return this.getDefaultTenantId();
+    }
+
+    const tenant = await this.prisma.condominio.findFirst({
+      where: {
+        id: normalizedTenantId,
+        ativo: true,
+      },
+      select: { id: true },
+    });
+
+    if (!tenant) {
+      throw new BadRequestException('Condomínio inválido');
+    }
+
+    return tenant.id;
   }
 
   private normalizeCpf(cpf: string): string {

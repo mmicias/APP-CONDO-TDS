@@ -3,6 +3,10 @@ import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, Matches, ValidateIf } 
 export class ForgotPasswordDto {
   @IsOptional()
   @IsString()
+  tenantId?: string;
+
+  @IsOptional()
+  @IsString()
   @IsIn(['EMAIL', 'WHATSAPP'], { message: 'Canal inválido para recuperação de senha' })
   channel?: 'EMAIL' | 'WHATSAPP';
 

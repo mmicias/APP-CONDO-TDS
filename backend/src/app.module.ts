@@ -18,6 +18,7 @@ import { HealthController } from './health.controller';
 import { ServicosAgendadosModule } from './modules/servicos-agendados/servicos-agendados.module';
 import { WhatsappGrupoModule } from './modules/whatsapp-grupo/whatsapp-grupo.module';
 import { EstoqueModule } from './modules/estoque/estoque.module';
+import { CondominiosModule } from './modules/condominios/condominios.module';
 
 // app.module.ts - REMOVA o bloco de providers que contém o APP_GUARD
 @Module({
@@ -38,6 +39,7 @@ import { EstoqueModule } from './modules/estoque/estoque.module';
     ServicosAgendadosModule,
     WhatsappGrupoModule,
     EstoqueModule,
+    CondominiosModule,
   ],
   controllers: [HealthController],
   providers: [],

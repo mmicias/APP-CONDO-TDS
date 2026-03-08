@@ -13,6 +13,12 @@ import {
   FEATURE_MORADOR_MODULE,
   FEATURE_MORADOR_PORTAL,
 } from '../utils/features';
+import {
+  CondominioPublico,
+  getSelectedTenantId,
+  listarCondominiosPublicos,
+  setSelectedTenantId,
+} from '../services/condominios';
 
 const loginSchema = z.object({
   identifier: z.string().min(3, 'Informe um identificador válido'),
@@ -64,6 +70,8 @@ type PortalLoginCardProps = {
   label: string;
   visibility: string;
   helper: string;
+  tenantId: string;
+  tenantName?: string;
   active: boolean;
   onActivate: () => void;
   onSuccess: (role: AppRole) => void;
@@ -124,6 +132,8 @@ const PortalLoginCard = ({
   label,
   visibility,
   helper,
+  tenantId,
+  tenantName,
   active,
   onActivate,
   onSuccess,
@@ -205,6 +215,11 @@ const PortalLoginCard = ({
   };
 
   const onEmailSubmit = async (data: LoginForm) => {
+    if (!tenantId) {
+      setLoginError('Selecione o condomínio para continuar.');
+      return;
+    }
+
     if (role !== 'ZELADOR') {
       const looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.identifier.trim());
       if (!looksLikeEmail) {
@@ -217,7 +232,7 @@ const PortalLoginCard = ({
     setLoginError('');
 
     try {
-      const loggedUser = await login(data.identifier, data.password, role);
+      const loggedUser = await login(data.identifier, data.password, role, tenantId);
       onSuccess(loggedUser.role);
     } catch (error) {
       setLoginError(extractErrorMessage(error, `Credenciais inválidas para o ${label}.`));
@@ -227,6 +242,11 @@ const PortalLoginCard = ({
   };
 
   const submitOtpRequest = async () => {
+    if (!tenantId) {
+      setLoginError('Selecione o condomínio para continuar.');
+      return;
+    }
+
     if (!phone.trim()) {
       setLoginError('Informe o telefone com DDD para continuar.');
       return;
@@ -241,7 +261,7 @@ const PortalLoginCard = ({
     setLoginError('');
 
     try {
-      const response = await requestLoginOtp(phone, otpChannel, 'MORADOR');
+      const response = await requestLoginOtp(phone, otpChannel, 'MORADOR', tenantId);
 
       if (!response.challengeId) {
         throw new Error('challengeId ausente na resposta OTP');
@@ -396,6 +416,12 @@ const PortalLoginCard = ({
           </div>
         )}
 
+        {tenantName && (
+          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+            Condomínio selecionado: {tenantName}
+          </div>
+        )}
+
         {phoneOtpAvailable && moradorMethod === 'PHONE_OTP' ? (
           <>
             {otpStep === 'REQUEST' && (
@@ -440,7 +466,7 @@ const PortalLoginCard = ({
 
                 <button
                   type="submit"
-                  disabled={isOtpRequestLoading || otpRetryAfterSec > 0}
+                  disabled={isOtpRequestLoading || otpRetryAfterSec > 0 || !tenantId}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {isOtpRequestLoading ? (
@@ -484,7 +510,7 @@ const PortalLoginCard = ({
 
                 <button
                   type="submit"
-                  disabled={isOtpVerifyLoading}
+                  disabled={isOtpVerifyLoading || !tenantId}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {isOtpVerifyLoading ? <Loader2 className="animate-spin" size={20} /> : 'Validar Código e Entrar'}
@@ -578,7 +604,7 @@ const PortalLoginCard = ({
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !tenantId}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {isLoading ? <Loader2 className="animate-spin" size={20} /> : `Entrar no ${label}`}
@@ -614,6 +640,9 @@ const PortalLoginCard = ({
 export const LoginPage = () => {
   const navigate = useNavigate();
   const [activePortal, setActivePortal] = useState<AppRole | null>(null);
+  const [condominios, setCondominios] = useState<CondominioPublico[]>([]);
+  const [selectedTenantId, setSelectedTenantIdState] = useState('');
+  const [tenantLoading, setTenantLoading] = useState(true);
 
   useEffect(() => {
     const resetPortal = () => setActivePortal(null);
@@ -621,6 +650,34 @@ export const LoginPage = () => {
     window.addEventListener('pageshow', resetPortal);
     return () => window.removeEventListener('pageshow', resetPortal);
   }, []);
+
+  useEffect(() => {
+    const loadCondominios = async () => {
+      try {
+        setTenantLoading(true);
+        const items = await listarCondominiosPublicos();
+        setCondominios(items);
+
+        const storedTenantId = getSelectedTenantId();
+        const fallbackTenantId = items[0]?.id || '';
+        const nextTenantId =
+          items.find((item) => item.id === storedTenantId)?.id || fallbackTenantId;
+
+        setSelectedTenantIdState(nextTenantId);
+        if (nextTenantId) {
+          setSelectedTenantId(nextTenantId);
+        }
+      } catch (error) {
+        console.error('Erro ao carregar condomínios públicos:', error);
+      } finally {
+        setTenantLoading(false);
+      }
+    };
+
+    void loadCondominios();
+  }, []);
+
+  const selectedCondominio = condominios.find((item) => item.id === selectedTenantId);
 
   return (
     <div className="min-h-dvh bg-gradient-to-br from-slate-100 via-white to-blue-100 px-4 py-5 sm:py-8">
@@ -633,7 +690,9 @@ export const LoginPage = () => {
               <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10">
                 <Building2 size={24} />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black leading-tight">Condomínio Terra do Sol</h1>
+              <h1 className="text-2xl sm:text-3xl font-black leading-tight">
+                {selectedCondominio?.nome || 'Portal do Condomínio'}
+              </h1>
               <p className="mt-3 text-sm sm:text-base text-slate-200">
                 Acesso seguro por portal para Morador, Zelador e Síndico com autenticação segmentada por perfil.
               </p>
@@ -651,6 +710,32 @@ export const LoginPage = () => {
               </p>
             </div>
 
+            <div className="mb-5">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Condomínio</label>
+              <select
+                value={selectedTenantId}
+                disabled={tenantLoading || condominios.length === 0}
+                onChange={(event) => {
+                  const nextTenantId = event.target.value;
+                  setSelectedTenantIdState(nextTenantId);
+                  setSelectedTenantId(nextTenantId);
+                }}
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
+              >
+                {condominios.length === 0 ? (
+                  <option value="">
+                    {tenantLoading ? 'Carregando condomínios...' : 'Nenhum condomínio disponível'}
+                  </option>
+                ) : (
+                  condominios.map((condominio) => (
+                    <option key={condominio.id} value={condominio.id}>
+                      {condominio.nome}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
             <div className="space-y-4">
               {portalOptions.map((option) => (
                 <PortalLoginCard
@@ -659,6 +744,8 @@ export const LoginPage = () => {
                   label={option.label}
                   visibility={option.visibility}
                   helper={option.helper}
+                  tenantId={selectedTenantId}
+                  tenantName={selectedCondominio?.nome}
                   active={activePortal === option.role}
                   onActivate={() => setActivePortal((current) => (current === option.role ? null : option.role))}
                   onSuccess={(role) => navigate(getHomeRouteForRole(role))}

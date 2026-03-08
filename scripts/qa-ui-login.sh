@@ -136,6 +136,9 @@ fi
 echo "== QA UI Login + Tema =="
 
 check_contains "$LOGIN_FILE" "Perfil sindico no card de login" "Perfil SÍNDICO"
+check_contains "$LOGIN_FILE" "Login possui seletor de condominio" "Condomínio"
+check_contains "$LOGIN_FILE" "Login carrega condominios publicos" "listarCondominiosPublicos()"
+check_contains "$LOGIN_FILE" "Login persiste tenant selecionado" "setSelectedTenantId(nextTenantId);"
 check_contains "$LOGIN_FILE" "Login inicia com todos os portais fechados" "const [activePortal, setActivePortal] = useState<AppRole | null>(null);"
 check_contains "$LOGIN_FILE" "Clique no perfil alterna abertura/fechamento" "onActivate={() => setActivePortal((current) => (current === option.role ? null : option.role))}"
 check_contains "$LOGIN_FILE" "Formulario renderiza somente quando ativo" "{active && ("

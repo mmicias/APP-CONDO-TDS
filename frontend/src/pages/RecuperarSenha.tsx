@@ -2,20 +2,47 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle, Mail, Send, Smartphone } from 'lucide-react';
 import api from '../services/api';
+import {
+  CondominioPublico,
+  getSelectedTenantId,
+  listarCondominiosPublicos,
+  setSelectedTenantId,
+} from '../services/condominios';
 
 type RecoveryChannel = 'EMAIL' | 'WHATSAPP';
 
 export const RecuperarSenha = () => {
   const navigate = useNavigate();
   const [channel, setChannel] = useState<RecoveryChannel>('EMAIL');
+  const [condominios, setCondominios] = useState<CondominioPublico[]>([]);
+  const [tenantId, setTenantId] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [devToken, setDevToken] = useState('');
 
+  React.useEffect(() => {
+    const loadCondominios = async () => {
+      const items = await listarCondominiosPublicos();
+      setCondominios(items);
+      const storedTenantId = getSelectedTenantId();
+      const nextTenantId = items.find((item) => item.id === storedTenantId)?.id || items[0]?.id || '';
+      setTenantId(nextTenantId);
+      if (nextTenantId) {
+        setSelectedTenantId(nextTenantId);
+      }
+    };
+
+    void loadCondominios();
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!tenantId) {
+      alert('Selecione o condomínio para continuar.');
+      return;
+    }
     setLoading(true);
 
     try {
@@ -24,10 +51,12 @@ export const RecuperarSenha = () => {
           ? {
               channel: 'WHATSAPP',
               phone: phone.trim(),
+              tenantId,
             }
           : {
               channel: 'EMAIL',
               email: email.trim().toLowerCase(),
+              tenantId,
             };
 
       const response = await api.post('/auth/forgot-password', payload);
@@ -88,6 +117,30 @@ export const RecuperarSenha = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="relative">
+                <label className="text-[10px] font-black text-slate-400 ml-4 uppercase tracking-widest">
+                  Condomínio
+                </label>
+                <div className="relative flex items-center">
+                  <select
+                    required
+                    className="w-full px-4 py-4 bg-slate-50 rounded-2xl border-none ring-1 ring-slate-100 focus:ring-2 focus:ring-blue-500 transition-all outline-none"
+                    value={tenantId}
+                    onChange={(event) => {
+                      setTenantId(event.target.value);
+                      setSelectedTenantId(event.target.value);
+                    }}
+                  >
+                    <option value="">Selecione o condomínio</option>
+                    {condominios.map((condominio) => (
+                      <option key={condominio.id} value={condominio.id}>
+                        {condominio.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               {channel === 'EMAIL' ? (
                 <div className="relative">
                   <label className="text-[10px] font-black text-slate-400 ml-4 uppercase tracking-widest">
