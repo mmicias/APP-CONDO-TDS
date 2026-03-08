@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   MORADOR
+  SUPER_ADMIN
   ZELADOR
 }
 

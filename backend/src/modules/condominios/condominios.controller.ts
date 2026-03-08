@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { CondominiosService } from './condominios.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UpdateCondominioDto } from './dto/update-condominio.dto';
+import { CreateCondominioDto } from './dto/create-condominio.dto';
+import { AdminUpdateCondominioDto } from './dto/admin-update-condominio.dto';
 
 @Controller('condominios')
 export class CondominiosController {
@@ -26,5 +28,26 @@ export class CondominiosController {
   @Roles('ADMIN')
   updateCurrent(@Body() data: UpdateCondominioDto, @Req() req: any) {
     return this.condominiosService.updateCurrent(req.user.tenantId, data);
+  }
+
+  @Get('admin')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  listAll() {
+    return this.condominiosService.listAll();
+  }
+
+  @Post('admin')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  createGlobal(@Body() data: CreateCondominioDto) {
+    return this.condominiosService.createGlobal(data);
+  }
+
+  @Patch('admin/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  updateById(@Param('id') id: string, @Body() data: AdminUpdateCondominioDto) {
+    return this.condominiosService.updateById(id, data);
   }
 }

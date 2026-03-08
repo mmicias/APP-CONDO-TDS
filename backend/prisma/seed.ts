@@ -13,8 +13,19 @@ async function main() {
   const tenantId = process.env.SEED_TENANT_ID ?? process.env.TENANT_DEFAULT_ID ?? 'tenant-default';
   const tenantSlug = process.env.SEED_TENANT_SLUG ?? 'terra-do-sol';
   const tenantNome = process.env.SEED_TENANT_NOME ?? 'Condomínio Terra do Sol';
+  const superAdminEnabled =
+    (process.env.SEED_SUPER_ADMIN_ENABLED ?? (nodeEnv === 'production' ? 'false' : 'true')).trim().toLowerCase() !==
+    'false';
+  const superAdminTenantId = process.env.SEED_SUPER_ADMIN_TENANT_ID ?? 'platform';
+  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'plataforma@condo.com';
+  const superAdminNome = process.env.SEED_SUPER_ADMIN_NOME ?? 'Administrador da Plataforma';
+  const superAdminCpf = process.env.SEED_SUPER_ADMIN_CPF ?? '99999999999';
+  const superAdminApto = process.env.SEED_SUPER_ADMIN_APTO ?? '00';
+  const superAdminBloco = process.env.SEED_SUPER_ADMIN_BLOCO ?? 'Plataforma';
   const adminPassword =
     process.env.SEED_ADMIN_PASSWORD ?? (nodeEnv === 'production' ? undefined : 'admin123');
+  const superAdminPassword =
+    process.env.SEED_SUPER_ADMIN_PASSWORD ?? (nodeEnv === 'production' ? undefined : 'Plataforma@123');
 
   if (!adminPassword) {
     throw new Error('SEED_ADMIN_PASSWORD é obrigatório quando NODE_ENV=production.');
@@ -66,6 +77,43 @@ async function main() {
   });
 
   console.log('Usuário Admin criado com sucesso:', admin.email, 'tenant:', admin.tenantId);
+
+  if (superAdminEnabled) {
+    if (!superAdminPassword) {
+      throw new Error('SEED_SUPER_ADMIN_PASSWORD é obrigatório quando NODE_ENV=production e SEED_SUPER_ADMIN_ENABLED=true.');
+    }
+
+    const superAdminPasswordHash = await bcrypt.hash(superAdminPassword, 10);
+    const superAdmin = await prisma.user.upsert({
+      where: {
+        tenantId_email: {
+          tenantId: superAdminTenantId,
+          email: superAdminEmail,
+        },
+      },
+      update: {
+        tenantId: superAdminTenantId,
+        nome: superAdminNome,
+        password: superAdminPasswordHash,
+        cpf: superAdminCpf,
+        role: 'SUPER_ADMIN',
+        apto: superAdminApto,
+        bloco: superAdminBloco,
+      },
+      create: {
+        email: superAdminEmail,
+        nome: superAdminNome,
+        password: superAdminPasswordHash,
+        cpf: superAdminCpf,
+        role: 'SUPER_ADMIN',
+        apto: superAdminApto,
+        bloco: superAdminBloco,
+        tenantId: superAdminTenantId,
+      },
+    });
+
+    console.log('Usuário Super Admin criado com sucesso:', superAdmin.email, 'tenant:', superAdmin.tenantId);
+  }
 }
 
 main()

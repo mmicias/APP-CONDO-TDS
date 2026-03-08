@@ -1,6 +1,7 @@
 export enum UserRole {
   ADMIN = 'admin',
   MORADOR = 'morador',
+  SUPER_ADMIN = 'super_admin',
   ZELADOR = 'zelador',
 }
 

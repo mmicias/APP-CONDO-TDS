@@ -28,7 +28,7 @@ type SsePayload = AuthPayload & {
   typ: 'sse';
 };
 
-type AppPortal = 'MORADOR' | 'ZELADOR' | 'ADMIN';
+type AppPortal = 'MORADOR' | 'ZELADOR' | 'ADMIN' | 'SUPER_ADMIN';
 type OtpChannel = 'SMS' | 'WHATSAPP';
 type ForgotPasswordChannel = 'EMAIL' | 'WHATSAPP';
 
@@ -50,7 +50,7 @@ export class AuthService {
 
   async signIn(identifier: string, password: string, portal?: AppPortal, tenantIdInput?: string) {
     const requestedPortal = portal ? this.normalizePortal(portal) : undefined;
-    const tenantId = await this.resolveTenantId(tenantIdInput);
+    const tenantId = requestedPortal === 'SUPER_ADMIN' ? undefined : await this.resolveTenantId(tenantIdInput);
     const candidates = await this.findUsersForSignIn(identifier, requestedPortal, tenantId);
     const user = await this.resolveUserByPassword(candidates, password);
 
@@ -527,13 +527,14 @@ export class AuthService {
     const users = await this.prisma.user.findMany({
       where: {
         email: normalizedEmail,
-        ...(preferredTenantId ? { tenantId: preferredTenantId } : {}),
+        ...(portal === 'SUPER_ADMIN' ? { role: 'SUPER_ADMIN' } : {}),
+        ...(portal !== 'SUPER_ADMIN' && preferredTenantId ? { tenantId: preferredTenantId } : {}),
       },
       orderBy: { createdAt: 'desc' },
       take: 10,
     });
 
-    return this.prioritizeUsersByTenant(users, preferredTenantId);
+    return portal === 'SUPER_ADMIN' ? users : this.prioritizeUsersByTenant(users, preferredTenantId);
   }
 
   private async resolveUserByPassword(users: User[], password: string): Promise<User | null> {
@@ -613,7 +614,7 @@ export class AuthService {
 
   private normalizePortal(portal: unknown): AppPortal {
     const normalized = String(portal || '').trim().toUpperCase();
-    if (normalized === 'MORADOR' || normalized === 'ZELADOR' || normalized === 'ADMIN') {
+    if (normalized === 'MORADOR' || normalized === 'ZELADOR' || normalized === 'ADMIN' || normalized === 'SUPER_ADMIN') {
       return normalized;
     }
     throw new BadRequestException('Portal inválido');

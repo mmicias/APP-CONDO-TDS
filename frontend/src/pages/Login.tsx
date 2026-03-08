@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Building2, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, User, Wrench } from 'lucide-react';
+import { Building2, Eye, EyeOff, Globe2, Loader2, Lock, Mail, ShieldCheck, User, Wrench } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { OtpChannel, useAuth } from '../context/AuthContext';
 import { AppRole, getHomeRouteForRole } from '../utils/access';
@@ -57,12 +57,19 @@ const portalOptions: Array<{
     visibility: 'Perfil SÍNDICO',
     helper: 'Gestão administrativa e operacional do condomínio.',
   },
+  {
+    role: 'SUPER_ADMIN',
+    label: 'Módulo Plataforma',
+    visibility: 'Perfil PLATAFORMA',
+    helper: 'Gestão centralizada de condomínios e tenants da plataforma.',
+  },
 ];
 
 const portalVisuals: Record<AppRole, { accent: string; icon: typeof User }> = {
   MORADOR: { accent: 'text-emerald-700 bg-emerald-100 border-emerald-200', icon: User },
   ZELADOR: { accent: 'text-amber-700 bg-amber-100 border-amber-200', icon: Wrench },
   ADMIN: { accent: 'text-sky-700 bg-sky-100 border-sky-200', icon: ShieldCheck },
+  SUPER_ADMIN: { accent: 'text-slate-700 bg-slate-100 border-slate-200', icon: Globe2 as typeof User },
 };
 
 type PortalLoginCardProps = {
@@ -143,6 +150,7 @@ const PortalLoginCard = ({
   const PortalIcon = portalVisual.icon;
 
   const isMoradorPortal = role === 'MORADOR';
+  const requiresTenant = role !== 'SUPER_ADMIN';
   const phoneOtpAvailable =
     isMoradorPortal && FEATURE_LOGIN_PHONE_OTP && (FEATURE_LOGIN_PHONE_OTP_SMS || FEATURE_LOGIN_PHONE_OTP_WHATSAPP);
 
@@ -215,7 +223,7 @@ const PortalLoginCard = ({
   };
 
   const onEmailSubmit = async (data: LoginForm) => {
-    if (!tenantId) {
+    if (requiresTenant && !tenantId) {
       setLoginError('Selecione o condomínio para continuar.');
       return;
     }
@@ -232,7 +240,7 @@ const PortalLoginCard = ({
     setLoginError('');
 
     try {
-      const loggedUser = await login(data.identifier, data.password, role, tenantId);
+      const loggedUser = await login(data.identifier, data.password, role, requiresTenant ? tenantId : undefined);
       onSuccess(loggedUser.role);
     } catch (error) {
       setLoginError(extractErrorMessage(error, `Credenciais inválidas para o ${label}.`));
@@ -416,7 +424,13 @@ const PortalLoginCard = ({
           </div>
         )}
 
-        {tenantName && (
+        {!requiresTenant && (
+          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+            Escopo global da plataforma
+          </div>
+        )}
+
+        {requiresTenant && tenantName && (
           <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-600">
             Condomínio selecionado: {tenantName}
           </div>
@@ -604,7 +618,7 @@ const PortalLoginCard = ({
 
             <button
               type="submit"
-              disabled={isLoading || !tenantId}
+              disabled={isLoading || (requiresTenant && !tenantId)}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {isLoading ? <Loader2 className="animate-spin" size={20} /> : `Entrar no ${label}`}
@@ -731,6 +745,9 @@ export const LoginPage = () => {
                   ))
                 )}
               </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                O portal da plataforma ignora essa seleção e opera com escopo global.
+              </p>
             </div>
 
             <div className="space-y-4">

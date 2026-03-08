@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { UpdateCondominioDto } from './dto/update-condominio.dto';
+import { CreateCondominioDto } from './dto/create-condominio.dto';
+import { AdminUpdateCondominioDto } from './dto/admin-update-condominio.dto';
 
 @Injectable()
 export class CondominiosService {
@@ -17,6 +19,47 @@ export class CondominiosService {
       },
       orderBy: [{ nome: 'asc' }],
     });
+  }
+
+  async listAll() {
+    return this.prisma.condominio.findMany({
+      orderBy: [{ ativo: 'desc' }, { nome: 'asc' }],
+      select: {
+        id: true,
+        slug: true,
+        nome: true,
+        dominio: true,
+        ativo: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async createGlobal(data: CreateCondominioDto) {
+    try {
+      return await this.prisma.condominio.create({
+        data: {
+          id: this.normalizeRequiredText(data.id, 'Tenant ID'),
+          nome: this.normalizeRequiredText(data.nome, 'Nome do condomínio'),
+          slug: this.normalizeSlug(data.slug),
+          dominio: this.normalizeDomain(data.dominio),
+          ativo: data.ativo ?? true,
+        },
+        select: {
+          id: true,
+          slug: true,
+          nome: true,
+          dominio: true,
+          ativo: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    } catch (error: any) {
+      this.handleCondominioConflict(error);
+      throw error;
+    }
   }
 
   async getCurrent(tenantId: string) {
@@ -83,16 +126,59 @@ export class CondominiosService {
         },
       });
     } catch (error: any) {
-      if (error?.code === 'P2002') {
-        const target = Array.isArray(error?.meta?.target) ? error.meta.target.join(',') : String(error?.meta?.target || '');
-        if (target.toLowerCase().includes('slug')) {
-          throw new ConflictException('Slug já utilizado por outro condomínio.');
-        }
-        if (target.toLowerCase().includes('dominio')) {
-          throw new ConflictException('Domínio já utilizado por outro condomínio.');
-        }
-        throw new ConflictException('Já existe outro condomínio com os mesmos identificadores.');
-      }
+      this.handleCondominioConflict(error);
+      throw error;
+    }
+  }
+
+  async updateById(id: string, data: AdminUpdateCondominioDto) {
+    const existing = await this.prisma.condominio.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Condomínio não encontrado.');
+    }
+
+    const updateData: Record<string, string | boolean | null> = {};
+
+    if (typeof data.nome === 'string') {
+      updateData.nome = this.normalizeRequiredText(data.nome, 'Nome do condomínio');
+    }
+
+    if (typeof data.slug === 'string') {
+      updateData.slug = this.normalizeSlug(data.slug);
+    }
+
+    if (typeof data.dominio === 'string') {
+      updateData.dominio = this.normalizeDomain(data.dominio);
+    }
+
+    if (typeof data.ativo === 'boolean') {
+      updateData.ativo = data.ativo;
+    }
+
+    if (!Object.keys(updateData).length) {
+      throw new BadRequestException('Nenhum campo válido informado para atualização.');
+    }
+
+    try {
+      return await this.prisma.condominio.update({
+        where: { id },
+        data: updateData,
+        select: {
+          id: true,
+          slug: true,
+          nome: true,
+          dominio: true,
+          ativo: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    } catch (error: any) {
+      this.handleCondominioConflict(error);
       throw error;
     }
   }
@@ -112,5 +198,23 @@ export class CondominiosService {
   private normalizeDomain(value: string): string | null {
     const normalized = (value || '').trim().toLowerCase();
     return normalized || null;
+  }
+
+  private handleCondominioConflict(error: any) {
+    if (error?.code !== 'P2002') {
+      return;
+    }
+
+    const target = Array.isArray(error?.meta?.target) ? error.meta.target.join(',') : String(error?.meta?.target || '');
+    if (target.toLowerCase().includes('slug')) {
+      throw new ConflictException('Slug já utilizado por outro condomínio.');
+    }
+    if (target.toLowerCase().includes('dominio')) {
+      throw new ConflictException('Domínio já utilizado por outro condomínio.');
+    }
+    if (target.toLowerCase().includes('id')) {
+      throw new ConflictException('Tenant ID já utilizado por outro condomínio.');
+    }
+    throw new ConflictException('Já existe outro condomínio com os mesmos identificadores.');
   }
 }

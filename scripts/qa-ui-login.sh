@@ -4,6 +4,7 @@ set -u
 LOGIN_FILE="${LOGIN_FILE:-frontend/src/pages/Login.tsx}"
 APP_FILE="${APP_FILE:-frontend/src/App.tsx}"
 MAIN_FILE="${MAIN_FILE:-frontend/src/main.tsx}"
+PLATFORM_FILE="${PLATFORM_FILE:-frontend/src/pages/PlatformCondominios.tsx}"
 PAGES_DIR="${PAGES_DIR:-frontend/src/pages}"
 ADMIN_DASHBOARD_FILE="${ADMIN_DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
 ZELADOR_DASHBOARD_FILE="${ZELADOR_DASHBOARD_FILE:-frontend/src/pages/ZeladorDashboard.tsx}"
@@ -112,6 +113,7 @@ for required_file in \
   "$LOGIN_FILE" \
   "$APP_FILE" \
   "$MAIN_FILE" \
+  "$PLATFORM_FILE" \
   "$ADMIN_DASHBOARD_FILE" \
   "$ZELADOR_DASHBOARD_FILE" \
   "$THEME_TOGGLE_FILE" \
@@ -136,7 +138,9 @@ fi
 echo "== QA UI Login + Tema =="
 
 check_contains "$LOGIN_FILE" "Perfil sindico no card de login" "Perfil SÍNDICO"
+check_contains "$LOGIN_FILE" "Perfil plataforma no card de login" "Perfil PLATAFORMA"
 check_contains "$LOGIN_FILE" "Login possui seletor de condominio" "Condomínio"
+check_contains "$LOGIN_FILE" "Login informa escopo global para plataforma" "Escopo global da plataforma"
 check_contains "$LOGIN_FILE" "Login carrega condominios publicos" "listarCondominiosPublicos()"
 check_contains "$LOGIN_FILE" "Login resolve tenant preferencial" "resolvePreferredTenantId(items)"
 check_contains "$LOGIN_FILE" "Login persiste tenant selecionado" "setSelectedTenantId(nextTenantId);"
@@ -144,6 +148,11 @@ check_contains "$LOGIN_FILE" "Login inicia com todos os portais fechados" "const
 check_contains "$LOGIN_FILE" "Clique no perfil alterna abertura/fechamento" "onActivate={() => setActivePortal((current) => (current === option.role ? null : option.role))}"
 check_contains "$LOGIN_FILE" "Formulario renderiza somente quando ativo" "{active && ("
 check_contains "$LOGIN_FILE" "Reset de portal no pageshow (cache navegador)" "window.addEventListener('pageshow', resetPortal);"
+check_contains "$APP_FILE" "Rota de gestao central de condominios da plataforma declarada" "path=\"/plataforma/condominios\""
+check_contains "$PLATFORM_FILE" "Pagina da plataforma declarada" "Gestão Central de Condomínios"
+check_contains "$PLATFORM_FILE" "Pagina da plataforma lista endpoint admin" "api.get('/condominios/admin')"
+check_contains "$PLATFORM_FILE" "Pagina da plataforma cria condominio" "api.post('/condominios/admin', payload)"
+check_contains "$PLATFORM_FILE" "Pagina da plataforma atualiza condominio" 'api.patch(`/condominios/admin/${editingId}`'
 check_not_contains "$LOGIN_FILE" "Texto antigo de otimização removido" "Interface otimizada para web e app mobile, sem quebra de campos."
 check_not_contains "$LOGIN_FILE" "Texto antigo de separação removido" "Separação de acesso por perfil com validação no backend."
 
@@ -181,6 +190,7 @@ check_pattern_only_in_pages \
   "Acao de logout presente apenas nos dashboards principais" \
   "logout" \
   "$ADMIN_DASHBOARD_FILE" \
+  "$PLATFORM_FILE" \
   "$ZELADOR_DASHBOARD_FILE"
 check_pattern_only_in_pages \
   "Botao Sair presente apenas nos dashboards principais" \

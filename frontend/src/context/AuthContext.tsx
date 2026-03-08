@@ -86,7 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   async function login(identifier: string, password: string, portal?: AppRole, tenantId?: string): Promise<User> {
-    const resolvedTenantId = (tenantId || getSelectedTenantId()).trim();
+    const resolvedTenantId = portal === 'SUPER_ADMIN' ? '' : (tenantId || getSelectedTenantId()).trim();
     const payload =
       portal === 'ZELADOR'
         ? { matricula: identifier, password, portal, tenantId: resolvedTenantId || undefined }
