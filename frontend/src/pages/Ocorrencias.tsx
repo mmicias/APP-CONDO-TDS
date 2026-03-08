@@ -225,14 +225,13 @@ export const Ocorrencias = () => {
                       <button type="button" onClick={() => {setPreview(null); setArquivo(null)}} className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full shadow-lg z-10"><X size={16}/></button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2 p-4 w-full">
+                    <div className="grid grid-cols-1 gap-2 p-4 w-full">
                       <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-slate-100 hover:bg-blue-50 transition-all">
                         <Camera size={24} className="text-slate-400" />
-                        <span className="text-[9px] font-bold mt-2 uppercase">Foto/Câmera</span>
-                      </button>
-                      <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-slate-100 hover:bg-blue-50 transition-all">
-                        <Film size={24} className="text-slate-400" />
-                        <span className="text-[9px] font-bold mt-2 uppercase">Vídeo</span>
+                        <span className="text-[9px] font-bold mt-2 uppercase">Capturar evidência</span>
+                        <span className="text-[10px] font-medium mt-1 text-slate-500 text-center">
+                          Câmera no celular, seletor de arquivos no desktop.
+                        </span>
                       </button>
                     </div>
                   )}

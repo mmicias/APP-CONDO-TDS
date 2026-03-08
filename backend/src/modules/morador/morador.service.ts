@@ -9,7 +9,7 @@ import { NotificacaoMoradorService } from './services/notificacao-morador.servic
 
 type AuthUser = {
   sub: string;
-  role: 'ADMIN' | 'MORADOR' | 'ZELADOR';
+  role: 'ADMIN' | 'SINDICO_PROFISSIONAL' | 'MORADOR' | 'ZELADOR';
   tenantId: string;
 };
 
@@ -57,7 +57,7 @@ export class MoradorService {
       },
     });
 
-    await this.publicarAtualizacao('created', aviso.id, aviso.status, user.tenantId);
+    await this.publicarAtualizacao('created', aviso, user);
     return aviso;
   }
 
@@ -143,7 +143,7 @@ export class MoradorService {
       },
     });
 
-    await this.publicarAtualizacao('updated', aviso.id, aviso.status, user.tenantId);
+    await this.publicarAtualizacao('updated', aviso, user);
     return aviso;
   }
 
@@ -160,7 +160,7 @@ export class MoradorService {
       },
     });
 
-    await this.publicarAtualizacao('status_changed', aviso.id, aviso.status, user.tenantId);
+    await this.publicarAtualizacao('status_changed', aviso, user);
     return aviso;
   }
 
@@ -179,11 +179,24 @@ export class MoradorService {
 
   private async publicarAtualizacao(
     action: 'created' | 'updated' | 'status_changed',
-    avisoId: string,
-    status: string,
-    tenantId: string,
+    aviso: {
+      id: string;
+      titulo: string;
+      tipo: string;
+      status: string;
+      tenantId: string;
+    },
+    user: AuthUser,
   ) {
-    this.gateway.emitAvisoEvent({ action, avisoId, status, tenantId });
-    await this.notificacaoService.notificarTodosUsuarios(avisoId, status, tenantId);
+    this.gateway.emitAvisoEvent({ action, avisoId: aviso.id, status: aviso.status, tenantId: aviso.tenantId });
+    await this.notificacaoService.notificarMudancaAviso({
+      tenantId: aviso.tenantId,
+      avisoId: aviso.id,
+      titulo: aviso.titulo,
+      tipo: aviso.tipo,
+      status: aviso.status,
+      action,
+      actorRole: user.role,
+    });
   }
 }

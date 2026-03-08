@@ -782,10 +782,11 @@ export const Zeladoria = () => {
                   <p className="text-xs font-bold text-slate-700 mb-2">Foto ou vídeo de antes</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                      <span>Abrir câmera do dispositivo</span>
+                      <span>Capturar evidência</span>
                       <input
                         type="file"
                         accept="image/*,video/*"
+                        multiple
                         capture={CAMERA_CAPTURE_MODE}
                         className="text-[11px] font-medium text-slate-500"
                         onChange={(e) => {
@@ -801,26 +802,9 @@ export const Zeladoria = () => {
                           updateInicioDraft(tarefa.id, { anexosAntes: mergedFiles });
                         }}
                       />
-                    </label>
-                    <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                      <span>Selecionar arquivos existentes</span>
-                      <input
-                        type="file"
-                        accept="image/*,video/*"
-                        multiple
-                        className="text-[11px] font-medium text-slate-500"
-                        onChange={(e) => {
-                          const nextFiles = Array.from(e.target.files || []);
-                          const validation = validateEvidenceFiles(nextFiles, 'antes da execução');
-                          if (validation) {
-                            alert(validation);
-                            e.currentTarget.value = '';
-                            return;
-                          }
-
-                          updateInicioDraft(tarefa.id, { anexosAntes: nextFiles });
-                        }}
-                      />
+                      <span className="text-[10px] font-medium text-slate-500">
+                        No celular, a câmera é priorizada. No desktop, o navegador usa o seletor de arquivos.
+                      </span>
                     </label>
                   </div>
                   <p className="mt-2 text-[11px] text-slate-500">
@@ -884,10 +868,11 @@ export const Zeladoria = () => {
                       <p className="text-xs font-bold text-slate-600 mb-2">Foto ou vídeo de depois</p>
                       <div className="grid grid-cols-1 gap-2">
                         <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                          <span>Abrir câmera do dispositivo</span>
+                          <span>Capturar evidência</span>
                           <input
                             type="file"
                             accept="image/*,video/*"
+                            multiple
                             capture={CAMERA_CAPTURE_MODE}
                             className="text-[11px] font-medium text-slate-500"
                             onChange={(e) => {
@@ -905,28 +890,9 @@ export const Zeladoria = () => {
                               });
                             }}
                           />
-                        </label>
-                        <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                          <span>Selecionar arquivos existentes</span>
-                          <input
-                            type="file"
-                            accept="image/*,video/*"
-                            multiple
-                            className="text-[11px] font-medium text-slate-500"
-                            onChange={(e) => {
-                              const nextFiles = Array.from(e.target.files || []);
-                              const validation = validateEvidenceFiles(nextFiles, 'depois da execução');
-                              if (validation) {
-                                alert(validation);
-                                e.currentTarget.value = '';
-                                return;
-                              }
-
-                              updateFinalizacaoDraft(tarefa.id, {
-                                anexosDepois: nextFiles,
-                              });
-                            }}
-                          />
+                          <span className="text-[10px] font-medium text-slate-500">
+                            Câmera no celular, seletor de arquivos no desktop.
+                          </span>
                         </label>
                       </div>
                       <p className="mt-2 text-[11px] text-slate-500">
@@ -1125,10 +1091,11 @@ export const Zeladoria = () => {
                           <p className="text-[11px] font-bold text-slate-600 mb-2">Foto ou vídeo de antes</p>
                           <div className="grid grid-cols-1 gap-2">
                             <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                              <span>Abrir câmera do dispositivo</span>
+                              <span>Capturar evidência</span>
                               <input
                                 type="file"
                                 accept="image/*,video/*"
+                                multiple
                                 capture={CAMERA_CAPTURE_MODE}
                                 disabled={!isZelador || checklistActionId === item.id}
                                 className="text-[11px] font-medium text-slate-500"
@@ -1145,27 +1112,9 @@ export const Zeladoria = () => {
                                   updateChecklistDraft(item.id, { anexosAntes: mergedFiles });
                                 }}
                               />
-                            </label>
-                            <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                              <span>Selecionar arquivos existentes</span>
-                              <input
-                                type="file"
-                                accept="image/*,video/*"
-                                multiple
-                                disabled={!isZelador || checklistActionId === item.id}
-                                className="text-[11px] font-medium text-slate-500"
-                                onChange={(e) => {
-                                  const nextFiles = Array.from(e.target.files || []);
-                                  const validation = validateEvidenceFiles(nextFiles, 'antes da tarefa diária');
-                                  if (validation) {
-                                    alert(validation);
-                                    e.currentTarget.value = '';
-                                    return;
-                                  }
-
-                                  updateChecklistDraft(item.id, { anexosAntes: nextFiles });
-                                }}
-                              />
+                              <span className="text-[10px] font-medium text-slate-500">
+                                Câmera no celular, seletor de arquivos no desktop.
+                              </span>
                             </label>
                           </div>
                           <p className="mt-2 text-[11px] text-slate-500">
@@ -1179,10 +1128,11 @@ export const Zeladoria = () => {
                           <p className="text-[11px] font-bold text-slate-600 mb-2">Foto ou vídeo de depois</p>
                           <div className="grid grid-cols-1 gap-2">
                             <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                              <span>Abrir câmera do dispositivo</span>
+                              <span>Capturar evidência</span>
                               <input
                                 type="file"
                                 accept="image/*,video/*"
+                                multiple
                                 capture={CAMERA_CAPTURE_MODE}
                                 disabled={!isZelador || checklistActionId === item.id}
                                 className="text-[11px] font-medium text-slate-500"
@@ -1199,27 +1149,9 @@ export const Zeladoria = () => {
                                   updateChecklistDraft(item.id, { anexosDepois: mergedFiles });
                                 }}
                               />
-                            </label>
-                            <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                              <span>Selecionar arquivos existentes</span>
-                              <input
-                                type="file"
-                                accept="image/*,video/*"
-                                multiple
-                                disabled={!isZelador || checklistActionId === item.id}
-                                className="text-[11px] font-medium text-slate-500"
-                                onChange={(e) => {
-                                  const nextFiles = Array.from(e.target.files || []);
-                                  const validation = validateEvidenceFiles(nextFiles, 'depois da tarefa diária');
-                                  if (validation) {
-                                    alert(validation);
-                                    e.currentTarget.value = '';
-                                    return;
-                                  }
-
-                                  updateChecklistDraft(item.id, { anexosDepois: nextFiles });
-                                }}
-                              />
+                              <span className="text-[10px] font-medium text-slate-500">
+                                Câmera no celular, seletor de arquivos no desktop.
+                              </span>
                             </label>
                           </div>
                           <p className="mt-2 text-[11px] text-slate-500">

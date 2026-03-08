@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Droplets, Hammer, Megaphone, PlusSquare } from 'lucide-react';
+import { ArrowLeft, Camera, Droplets, Hammer, Megaphone, PlusSquare } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { getHomeRouteForRole } from '../utils/access';
@@ -33,10 +33,22 @@ const statusClassMap: Record<StatusMoradorAviso, string> = {
 };
 
 const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
+const CAMERA_CAPTURE_MODE = 'environment';
+const MAX_AVISO_PHOTO_BYTES = 15 * 1024 * 1024;
 
 function toAbsoluteUrl(url: string) {
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+function validateMoradorAvisoFiles(files: File[], stageLabel: string) {
+  for (const file of files) {
+    if (file.size > MAX_AVISO_PHOTO_BYTES) {
+      return `${file.name} excede o limite de 15 MB em ${stageLabel}.`;
+    }
+  }
+
+  return null;
 }
 
 export const MoradorAvisos = () => {
@@ -253,24 +265,56 @@ export const MoradorAvisos = () => {
               <option value="EM_ANDAMENTO">Status: Em andamento</option>
               <option value="CONCLUIDO">Status: Concluído</option>
             </select>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <label className="p-3 rounded-xl border border-slate-200 bg-slate-50">
-                <span className="block font-bold mb-2">Fotos Antes</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+              <label className="p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                <span className="mb-2 inline-flex items-center gap-2 font-bold">
+                  <Camera size={14} className="text-blue-600" /> Fotos Antes
+                </span>
                 <input
                   multiple
                   type="file"
                   accept="image/*"
-                  onChange={(e) => setForm((prev) => ({ ...prev, fotosAntes: Array.from(e.target.files || []) }))}
+                  capture={CAMERA_CAPTURE_MODE}
+                  className="block w-full text-[11px] font-medium text-slate-500"
+                  onChange={(e) => {
+                    const nextFiles = Array.from(e.target.files || []);
+                    const validation = validateMoradorAvisoFiles(nextFiles, 'as fotos de antes');
+                    if (validation) {
+                      alert(validation);
+                      e.currentTarget.value = '';
+                      return;
+                    }
+                    setForm((prev) => ({ ...prev, fotosAntes: nextFiles }));
+                  }}
                 />
+                <p className="mt-2 text-[11px] text-slate-500">
+                  No celular, a câmera é priorizada. No desktop, o navegador usa o seletor de arquivos.
+                </p>
               </label>
-              <label className="p-3 rounded-xl border border-slate-200 bg-slate-50">
-                <span className="block font-bold mb-2">Fotos Depois</span>
+              <label className="p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                <span className="mb-2 inline-flex items-center gap-2 font-bold">
+                  <Camera size={14} className="text-emerald-600" /> Fotos Depois
+                </span>
                 <input
                   multiple
                   type="file"
                   accept="image/*"
-                  onChange={(e) => setForm((prev) => ({ ...prev, fotosDepois: Array.from(e.target.files || []) }))}
+                  capture={CAMERA_CAPTURE_MODE}
+                  className="block w-full text-[11px] font-medium text-slate-500"
+                  onChange={(e) => {
+                    const nextFiles = Array.from(e.target.files || []);
+                    const validation = validateMoradorAvisoFiles(nextFiles, 'as fotos de depois');
+                    if (validation) {
+                      alert(validation);
+                      e.currentTarget.value = '';
+                      return;
+                    }
+                    setForm((prev) => ({ ...prev, fotosDepois: nextFiles }));
+                  }}
                 />
+                <p className="mt-2 text-[11px] text-slate-500">
+                  Limite de 15 MB por imagem.
+                </p>
               </label>
             </div>
           </div>

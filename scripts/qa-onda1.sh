@@ -244,6 +244,19 @@ ouv_moradores_prof_list_code=$(curl -s -o /tmp/qa_o1_ouv_moradores_prof_list.jso
   -H "Authorization: Bearer $PROF_TOKEN")
 check_code "Ouvidoria moradores listar (administrador)" "$ouv_moradores_prof_list_code" "200"
 
+morador_aviso_create_code=$(curl -s -o /tmp/qa_o1_morador_aviso_create.json -w "%{http_code}" -X POST "$API/morador/avisos" \
+  -H "Authorization: Bearer $M_TOKEN" \
+  -F "titulo=Aviso Onda1" \
+  -F "descricao=Aviso de teste para a carteira" \
+  -F "tipo=INFORME" \
+  -F "status=INICIADO" \
+  -F "fotosAntes=@/tmp/qa_pixel.png;type=image/png")
+check_code "Morador aviso criar" "$morador_aviso_create_code" "201"
+
+morador_aviso_prof_list_code=$(curl -s -o /tmp/qa_o1_morador_aviso_prof_list.json -w "%{http_code}" "$API/morador/avisos?page=1&limit=10" \
+  -H "Authorization: Bearer $PROF_TOKEN")
+check_code "Morador aviso listar (administrador)" "$morador_aviso_prof_list_code" "200"
+
 if [ -n "$SOL_ZEL_ID" ] && [ -f /tmp/qa_o1_ouv_moradores_admin_list.json ]; then
   sol_zel_isolated=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_o1_ouv_moradores_admin_list.json','utf8'));const id='$SOL_ZEL_ID';const found=(Array.isArray(list)?list:[]).some((item)=>item.id===id);process.stdout.write(found?'1':'0');")
   if [ "$sol_zel_isolated" = "0" ]; then
@@ -369,6 +382,13 @@ if [ -n "$PROF_SSE_TOKEN" ]; then
     ok "Ouvidoria SSE handshake administrador"
   else
     ko "Ouvidoria SSE handshake administrador (HTTP $ouvidoria_prof_sse_code)"
+  fi
+
+  morador_prof_sse_code=$(curl -s --max-time 2 -o /tmp/qa_o1_prof_mor_sse.txt -w "%{http_code}" "$API/morador/avisos/stream?token=$PROF_SSE_TOKEN" || true)
+  if [ "$morador_prof_sse_code" = "200" ]; then
+    ok "Morador SSE handshake administrador"
+  else
+    ko "Morador SSE handshake administrador (HTTP $morador_prof_sse_code)"
   fi
 fi
 

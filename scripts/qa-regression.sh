@@ -118,6 +118,23 @@ else
   ko "Morador nao enxerga status atualizado da ocorrencia"
 fi
 
+code=$(curl -s -o /tmp/qa_reg_morador_aviso_create.json -w "%{http_code}" -X POST "$API/morador/avisos" \
+  -H "Authorization: Bearer $M_TOKEN" \
+  -F "titulo=Regressao aviso morador" \
+  -F "descricao=Teste de disponibilidade administrativa" \
+  -F "tipo=INFORME" \
+  -F "status=INICIADO" \
+  -F "fotosAntes=@/tmp/qa_reg_pixel.png;type=image/png")
+check_code "Morador cria aviso" "$code" "201"
+
+code=$(curl -s -o /tmp/qa_reg_morador_aviso_admin.json -w "%{http_code}" "$API/morador/avisos?page=1&limit=10" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Admin lista avisos do morador" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_reg_morador_aviso_prof.json -w "%{http_code}" "$API/morador/avisos?page=1&limit=10" \
+  -H "Authorization: Bearer $PROF_TOKEN")
+check_code "Administrador lista avisos do morador" "$code" "200"
+
 # Regressao 2: checklist semanal zeladoria
 code=$(curl -s -o /tmp/qa_reg_tarefa_create.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
@@ -229,6 +246,9 @@ check_code "SSE zeladoria para administrador" "$zel_sse_prof" "200"
 
 ouv_sse_prof=$(curl -s --max-time 2 -o /tmp/qa_reg_ouv_sse_prof.txt -w "%{http_code}" "$API/ouvidoria/stream?token=$PROF_SSE_TOKEN" || true)
 check_code "SSE ouvidoria para administrador" "$ouv_sse_prof" "200"
+
+mor_sse_prof=$(curl -s --max-time 2 -o /tmp/qa_reg_mor_sse_prof.txt -w "%{http_code}" "$API/morador/avisos/stream?token=$PROF_SSE_TOKEN" || true)
+check_code "SSE avisos do morador para administrador" "$mor_sse_prof" "200"
 
 # Regressao 5: textos e opcoes do dashboard morador
 if [ -f "$DASHBOARD_FILE" ]; then

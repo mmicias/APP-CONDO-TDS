@@ -377,6 +377,9 @@ MOR_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tm
 mor_list_code=$(curl -s -o /tmp/qa_mor_list.json -w "%{http_code}" "$API/morador/avisos?page=1&limit=10" -H "Authorization: Bearer $ADMIN_TOKEN")
 check_code "Morador avisos list admin" "$mor_list_code" "200"
 
+mor_list_prof_code=$(curl -s -o /tmp/qa_mor_list_prof.json -w "%{http_code}" "$API/morador/avisos?page=1&limit=10" -H "Authorization: Bearer $PROF_TOKEN")
+check_code "Morador avisos list administrador" "$mor_list_prof_code" "200"
+
 mor_status_code=$(curl -s -o /tmp/qa_mor_status.json -w "%{http_code}" -X PATCH "$API/morador/avisos/$MOR_ID/status" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
   -d '{"status":"EM_ANDAMENTO"}')
@@ -418,6 +421,9 @@ if [ "$zel_sse_code" = "200" ]; then ok "Zeladoria SSE handshake (HTTP 200)"; el
 
 mor_sse_code=$(curl -s --max-time 2 -o /tmp/qa_mor_sse.txt -w "%{http_code}" "$API/morador/avisos/stream?token=$SSE_TOKEN" || true)
 if [ "$mor_sse_code" = "200" ]; then ok "Morador SSE handshake (HTTP 200)"; else ko "Morador SSE handshake (HTTP $mor_sse_code)"; fi
+
+mor_prof_sse_code=$(curl -s --max-time 2 -o /tmp/qa_mor_prof_sse.txt -w "%{http_code}" "$API/morador/avisos/stream?token=$PROF_SSE_TOKEN" || true)
+if [ "$mor_prof_sse_code" = "200" ]; then ok "Morador SSE handshake administrador (HTTP 200)"; else ko "Morador SSE handshake administrador (HTTP $mor_prof_sse_code)"; fi
 
 ouv_sse_code=$(curl -s --max-time 2 -o /tmp/qa_ouv_sse.txt -w "%{http_code}" "$API/ouvidoria/stream?token=$SSE_TOKEN" || true)
 if [ "$ouv_sse_code" = "200" ]; then ok "Ouvidoria SSE handshake (HTTP 200)"; else ko "Ouvidoria SSE handshake (HTTP $ouv_sse_code)"; fi

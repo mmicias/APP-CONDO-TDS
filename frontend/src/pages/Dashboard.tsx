@@ -9,6 +9,7 @@ import {
   CheckCircle,
   Clock,
   FileText,
+  Home,
   Image as ImageIcon,
   LayoutDashboard,
   LifeBuoy,
@@ -645,7 +646,7 @@ export const Dashboard = () => {
 
             <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                <Settings size={14} /> Serviços do Condomínio
+                {isAdminScope ? <Settings size={14} /> : <Home size={14} />} {isAdminScope ? 'Serviços do Condomínio' : 'Meu Apartamento'}
               </h3>
               <div className="flex gap-6">
                 {isAdminScope ? (
@@ -677,7 +678,7 @@ export const Dashboard = () => {
                       <div className="w-12 h-12 bg-teal-50 border border-teal-100 rounded-2xl flex items-center justify-center text-teal-600 shadow-sm group-hover:bg-teal-600 group-hover:text-white transition-all">
                         <Megaphone size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Avisos Morador</span>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Avisos do Morador</span>
                     </Link>
                     <a
                       href="https://cliente.llzgarantidora.com.br/"
