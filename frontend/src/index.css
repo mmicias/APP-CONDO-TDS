@@ -110,19 +110,48 @@ textarea::placeholder {
   color: var(--app-text-muted) !important;
 }
 
+.theme-dark .text-slate-300,
+.theme-dark .text-slate-200,
+.theme-dark .text-slate-100 {
+  color: var(--app-text) !important;
+}
+
 .theme-dark .text-blue-500,
 .theme-dark .text-blue-600,
 .theme-dark .text-blue-700 {
   color: #7dd3fc !important;
 }
 
+.theme-dark .text-blue-800,
+.theme-dark .text-sky-700,
+.theme-dark .text-sky-800 {
+  color: #93c5fd !important;
+}
+
+.theme-dark .text-fuchsia-500,
+.theme-dark .text-fuchsia-600,
+.theme-dark .text-fuchsia-700 {
+  color: #f0abfc !important;
+}
+
 .theme-dark .text-emerald-600,
-.theme-dark .text-emerald-700 {
+.theme-dark .text-emerald-700,
+.theme-dark .text-green-600,
+.theme-dark .text-green-700,
+.theme-dark .text-green-800 {
   color: #6ee7b7 !important;
 }
 
+.theme-dark .text-amber-500,
+.theme-dark .text-amber-600,
+.theme-dark .text-amber-700,
+.theme-dark .text-amber-800 {
+  color: #fcd34d !important;
+}
+
 .theme-dark .text-red-600,
-.theme-dark .text-red-700 {
+.theme-dark .text-red-700,
+.theme-dark .text-red-500 {
   color: #fca5a5 !important;
 }
 
@@ -133,9 +162,76 @@ textarea::placeholder {
   border-color: var(--app-border) !important;
 }
 
+.theme-dark .border-blue-100,
+.theme-dark .border-blue-200,
+.theme-dark .border-blue-300,
+.theme-dark .border-sky-200,
+.theme-dark .border-sky-300 {
+  border-color: #1d4ed8 !important;
+}
+
+.theme-dark .border-emerald-100,
+.theme-dark .border-emerald-200,
+.theme-dark .border-green-200 {
+  border-color: #047857 !important;
+}
+
+.theme-dark .border-amber-100,
+.theme-dark .border-amber-200,
+.theme-dark .border-amber-300 {
+  border-color: #b45309 !important;
+}
+
+.theme-dark .border-red-200 {
+  border-color: #b91c1c !important;
+}
+
+.theme-dark .border-fuchsia-100,
+.theme-dark .border-fuchsia-200 {
+  border-color: #a21caf !important;
+}
+
 .theme-dark .hover\:bg-slate-50:hover,
 .theme-dark .hover\:bg-slate-100:hover {
   background-color: #1e293b !important;
+}
+
+.theme-dark .bg-slate-200,
+.theme-dark .bg-slate-300 {
+  background-color: #1e293b !important;
+}
+
+.theme-dark .bg-blue-50,
+.theme-dark .bg-blue-100,
+.theme-dark .bg-sky-50,
+.theme-dark .bg-sky-100,
+.theme-dark .bg-sky-200 {
+  background-color: rgba(30, 64, 175, 0.28) !important;
+}
+
+.theme-dark .bg-emerald-50,
+.theme-dark .bg-emerald-100,
+.theme-dark .bg-green-50,
+.theme-dark .bg-green-100,
+.theme-dark .bg-green-200 {
+  background-color: rgba(6, 95, 70, 0.3) !important;
+}
+
+.theme-dark .bg-amber-50,
+.theme-dark .bg-amber-100,
+.theme-dark .bg-amber-200,
+.theme-dark .bg-amber-300 {
+  background-color: rgba(146, 64, 14, 0.3) !important;
+}
+
+.theme-dark .bg-red-50,
+.theme-dark .bg-red-100 {
+  background-color: rgba(127, 29, 29, 0.34) !important;
+}
+
+.theme-dark .bg-fuchsia-50,
+.theme-dark .bg-fuchsia-100 {
+  background-color: rgba(134, 25, 143, 0.3) !important;
 }
 
 .theme-dark input,
@@ -143,6 +239,11 @@ textarea::placeholder {
 .theme-dark textarea {
   background-color: var(--app-input-bg);
   border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+.theme-dark select option {
+  background-color: var(--app-surface);
   color: var(--app-text);
 }
 
