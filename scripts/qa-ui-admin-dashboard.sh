@@ -146,6 +146,10 @@ check_contains_in_file "$ZELADORIA_FILE" "Zeladoria mantem selecao de arquivos e
 check_contains "Atalho Condominio presente em servicos do condominio" "to=\"/admin/condominio\""
 check_contains_in_file "$DASHBOARD_FILE" "Dashboard carrega condominios acessiveis" "listarCondominiosAcessiveis()"
 check_contains_in_file "$DASHBOARD_FILE" "Dashboard permite troca de condominio" "switchTenant(nextTenantId)"
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard profissional carrega resumo de zeladoria" "api.get('/zeladoria/profissional/dashboard')"
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard profissional mostra visao consolidada da carteira" "Visão consolidada da carteira"
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard profissional mostra metricas da zeladoria por condominio" "Métricas e tarefas concluídas da zeladoria por condomínio"
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard profissional lista ultima conclusao" "Última conclusão em"
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma lista sindicas profissionais" "api.get('/users/platform/profissionais')"
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma cria sindica profissional" "api.post('/users/platform/profissionais', payload)"
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma atualiza sindica profissional" 'api.patch(`/users/platform/profissionais/${editingProfissionalId}`'

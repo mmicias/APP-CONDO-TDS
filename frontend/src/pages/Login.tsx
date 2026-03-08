@@ -41,7 +41,8 @@ const allPortalOptions: Array<{
           role: 'MORADOR' as AppRole,
           label: 'Módulo Morador',
           visibility: 'Perfil MORADOR',
-          helper: 'Acesso aos serviços do morador.',
+          helper:
+            'Acesso a mural de avisos, informações da cidade, contatos administrativos, publicidade, ouvidoria, sugestões e central de ocorrências.',
         },
       ]
     : []),

@@ -141,11 +141,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   function logout() {
+    const loginPath = user?.role === 'MORADOR' ? '/' : '/login';
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
     delete api.defaults.headers.Authorization;
     setUser(null);
-    window.location.href = '/';
+    window.location.href = loginPath;
   }
 
   return (

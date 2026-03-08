@@ -194,6 +194,165 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  async getProfessionalDashboard(userId: string) {
+    const accesses = await this.prisma.userCondominioAcesso.findMany({
+      where: { userId },
+      select: { tenantId: true },
+    });
+
+    const tenantIds = Array.from(new Set(accesses.map((item) => item.tenantId).filter(Boolean)));
+    if (!tenantIds.length) {
+      return {
+        summary: {
+          totalCondominios: 0,
+          totalZeladores: 0,
+          totalConcluidas: 0,
+          totalPendentes: 0,
+        },
+        condominios: [],
+      };
+    }
+
+    const finalizedStatuses = ['FINALIZADA', 'AVALIADA'];
+    const pendingStatuses = ['CRIADA', 'RECEBIDA', 'TRABALHANDO'];
+
+    const [condominios, zeladores, concluidasPorTenant, pendentesPorTenant, totalConcluidas, latestFinishedTasks] =
+      await Promise.all([
+        this.prisma.condominio.findMany({
+          where: { id: { in: tenantIds } },
+          select: { id: true, nome: true, slug: true, dominio: true, ativo: true },
+          orderBy: [{ nome: 'asc' }],
+        }),
+        this.prisma.user.findMany({
+          where: {
+            tenantId: { in: tenantIds },
+            role: 'ZELADOR',
+          },
+          select: { id: true, tenantId: true, nome: true },
+          orderBy: [{ nome: 'asc' }],
+        }),
+        this.prisma.zeladoriaTarefa.groupBy({
+          by: ['tenantId'],
+          where: {
+            tenantId: { in: tenantIds },
+            status: { in: finalizedStatuses },
+          },
+          _count: { _all: true },
+        }),
+        this.prisma.zeladoriaTarefa.groupBy({
+          by: ['tenantId'],
+          where: {
+            tenantId: { in: tenantIds },
+            status: { in: pendingStatuses },
+          },
+          _count: { _all: true },
+        }),
+        this.prisma.zeladoriaTarefa.count({
+          where: {
+            tenantId: { in: tenantIds },
+            status: { in: finalizedStatuses },
+          },
+        }),
+        this.prisma.zeladoriaTarefa.findMany({
+          where: {
+            tenantId: { in: tenantIds },
+            status: { in: finalizedStatuses },
+            funcionarioId: { not: null },
+          },
+          select: {
+            id: true,
+            tenantId: true,
+            titulo: true,
+            local: true,
+            prioridade: true,
+            status: true,
+            funcionarioId: true,
+            finishedAt: true,
+            updatedAt: true,
+          },
+          orderBy: [{ finishedAt: 'desc' }, { updatedAt: 'desc' }],
+          take: 300,
+        }),
+      ]);
+
+    const concludedByTenantMap = new Map(concluidasPorTenant.map((item) => [item.tenantId, item._count._all]));
+    const pendingByTenantMap = new Map(pendentesPorTenant.map((item) => [item.tenantId, item._count._all]));
+    const zeladorMap = new Map(zeladores.map((item) => [`${item.tenantId}:${item.id}`, item.nome]));
+
+    const tasksByTenantAndZelador = latestFinishedTasks.reduce(
+      (acc, task) => {
+        if (!task.funcionarioId) return acc;
+        const key = `${task.tenantId}:${task.funcionarioId}`;
+        const current = acc.get(key) || [];
+        current.push(task);
+        acc.set(key, current);
+        return acc;
+      },
+      new Map<
+        string,
+        Array<{
+          id: string;
+          tenantId: string;
+          titulo: string;
+          local: string | null;
+          prioridade: string;
+          status: string;
+          funcionarioId: string | null;
+          finishedAt: Date | null;
+          updatedAt: Date;
+        }>
+      >(),
+    );
+
+    const condominiosOutput = condominios.map((condominio) => {
+      const zeladoresDoCondominio = zeladores
+        .filter((zelador) => zelador.tenantId === condominio.id)
+        .map((zelador) => {
+          const key = `${condominio.id}:${zelador.id}`;
+          const tasks = (tasksByTenantAndZelador.get(key) || []).slice(0, 5);
+          const lastFinishedAt = tasks[0]?.finishedAt || tasks[0]?.updatedAt || null;
+
+          return {
+            id: zelador.id,
+            nome: zeladorMap.get(key) || zelador.nome,
+            totalConcluidas: tasksByTenantAndZelador.get(key)?.length || 0,
+            ultimaConclusaoAt: lastFinishedAt ? lastFinishedAt.toISOString() : null,
+            tarefasConcluidas: tasks.map((task) => ({
+              id: task.id,
+              titulo: task.titulo,
+              local: task.local,
+              prioridade: task.prioridade,
+              status: task.status,
+              finishedAt: task.finishedAt ? task.finishedAt.toISOString() : task.updatedAt.toISOString(),
+            })),
+          };
+        })
+        .sort((left, right) => right.totalConcluidas - left.totalConcluidas || left.nome.localeCompare(right.nome));
+
+      return {
+        id: condominio.id,
+        nome: condominio.nome,
+        slug: condominio.slug,
+        dominio: condominio.dominio,
+        ativo: condominio.ativo,
+        totalConcluidas: concludedByTenantMap.get(condominio.id) || 0,
+        totalPendentes: pendingByTenantMap.get(condominio.id) || 0,
+        totalZeladores: zeladoresDoCondominio.length,
+        zeladores: zeladoresDoCondominio,
+      };
+    });
+
+    return {
+      summary: {
+        totalCondominios: condominios.length,
+        totalZeladores: zeladores.length,
+        totalConcluidas,
+        totalPendentes: Array.from(pendingByTenantMap.values()).reduce((sum, value) => sum + value, 0),
+      },
+      condominios: condominiosOutput,
+    };
+  }
+
   async listarChecklistSemanal(tenantId: string, weekStartInput?: string) {
     const weekStartAt = this.resolveWeekStart(weekStartInput);
     await this.ensureChecklistSemanal(tenantId, weekStartAt);

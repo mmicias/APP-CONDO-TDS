@@ -1,5 +1,15 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
 
+function resolveLoginPathFromStoredUser() {
+  try {
+    const rawUser = localStorage.getItem('@CondoApp:user');
+    const role = String(rawUser ? JSON.parse(rawUser)?.role || '' : '').toUpperCase();
+    return role === 'MORADOR' ? '/' : '/login';
+  } catch {
+    return '/login';
+  }
+}
+
 function resolveApiBaseUrl() {
   const envApiUrl = ((import.meta as any).env.VITE_API_URL || '').trim();
   if (envApiUrl) return envApiUrl;
@@ -39,10 +49,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      const loginPath = resolveLoginPathFromStoredUser();
       localStorage.removeItem('@CondoApp:token');
       localStorage.removeItem('@CondoApp:user');
-      if (window.location.pathname !== '/') {
-        window.location.href = '/';
+      if (window.location.pathname !== loginPath) {
+        window.location.href = loginPath;
       }
     }
     return Promise.reject(error);

@@ -129,6 +129,13 @@ export class ZeladoriaController {
     return this.zeladoriaService.findAll(filters, req.user.tenantId);
   }
 
+  @Get('profissional/dashboard')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('SINDICO_PROFISSIONAL')
+  getProfessionalDashboard(@Request() req: { user: { sub: string } }) {
+    return this.zeladoriaService.getProfessionalDashboard(req.user.sub);
+  }
+
   @Get('checklist/semana')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR')

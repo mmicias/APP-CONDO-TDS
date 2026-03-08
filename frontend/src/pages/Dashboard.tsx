@@ -83,6 +83,45 @@ interface Comunicado {
   removeAfterAt?: string | null;
 }
 
+type ProfessionalDashboardTask = {
+  id: string;
+  titulo: string;
+  local?: string | null;
+  prioridade: string;
+  status: string;
+  finishedAt: string;
+};
+
+type ProfessionalDashboardZelador = {
+  id: string;
+  nome: string;
+  totalConcluidas: number;
+  ultimaConclusaoAt: string | null;
+  tarefasConcluidas: ProfessionalDashboardTask[];
+};
+
+type ProfessionalDashboardCondominio = {
+  id: string;
+  nome: string;
+  slug: string;
+  dominio?: string | null;
+  ativo: boolean;
+  totalConcluidas: number;
+  totalPendentes: number;
+  totalZeladores: number;
+  zeladores: ProfessionalDashboardZelador[];
+};
+
+type ProfessionalDashboardData = {
+  summary: {
+    totalCondominios: number;
+    totalZeladores: number;
+    totalConcluidas: number;
+    totalPendentes: number;
+  };
+  condominios: ProfessionalDashboardCondominio[];
+};
+
 function onlyDigits(value: string) {
   return value.replace(/\D/g, '');
 }
@@ -124,19 +163,23 @@ export const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [accessibleTenants, setAccessibleTenants] = useState<Array<{ id: string; nome: string }>>([]);
   const [switchingTenant, setSwitchingTenant] = useState(false);
+  const [professionalDashboard, setProfessionalDashboard] = useState<ProfessionalDashboardData | null>(null);
 
   const loadDashboardData = async () => {
     try {
       setLoading(true);
-      const [resOcorrencias, resComunicados, resAnuncios] = await Promise.all([
+      const isProfessionalDashboard = user?.role === 'SINDICO_PROFISSIONAL';
+      const requests = await Promise.all([
         api.get('/ocorrencias'),
         api.get('/comunicados'),
         api.get('/anuncios'),
+        isProfessionalDashboard ? api.get('/zeladoria/profissional/dashboard') : Promise.resolve(null),
       ]);
+      const [resOcorrencias, resComunicados, resAnuncios, resProfessionalDashboard] = requests;
 
       let totalTarefasZelador = 0;
       let totalSolicitacoesZeladorAbertas = 0;
-      if (isAdminScope) {
+      if (isAdminScope && !isProfessionalDashboard) {
         try {
           const resTarefasCriadas = await api.get('/zeladoria/tarefas', {
             params: { status: 'CRIADA', page: 1, limit: 1 },
@@ -157,10 +200,16 @@ export const Dashboard = () => {
 
       let totalMoradores = 0;
       let totalZeladores = 0;
-      if (isAdminScope) {
+      if (isAdminScope && !isProfessionalDashboard) {
         const resUsers = await api.get('/users');
         totalMoradores = resUsers.data.filter((u: any) => u.role === 'MORADOR').length;
         totalZeladores = resUsers.data.filter((u: any) => u.role === 'ZELADOR').length;
+      }
+
+      if (isProfessionalDashboard && resProfessionalDashboard?.data) {
+        setProfessionalDashboard(resProfessionalDashboard.data as ProfessionalDashboardData);
+      } else {
+        setProfessionalDashboard(null);
       }
 
       setStats({
@@ -222,6 +271,7 @@ export const Dashboard = () => {
 
   const topActionBaseClass =
     'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold leading-tight text-center shadow-sm transition-all';
+  const isProfessionalDashboard = user?.role === 'SINDICO_PROFISSIONAL';
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
@@ -333,6 +383,126 @@ export const Dashboard = () => {
         )}
 
         <WeatherClockWidget className="mb-8" />
+
+        {isProfessionalDashboard && professionalDashboard && (
+          <section className="mb-8 rounded-[2.5rem] border border-fuchsia-100 bg-white p-6 shadow-sm">
+            <div className="mb-6 flex flex-col gap-2">
+              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-fuchsia-600">
+                Visão consolidada da carteira
+              </p>
+              <h2 className="text-xl font-black tracking-tight text-slate-800">
+                Métricas e tarefas concluídas da zeladoria por condomínio
+              </h2>
+              <p className="text-sm text-slate-500">
+                Acompanhe o desempenho dos zeladores em todos os condomínios vinculados à sua carteira.
+              </p>
+            </div>
+
+            <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-2xl border border-fuchsia-100 bg-fuchsia-50 p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-fuchsia-500">Condomínios</p>
+                <h3 className="mt-2 text-2xl font-black text-slate-800">{professionalDashboard.summary.totalCondominios}</h3>
+              </div>
+              <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-500">Zeladores</p>
+                <h3 className="mt-2 text-2xl font-black text-slate-800">{professionalDashboard.summary.totalZeladores}</h3>
+              </div>
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500">Concluídas</p>
+                <h3 className="mt-2 text-2xl font-black text-slate-800">{professionalDashboard.summary.totalConcluidas}</h3>
+              </div>
+              <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-500">Pendentes</p>
+                <h3 className="mt-2 text-2xl font-black text-slate-800">{professionalDashboard.summary.totalPendentes}</h3>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+              {professionalDashboard.condominios.map((condominio) => (
+                <article key={condominio.id} className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
+                  <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <h3 className="text-lg font-black text-slate-800">{condominio.nome}</h3>
+                      <p className="text-xs text-slate-500">
+                        {condominio.dominio || `${condominio.slug}.techuser.com.br`}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] ${
+                        condominio.ativo ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {condominio.ativo ? 'Ativo' : 'Inativo'}
+                    </span>
+                  </div>
+
+                  <div className="mb-4 grid grid-cols-3 gap-3">
+                    <div className="rounded-2xl bg-white p-3">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Zeladores</p>
+                      <p className="mt-2 text-xl font-black text-slate-800">{condominio.totalZeladores}</p>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Concluídas</p>
+                      <p className="mt-2 text-xl font-black text-slate-800">{condominio.totalConcluidas}</p>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Pendentes</p>
+                      <p className="mt-2 text-xl font-black text-slate-800">{condominio.totalPendentes}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {condominio.zeladores.length > 0 ? (
+                      condominio.zeladores.map((zelador) => (
+                        <div key={zelador.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                            <div>
+                              <h4 className="text-sm font-black text-slate-800">{zelador.nome}</h4>
+                              <p className="text-xs text-slate-500">
+                                {zelador.ultimaConclusaoAt
+                                  ? `Última conclusão em ${new Date(zelador.ultimaConclusaoAt).toLocaleString('pt-BR')}`
+                                  : 'Sem conclusão registrada'}
+                              </p>
+                            </div>
+                            <span className="rounded-full bg-blue-100 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-blue-700">
+                              {zelador.totalConcluidas} concluídas
+                            </span>
+                          </div>
+
+                          <div className="mt-3 space-y-2">
+                            {zelador.tarefasConcluidas.length > 0 ? (
+                              zelador.tarefasConcluidas.map((task) => (
+                                <div key={task.id} className="rounded-xl bg-slate-50 px-3 py-2">
+                                  <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                                    <div>
+                                      <p className="text-sm font-bold text-slate-700">{task.titulo}</p>
+                                      <p className="text-xs text-slate-500">
+                                        {task.local || 'Local não informado'} • {new Date(task.finishedAt).toLocaleString('pt-BR')}
+                                      </p>
+                                    </div>
+                                    <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-700">
+                                      {task.prioridade}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))
+                            ) : (
+                              <p className="text-xs text-slate-400">Nenhuma tarefa concluída registrada para este zelador.</p>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-400">
+                        Nenhum zelador vinculado a este condomínio.
+                      </div>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div
