@@ -67,3 +67,12 @@ bash scripts/aws/publish-presentations-to-s3.sh
   - `index.html`
   - `relatorio-investidor-techuser.html`
   - `one-pager-investidor-techuser.html`
+
+
+## Materiais adicionais
+
+O fluxo novo também publica materiais institucionais para moradores:
+- `scripts/generate_resident_value_presentation.py`
+- `docs/relatorios/apresentacao-morador-techuser.html`
+- `docs/relatorios/one-pager-morador-techuser.html`
+- `docs/relatorios/central-morador-techuser.html`

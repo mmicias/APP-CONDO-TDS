@@ -12,6 +12,7 @@ DELETE_REMOTE="${DELETE_REMOTE:-false}"
 
 python3 scripts/generate_investor_cost_report.py >/dev/null
 python3 scripts/generate_client_value_presentation.py >/dev/null
+python3 scripts/generate_resident_value_presentation.py >/dev/null
 
 SYNC_ARGS=(
   s3 sync
@@ -32,6 +33,7 @@ S3 sync de apresentações concluído.
 
 Bucket: s3://${BUCKET_NAME}/${PREFIX}/
 Entrada sugerida cliente: s3://${BUCKET_NAME}/${PREFIX}/central-cliente-techuser.html
+Entrada sugerida morador: s3://${BUCKET_NAME}/${PREFIX}/central-morador-techuser.html
 Entrada sugerida investidor: s3://${BUCKET_NAME}/${PREFIX}/index.html
 
 Próximo passo recomendado:
