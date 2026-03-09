@@ -76,3 +76,11 @@ O fluxo novo também publica materiais institucionais para moradores:
 - `docs/relatorios/apresentacao-morador-techuser.html`
 - `docs/relatorios/one-pager-morador-techuser.html`
 - `docs/relatorios/central-morador-techuser.html`
+
+
+## Navegação unificada
+
+Além das centrais específicas, a publicação agora pode usar uma porta de entrada única:
+- `docs/relatorios/central-apresentacoes-techuser.html`
+
+Essa central reúne os materiais de investidor, síndica e morador em uma mesma navegação pública.

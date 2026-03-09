@@ -32,6 +32,7 @@ cat <<EOF
 S3 sync de apresentações concluído.
 
 Bucket: s3://${BUCKET_NAME}/${PREFIX}/
+Entrada sugerida central única: s3://${BUCKET_NAME}/${PREFIX}/central-apresentacoes-techuser.html
 Entrada sugerida cliente: s3://${BUCKET_NAME}/${PREFIX}/central-cliente-techuser.html
 Entrada sugerida morador: s3://${BUCKET_NAME}/${PREFIX}/central-morador-techuser.html
 Entrada sugerida investidor: s3://${BUCKET_NAME}/${PREFIX}/index.html
