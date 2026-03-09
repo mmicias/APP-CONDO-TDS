@@ -3,6 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { Megaphone, Trash2, Plus, X, ArrowLeft, Edit2 } from 'lucide-react';
 import { useBackOrFallback } from '../utils/navigation';
+import {
+  ALLOWED_MESSAGES,
+  FIELD_LIMITS,
+  getSanitizationMessage,
+  normalizeForInput,
+  sanitizeText,
+} from '../utils/formRules';
 
 interface Comunicado {
   id: string;
@@ -25,6 +32,16 @@ export const AdminComunicados = () => {
     conteudo: '', 
     tipo: 'INFORMATIVO' // Inicializado em maiúsculo para bater com o Enum
   });
+  const [fieldErrors, setFieldErrors] = useState<{ titulo?: string; conteudo?: string }>({});
+
+  const updateField = (field: 'titulo' | 'conteudo', rawValue: string, maxLength: number) => {
+    const nextValue = normalizeForInput(rawValue, sanitizeText, maxLength);
+    setFormData((current) => ({ ...current, [field]: nextValue }));
+    setFieldErrors((current) => ({
+      ...current,
+      [field]: getSanitizationMessage(rawValue, nextValue, ALLOWED_MESSAGES.texto, maxLength),
+    }));
+  };
 
   const loadComunicados = async () => {
     try {
@@ -39,6 +56,10 @@ export const AdminComunicados = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (fieldErrors.titulo || fieldErrors.conteudo) {
+      alert('Revise os campos destacados antes de continuar.');
+      return;
+    }
     try {
       // O Payload deve usar os campos exatos do Schema: titulo, conteudo, tipo
       const payload = {
@@ -76,6 +97,7 @@ export const AdminComunicados = () => {
     setShowModal(false);
     setEditingId(null);
     setFormData({ titulo: '', conteudo: '', tipo: 'INFORMATIVO' });
+    setFieldErrors({});
   };
 
   return (
@@ -134,13 +156,39 @@ export const AdminComunicados = () => {
           <div className="bg-white rounded-3xl p-4 sm:p-6 w-full max-w-lg shadow-2xl">
             <h3 className="text-xl font-bold mb-6">{editingId ? 'Editar Aviso' : 'Novo Aviso'}</h3>
             <form onSubmit={handleSave} className="space-y-4">
-              <input required placeholder="Título" className="w-full p-4 bg-slate-50 rounded-2xl border" value={formData.titulo} onChange={e => setFormData({...formData, titulo: e.target.value})} />
-              <select className="w-full p-4 bg-slate-50 rounded-2xl border" value={formData.tipo} onChange={e => setFormData({...formData, tipo: e.target.value})}>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">Título</label>
+                <input
+                  required
+                  type="text"
+                  maxLength={FIELD_LIMITS.titulo}
+                  placeholder="Título"
+                  className="w-full p-4 bg-slate-50 rounded-2xl border"
+                  value={formData.titulo}
+                  onChange={e => updateField('titulo', e.target.value, FIELD_LIMITS.titulo)}
+                />
+                {fieldErrors.titulo && <p className="mt-1 text-xs text-red-600">{fieldErrors.titulo}</p>}
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">Tipo</label>
+                <select className="w-full p-4 bg-slate-50 rounded-2xl border" value={formData.tipo} onChange={e => setFormData({...formData, tipo: e.target.value})}>
                 <option value="INFORMATIVO">Informativo</option>
                 <option value="MANUTENCAO">Manutenção</option>
                 <option value="URGENTE">Urgente</option>
               </select>
-              <textarea required placeholder="Conteúdo" className="w-full p-4 bg-slate-50 rounded-2xl border h-32" value={formData.conteudo} onChange={e => setFormData({...formData, conteudo: e.target.value})} />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">Conteúdo</label>
+                <textarea
+                  required
+                  maxLength={FIELD_LIMITS.descricaoLonga}
+                  placeholder="Conteúdo"
+                  className="w-full p-4 bg-slate-50 rounded-2xl border h-32"
+                  value={formData.conteudo}
+                  onChange={e => updateField('conteudo', e.target.value, FIELD_LIMITS.descricaoLonga)}
+                />
+                {fieldErrors.conteudo && <p className="mt-1 text-xs text-red-600">{fieldErrors.conteudo}</p>}
+              </div>
               <div className="flex gap-3">
                 <button type="button" onClick={closeModal} className="flex-1 p-4 bg-slate-100 rounded-2xl">Cancelar</button>
                 <button type="submit" className="flex-1 p-4 bg-blue-600 text-white rounded-2xl">Publicar</button>

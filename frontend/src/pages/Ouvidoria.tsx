@@ -4,6 +4,13 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { getHomeRouteForRole } from '../utils/access';
 import { useBackOrFallback } from '../utils/navigation';
+import {
+  ALLOWED_MESSAGES,
+  FIELD_LIMITS,
+  getSanitizationMessage,
+  normalizeForInput,
+  sanitizeText,
+} from '../utils/formRules';
 import { 
   ArrowLeft, MessageSquare, Send, 
   Clock, LifeBuoy, User, Reply 
@@ -35,6 +42,7 @@ export const Ouvidoria = () => {
   const [mensagens, setMensagens] = useState<Ouvidoria[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ assunto: '', mensagem: '', tipo: 'SUGESTAO' });
+  const [fieldErrors, setFieldErrors] = useState<{ assunto?: string; mensagem?: string }>({});
   const [respostaTxt, setRespostaTxt] = useState<{ [key: string]: string }>({});
   const loadDataRef = useRef<() => Promise<void>>(async () => undefined);
 
@@ -106,6 +114,10 @@ export const Ouvidoria = () => {
 
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
+  if (fieldErrors.assunto || fieldErrors.mensagem) {
+    alert('Revise os campos destacados antes de continuar.');
+    return;
+  }
 
   try {
     const payload = {
@@ -124,6 +136,20 @@ const handleSubmit = async (e: React.FormEvent) => {
     alert("Erro 500: O servidor não conseguiu processar sua solicitação."); 
   }
 };
+
+  const updateField = (field: 'assunto' | 'mensagem', rawValue: string, maxLength: number) => {
+    const nextValue = normalizeForInput(rawValue, sanitizeText, maxLength);
+    setForm((current) => ({ ...current, [field]: nextValue }));
+    setFieldErrors((current) => ({
+      ...current,
+      [field]: getSanitizationMessage(
+        rawValue,
+        nextValue,
+        field === 'assunto' ? ALLOWED_MESSAGES.assunto : ALLOWED_MESSAGES.texto,
+        maxLength,
+      ),
+    }));
+  };
 
   const handleResponder = async (id: string) => {
     if (!respostaTxt[id]) return;
@@ -160,14 +186,38 @@ const handleSubmit = async (e: React.FormEvent) => {
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <input required placeholder="Assunto (ex: Sugestão para a piscina)" className="p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 transition-all" value={form.assunto} onChange={e => setForm({...form, assunto: e.target.value})} />
-              <select className="p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 appearance-none font-bold text-slate-600" value={form.tipo} onChange={e => setForm({...form, tipo: e.target.value as any})}>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">Assunto</label>
+                <input
+                  required
+                  type="text"
+                  maxLength={FIELD_LIMITS.assunto}
+                  placeholder="Assunto (ex: Sugestão para a piscina)"
+                  className="w-full p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                  value={form.assunto}
+                  onChange={e => updateField('assunto', e.target.value, FIELD_LIMITS.assunto)}
+                />
+                {fieldErrors.assunto && <p className="mt-1 text-xs text-red-600">{fieldErrors.assunto}</p>}
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">Tipo</label>
+                <select className="w-full p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 appearance-none font-bold text-slate-600" value={form.tipo} onChange={e => setForm({...form, tipo: e.target.value as any})}>
                 <option value="SUGESTAO">💡 Sugestão</option>
                 <option value="RECLAMACAO">⚠️ Reclamação</option>
               </select>
+              </div>
             </div>
             
-            <textarea required placeholder="Escreva sua mensagem detalhadamente..." className="w-full p-4 bg-slate-50 rounded-2xl h-32 mb-4 outline-none focus:ring-2 focus:ring-blue-500 resize-none" value={form.mensagem} onChange={e => setForm({...form, mensagem: e.target.value})} />
+            <label className="mb-1 block text-sm font-bold text-slate-700">Mensagem</label>
+            <textarea
+              required
+              maxLength={FIELD_LIMITS.descricaoMedia}
+              placeholder="Escreva sua mensagem detalhadamente..."
+              className="w-full p-4 bg-slate-50 rounded-2xl h-32 mb-4 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              value={form.mensagem}
+              onChange={e => updateField('mensagem', e.target.value, FIELD_LIMITS.descricaoMedia)}
+            />
+            {fieldErrors.mensagem && <p className="-mt-2 mb-4 text-xs text-red-600">{fieldErrors.mensagem}</p>}
             
             <button type="submit" className="w-full md:w-auto bg-blue-600 text-white px-10 py-4 rounded-2xl font-black hover:bg-blue-700 shadow-lg shadow-blue-100 transition-all flex items-center justify-center gap-2">
               <Send size={18} /> ENVIAR MENSAGEM

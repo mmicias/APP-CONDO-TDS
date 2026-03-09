@@ -2,6 +2,18 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Building2, Globe, LogOut, PlusCircle, RefreshCcw, Save, ShieldCheck, UsersRound } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import {
+  ALLOWED_MESSAGES,
+  FIELD_LIMITS,
+  getSanitizationMessage,
+  normalizeForInput,
+  sanitizeCpf,
+  sanitizeDomain,
+  sanitizeEmail,
+  sanitizeName,
+  sanitizeSlug,
+  sanitizeText,
+} from '../utils/formRules';
 
 type CondominioRecord = {
   id: string;
@@ -63,10 +75,14 @@ export const PlatformCondominios = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [condominios, setCondominios] = useState<CondominioRecord[]>([]);
   const [formData, setFormData] = useState<FormState>(emptyForm);
+  const [condominioFieldErrors, setCondominioFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [profissionais, setProfissionais] = useState<ProfissionalRecord[]>([]);
   const [savingProfissional, setSavingProfissional] = useState(false);
   const [editingProfissionalId, setEditingProfissionalId] = useState<string | null>(null);
   const [profissionalForm, setProfissionalForm] = useState<ProfissionalFormState>(emptyProfissionalForm);
+  const [profissionalFieldErrors, setProfissionalFieldErrors] = useState<
+    Partial<Record<Exclude<keyof ProfissionalFormState, 'tenantIds'>, string>>
+  >({});
 
   const title = useMemo(
     () => (editingId ? 'Atualizar condomínio da plataforma' : 'Cadastrar novo condomínio'),
@@ -101,9 +117,40 @@ export const PlatformCondominios = () => {
     void loadProfissionais();
   }, []);
 
+  const updateCondominioField = (
+    field: keyof FormState,
+    rawValue: string,
+    sanitizer: (value: string) => string,
+    maxLength: number,
+    allowedMessage: string,
+  ) => {
+    const nextValue = normalizeForInput(rawValue, sanitizer, maxLength);
+    setFormData((current) => ({ ...current, [field]: nextValue }));
+    setCondominioFieldErrors((current) => ({
+      ...current,
+      [field]: getSanitizationMessage(rawValue, nextValue, allowedMessage, maxLength),
+    }));
+  };
+
+  const updateProfissionalField = (
+    field: Exclude<keyof ProfissionalFormState, 'tenantIds'>,
+    rawValue: string,
+    sanitizer: (value: string) => string,
+    maxLength: number,
+    allowedMessage: string,
+  ) => {
+    const nextValue = normalizeForInput(rawValue, sanitizer, maxLength);
+    setProfissionalForm((current) => ({ ...current, [field]: nextValue }));
+    setProfissionalFieldErrors((current) => ({
+      ...current,
+      [field]: getSanitizationMessage(rawValue, nextValue, allowedMessage, maxLength),
+    }));
+  };
+
   const resetForm = () => {
     setEditingId(null);
     setFormData(emptyForm);
+    setCondominioFieldErrors({});
   };
 
   const startEdit = (item: CondominioRecord) => {
@@ -115,11 +162,13 @@ export const PlatformCondominios = () => {
       dominio: item.dominio || '',
       ativo: item.ativo,
     });
+    setCondominioFieldErrors({});
   };
 
   const resetProfissionalForm = () => {
     setEditingProfissionalId(null);
     setProfissionalForm(emptyProfissionalForm);
+    setProfissionalFieldErrors({});
   };
 
   const startEditProfissional = (item: ProfissionalRecord) => {
@@ -132,10 +181,15 @@ export const PlatformCondominios = () => {
         cargo: 'Administrador',
         tenantIds: item.tenantIds,
       });
+    setProfissionalFieldErrors({});
   };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (Object.values(condominioFieldErrors).some(Boolean)) {
+      alert('Revise os campos do condomínio antes de continuar.');
+      return;
+    }
 
     const payload = {
       id: formData.id.trim(),
@@ -172,6 +226,10 @@ export const PlatformCondominios = () => {
 
   const handleSubmitProfissional = async (event: FormEvent) => {
     event.preventDefault();
+    if (Object.values(profissionalFieldErrors).some(Boolean)) {
+      alert('Revise os campos do administrador antes de continuar.');
+      return;
+    }
 
     const payload = {
       nome: profissionalForm.nome.trim(),
@@ -258,11 +316,15 @@ export const PlatformCondominios = () => {
               <input
                 required
                 disabled={!!editingId}
+                maxLength={FIELD_LIMITS.slug}
                 value={formData.id}
-                onChange={(event) => setFormData((current) => ({ ...current, id: event.target.value }))}
+                onChange={(event) =>
+                  updateCondominioField('id', event.target.value, sanitizeSlug, FIELD_LIMITS.slug, ALLOWED_MESSAGES.slug)
+                }
                 className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
                 placeholder="condominio-terra-do-sol"
               />
+              {condominioFieldErrors.id && <p className="mt-1 text-xs text-red-600">{condominioFieldErrors.id}</p>}
             </div>
 
             <div>
@@ -271,12 +333,22 @@ export const PlatformCondominios = () => {
                 <Building2 className="absolute left-4 top-3.5 text-slate-300" size={18} />
                 <input
                   required
+                  maxLength={FIELD_LIMITS.condominioNome}
                   value={formData.nome}
-                  onChange={(event) => setFormData((current) => ({ ...current, nome: event.target.value }))}
+                  onChange={(event) =>
+                    updateCondominioField(
+                      'nome',
+                      event.target.value,
+                      sanitizeName,
+                      FIELD_LIMITS.condominioNome,
+                      ALLOWED_MESSAGES.nome,
+                    )
+                  }
                   className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   placeholder="Condomínio Terra do Sol"
                 />
               </div>
+              {condominioFieldErrors.nome && <p className="mt-1 text-xs text-red-600">{condominioFieldErrors.nome}</p>}
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -284,11 +356,15 @@ export const PlatformCondominios = () => {
                 <label className="mb-1 block text-sm font-bold text-slate-700">Slug</label>
                 <input
                   required
+                  maxLength={FIELD_LIMITS.slug}
                   value={formData.slug}
-                  onChange={(event) => setFormData((current) => ({ ...current, slug: event.target.value }))}
+                  onChange={(event) =>
+                    updateCondominioField('slug', event.target.value, sanitizeSlug, FIELD_LIMITS.slug, ALLOWED_MESSAGES.slug)
+                  }
                   className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   placeholder="terra-do-sol"
                 />
+                {condominioFieldErrors.slug && <p className="mt-1 text-xs text-red-600">{condominioFieldErrors.slug}</p>}
               </div>
 
               <div>
@@ -296,12 +372,24 @@ export const PlatformCondominios = () => {
                 <div className="relative">
                   <Globe className="absolute left-4 top-3.5 text-slate-300" size={18} />
                   <input
+                    type="text"
+                    inputMode="url"
+                    maxLength={FIELD_LIMITS.dominio}
                     value={formData.dominio}
-                    onChange={(event) => setFormData((current) => ({ ...current, dominio: event.target.value }))}
+                    onChange={(event) =>
+                      updateCondominioField(
+                        'dominio',
+                        event.target.value,
+                        sanitizeDomain,
+                        FIELD_LIMITS.dominio,
+                        ALLOWED_MESSAGES.dominio,
+                      )
+                    }
                     className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     placeholder="terra-do-sol.techuser.com.br"
                   />
                 </div>
+                {condominioFieldErrors.dominio && <p className="mt-1 text-xs text-red-600">{condominioFieldErrors.dominio}</p>}
               </div>
             </div>
 
@@ -406,18 +494,32 @@ export const PlatformCondominios = () => {
                 <label className="mb-1 block text-sm font-bold text-slate-700">Nome</label>
                 <input
                   required
+                  maxLength={FIELD_LIMITS.nome}
                   value={profissionalForm.nome}
-                  onChange={(event) => setProfissionalForm((current) => ({ ...current, nome: event.target.value }))}
+                  onChange={(event) =>
+                    updateProfissionalField('nome', event.target.value, sanitizeName, FIELD_LIMITS.nome, ALLOWED_MESSAGES.nome)
+                  }
                   className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
                 />
+                {profissionalFieldErrors.nome && <p className="mt-1 text-xs text-red-600">{profissionalFieldErrors.nome}</p>}
               </div>
               <div>
                 <label className="mb-1 block text-sm font-bold text-slate-700">Cargo</label>
                 <input
+                  maxLength={FIELD_LIMITS.empresa}
                   value={profissionalForm.cargo}
-                  onChange={(event) => setProfissionalForm((current) => ({ ...current, cargo: event.target.value }))}
+                  onChange={(event) =>
+                    updateProfissionalField(
+                      'cargo',
+                      event.target.value,
+                      sanitizeText,
+                      FIELD_LIMITS.empresa,
+                      ALLOWED_MESSAGES.texto,
+                    )
+                  }
                   className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
                 />
+                {profissionalFieldErrors.cargo && <p className="mt-1 text-xs text-red-600">{profissionalFieldErrors.cargo}</p>}
               </div>
             </div>
 
@@ -427,19 +529,35 @@ export const PlatformCondominios = () => {
                 <input
                   required
                   type="email"
+                  maxLength={FIELD_LIMITS.email}
                   value={profissionalForm.email}
-                  onChange={(event) => setProfissionalForm((current) => ({ ...current, email: event.target.value }))}
+                  onChange={(event) =>
+                    updateProfissionalField(
+                      'email',
+                      event.target.value,
+                      sanitizeEmail,
+                      FIELD_LIMITS.email,
+                      ALLOWED_MESSAGES.email,
+                    )
+                  }
                   className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
                 />
+                {profissionalFieldErrors.email && <p className="mt-1 text-xs text-red-600">{profissionalFieldErrors.email}</p>}
               </div>
               <div>
                 <label className="mb-1 block text-sm font-bold text-slate-700">CPF</label>
                 <input
                   required
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={FIELD_LIMITS.cpfMasked}
                   value={profissionalForm.cpf}
-                  onChange={(event) => setProfissionalForm((current) => ({ ...current, cpf: event.target.value }))}
+                  onChange={(event) =>
+                    updateProfissionalField('cpf', event.target.value, sanitizeCpf, FIELD_LIMITS.cpfMasked, ALLOWED_MESSAGES.cpf)
+                  }
                   className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
                 />
+                {profissionalFieldErrors.cpf && <p className="mt-1 text-xs text-red-600">{profissionalFieldErrors.cpf}</p>}
               </div>
             </div>
 
@@ -450,10 +568,20 @@ export const PlatformCondominios = () => {
               <input
                 type="password"
                 required={!editingProfissionalId}
+                maxLength={FIELD_LIMITS.senha}
                 value={profissionalForm.password}
-                onChange={(event) => setProfissionalForm((current) => ({ ...current, password: event.target.value }))}
+                onChange={(event) =>
+                  updateProfissionalField(
+                    'password',
+                    event.target.value,
+                    (value) => value.replace(/\s/g, ''),
+                    FIELD_LIMITS.senha,
+                    'A senha não pode conter espaços.',
+                  )
+                }
                 className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100"
               />
+              {profissionalFieldErrors.password && <p className="mt-1 text-xs text-red-600">{profissionalFieldErrors.password}</p>}
             </div>
 
             <div>

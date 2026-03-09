@@ -2,6 +2,15 @@ import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, Building2, Globe, Save } from 'lucide-react';
 import api from '../services/api';
 import { useBackOrFallback } from '../utils/navigation';
+import {
+  ALLOWED_MESSAGES,
+  FIELD_LIMITS,
+  getSanitizationMessage,
+  normalizeForInput,
+  sanitizeDomain,
+  sanitizeName,
+  sanitizeSlug,
+} from '../utils/formRules';
 
 type CondominioAtual = {
   id: string;
@@ -25,6 +34,22 @@ export const AdminCondominio = () => {
   const [saving, setSaving] = useState(false);
   const [condominio, setCondominio] = useState<CondominioAtual | null>(null);
   const [formData, setFormData] = useState<FormState>({ nome: '', slug: '', dominio: '' });
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({});
+
+  const updateField = (
+    field: keyof FormState,
+    rawValue: string,
+    sanitizer: (value: string) => string,
+    maxLength: number,
+    allowedMessage: string,
+  ) => {
+    const nextValue = normalizeForInput(rawValue, sanitizer, maxLength);
+    setFormData((current) => ({ ...current, [field]: nextValue }));
+    setFieldErrors((current) => ({
+      ...current,
+      [field]: getSanitizationMessage(rawValue, nextValue, allowedMessage, maxLength),
+    }));
+  };
 
   useEffect(() => {
     const loadCondominio = async () => {
@@ -38,6 +63,7 @@ export const AdminCondominio = () => {
           slug: current.slug || '',
           dominio: current.dominio || '',
         });
+        setFieldErrors({});
       } catch (error) {
         console.error('Erro ao carregar condomínio atual:', error);
         alert('Não foi possível carregar as configurações do condomínio.');
@@ -51,6 +77,10 @@ export const AdminCondominio = () => {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (Object.values(fieldErrors).some(Boolean)) {
+      alert('Revise os campos destacados antes de continuar.');
+      return;
+    }
     try {
       setSaving(true);
       const payload = {
@@ -124,12 +154,22 @@ export const AdminCondominio = () => {
                     <Building2 className="absolute left-4 top-3.5 text-slate-300" size={18} />
                     <input
                       required
+                      maxLength={FIELD_LIMITS.condominioNome}
                       value={formData.nome}
-                      onChange={(event) => setFormData((current) => ({ ...current, nome: event.target.value }))}
+                      onChange={(event) =>
+                        updateField(
+                          'nome',
+                          event.target.value,
+                          sanitizeName,
+                          FIELD_LIMITS.condominioNome,
+                          ALLOWED_MESSAGES.nome,
+                        )
+                      }
                       className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                       placeholder="Ex: Condomínio Terra do Sol"
                     />
                   </div>
+                  {fieldErrors.nome && <p className="mt-1 text-xs text-red-600">{fieldErrors.nome}</p>}
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
@@ -137,11 +177,15 @@ export const AdminCondominio = () => {
                     <label className="mb-1 block text-sm font-bold text-slate-700">Slug</label>
                     <input
                       required
+                      maxLength={FIELD_LIMITS.slug}
                       value={formData.slug}
-                      onChange={(event) => setFormData((current) => ({ ...current, slug: event.target.value }))}
+                      onChange={(event) =>
+                        updateField('slug', event.target.value, sanitizeSlug, FIELD_LIMITS.slug, ALLOWED_MESSAGES.slug)
+                      }
                       className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                       placeholder="terra-do-sol"
                     />
+                    {fieldErrors.slug && <p className="mt-1 text-xs text-red-600">{fieldErrors.slug}</p>}
                     <p className="mt-1 text-[11px] text-slate-500">
                       Usado para resolução automática em subdomínios como `slug.techuser.com.br`.
                     </p>
@@ -152,12 +196,24 @@ export const AdminCondominio = () => {
                     <div className="relative">
                       <Globe className="absolute left-4 top-3.5 text-slate-300" size={18} />
                       <input
+                        type="text"
+                        inputMode="url"
+                        maxLength={FIELD_LIMITS.dominio}
                         value={formData.dominio}
-                        onChange={(event) => setFormData((current) => ({ ...current, dominio: event.target.value }))}
+                        onChange={(event) =>
+                          updateField(
+                            'dominio',
+                            event.target.value,
+                            sanitizeDomain,
+                            FIELD_LIMITS.dominio,
+                            ALLOWED_MESSAGES.dominio,
+                          )
+                        }
                         className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         placeholder="terra-do-sol.techuser.com.br"
                       />
                     </div>
+                    {fieldErrors.dominio && <p className="mt-1 text-xs text-red-600">{fieldErrors.dominio}</p>}
                     <p className="mt-1 text-[11px] text-slate-500">
                       Opcional. Se preenchido, o app prioriza esse domínio para identificar o condomínio.
                     </p>

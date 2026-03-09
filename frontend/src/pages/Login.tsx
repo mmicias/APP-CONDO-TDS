@@ -19,10 +19,19 @@ import {
   resolvePreferredTenantId,
   setSelectedTenantId,
 } from '../services/condominios';
+import {
+  ALLOWED_MESSAGES,
+  FIELD_LIMITS,
+  getSanitizationMessage,
+  normalizeForInput,
+  sanitizeEmail,
+  sanitizeMatricula,
+  sanitizePhone,
+} from '../utils/formRules';
 
 const loginSchema = z.object({
-  identifier: z.string().min(3, 'Informe um identificador válido'),
-  password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
+  identifier: z.string().min(3, 'Informe um identificador válido').max(FIELD_LIMITS.email, 'Identificador muito longo'),
+  password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres').max(FIELD_LIMITS.senha, 'Senha muito longa'),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -194,6 +203,9 @@ const PortalLoginCard = ({
   const {
     register,
     handleSubmit,
+    setValue,
+    setError,
+    clearErrors,
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -363,6 +375,35 @@ const PortalLoginCard = ({
     setOtpInfo('');
   };
 
+  const handleIdentifierChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const rawValue = event.target.value;
+    const isZelador = role === 'ZELADOR';
+    const nextValue = isZelador
+      ? normalizeForInput(rawValue, sanitizeMatricula, FIELD_LIMITS.matricula)
+      : normalizeForInput(rawValue, sanitizeEmail, FIELD_LIMITS.email);
+    const feedback = getSanitizationMessage(
+      rawValue,
+      nextValue,
+      isZelador ? ALLOWED_MESSAGES.matricula : ALLOWED_MESSAGES.email,
+      isZelador ? FIELD_LIMITS.matricula : FIELD_LIMITS.email,
+    );
+
+    setValue('identifier', nextValue, { shouldDirty: true, shouldValidate: true });
+    event.target.value = nextValue;
+
+    if (feedback) {
+      setError('identifier', { type: 'manual', message: feedback });
+    } else {
+      clearErrors('identifier');
+    }
+  };
+
+  const handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const nextValue = event.target.value.slice(0, FIELD_LIMITS.senha);
+    setValue('password', nextValue, { shouldDirty: true, shouldValidate: true });
+    event.target.value = nextValue;
+  };
+
   return (
     <div
       className={`rounded-2xl border bg-white/90 shadow-sm transition-all overflow-hidden ${
@@ -482,10 +523,11 @@ const PortalLoginCard = ({
                   <label className="block text-sm font-medium text-slate-700 mb-1">Telefone</label>
                   <input
                     value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
+                    onChange={(event) => setPhone(normalizeForInput(event.target.value, sanitizePhone, FIELD_LIMITS.telefone))}
                     type="tel"
                     placeholder="(11) 99999-9999"
                     inputMode="tel"
+                    maxLength={FIELD_LIMITS.telefone}
                     autoComplete="tel"
                     autoCapitalize="none"
                     autoCorrect="off"
@@ -530,6 +572,7 @@ const PortalLoginCard = ({
                     type="text"
                     placeholder="000000"
                     inputMode="numeric"
+                    maxLength={FIELD_LIMITS.codigoOtp}
                     autoComplete="one-time-code"
                     autoCapitalize="none"
                     autoCorrect="off"
@@ -585,10 +628,12 @@ const PortalLoginCard = ({
                 )}
                 <input
                   {...identifierRegister}
+                  onChange={handleIdentifierChange}
                   type={role === 'ZELADOR' ? 'text' : 'email'}
                   placeholder={role === 'ZELADOR' ? 'Informe sua matrícula' : 'seu@email.com'}
                   autoComplete="username"
                   inputMode={role === 'ZELADOR' ? 'text' : 'email'}
+                  maxLength={role === 'ZELADOR' ? FIELD_LIMITS.matricula : FIELD_LIMITS.email}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
@@ -608,9 +653,11 @@ const PortalLoginCard = ({
                 <Lock className="absolute left-3 top-3 text-slate-400" size={18} />
                 <input
                   {...passwordRegister}
+                  onChange={handlePasswordChange}
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   autoComplete="current-password"
+                  maxLength={FIELD_LIMITS.senha}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}

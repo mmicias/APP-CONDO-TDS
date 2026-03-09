@@ -5,6 +5,19 @@ import { UserPlus, Trash2, ShieldCheck, X, Edit2, ArrowLeft, Users, Wrench } fro
 import { useBackOrFallback } from '../utils/navigation';
 import { useAuth } from '../context/AuthContext';
 import { listarCondominiosPublicos } from '../services/condominios';
+import {
+  ALLOWED_MESSAGES,
+  FIELD_LIMITS,
+  getSanitizationMessage,
+  normalizeForInput,
+  sanitizeApartment,
+  sanitizeBlock,
+  sanitizeCpf,
+  sanitizeEmail,
+  sanitizeMatricula,
+  sanitizeName,
+  sanitizeText,
+} from '../utils/formRules';
 
 type UserRole = 'MORADOR' | 'ZELADOR' | 'ADMIN';
 type ApiUserRole = 'MORADOR' | 'ZELADOR' | 'ADMIN';
@@ -81,6 +94,7 @@ export const AdminUsers = () => {
   const [activeRole, setActiveRole] = useState<UserRole>('MORADOR');
   const [tenantName, setTenantName] = useState('');
   const [formData, setFormData] = useState<UserFormData>(buildEmptyForm('MORADOR'));
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof UserFormData, string>>>({});
   const perfilParam = searchParams.get('perfil');
   const novoParam = searchParams.get('novo');
 
@@ -145,6 +159,7 @@ export const AdminUsers = () => {
   const openNewModal = () => {
     setEditingId(null);
     setFormData(buildEmptyForm(activeRole, tenantName));
+    setFieldErrors({});
     setShowModal(true);
   };
 
@@ -158,6 +173,10 @@ export const AdminUsers = () => {
 
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (Object.values(fieldErrors).some(Boolean)) {
+      alert('Revise os campos destacados antes de continuar.');
+      return;
+    }
     try {
       const isZeladorForm = formData.role === 'ZELADOR';
       const normalizedNome = formData.nome.trim();
@@ -267,6 +286,7 @@ export const AdminUsers = () => {
       matricula: user.cpf || '',
       role: userRole,
     });
+    setFieldErrors({});
     setShowModal(true);
   };
 
@@ -286,6 +306,22 @@ export const AdminUsers = () => {
     setShowModal(false);
     setEditingId(null);
     setFormData(buildEmptyForm(activeRole, tenantName));
+    setFieldErrors({});
+  };
+
+  const updateField = (
+    field: keyof UserFormData,
+    rawValue: string,
+    sanitizer: (value: string) => string,
+    maxLength: number,
+    allowedMessage: string,
+  ) => {
+    const nextValue = normalizeForInput(rawValue, sanitizer, maxLength);
+    setFormData((current) => ({ ...current, [field]: nextValue }));
+    setFieldErrors((current) => ({
+      ...current,
+      [field]: getSanitizationMessage(rawValue, nextValue, allowedMessage, maxLength),
+    }));
   };
 
   const isZeladorForm = formData.role === 'ZELADOR';
@@ -460,33 +496,39 @@ export const AdminUsers = () => {
                     <label className="block text-slate-700 text-sm font-bold mb-1">Nome completo</label>
                     <input
                       required
+                      maxLength={FIELD_LIMITS.nome}
                       placeholder="Nome Completo"
                       className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
                       value={formData.nome}
-                      onChange={e => setFormData({ ...formData, nome: e.target.value })}
+                      onChange={e => updateField('nome', e.target.value, sanitizeName, FIELD_LIMITS.nome, ALLOWED_MESSAGES.nome)}
                     />
+                    {fieldErrors.nome && <p className="mt-1 text-xs text-red-600">{fieldErrors.nome}</p>}
                   </div>
 
                   <div>
                     <label className="block text-slate-700 text-sm font-bold mb-1">Empresa</label>
                     <input
                       required
+                      maxLength={FIELD_LIMITS.empresa}
                       placeholder="Empresa terceirizada ou equipe interna"
                       className="w-full p-3 border rounded-xl"
                       value={formData.empresa}
-                      onChange={e => setFormData({ ...formData, empresa: e.target.value })}
+                      onChange={e => updateField('empresa', e.target.value, sanitizeText, FIELD_LIMITS.empresa, ALLOWED_MESSAGES.texto)}
                     />
+                    {fieldErrors.empresa && <p className="mt-1 text-xs text-red-600">{fieldErrors.empresa}</p>}
                   </div>
 
                   <div>
                     <label className="block text-slate-700 text-sm font-bold mb-1">Matrícula</label>
                     <input
                       required
+                      maxLength={FIELD_LIMITS.matricula}
                       placeholder="Ex: ZELADOR-001"
                       className="w-full p-3 border rounded-xl"
                       value={formData.matricula}
-                      onChange={e => setFormData({ ...formData, matricula: e.target.value.toUpperCase() })}
+                      onChange={e => updateField('matricula', e.target.value, sanitizeMatricula, FIELD_LIMITS.matricula, ALLOWED_MESSAGES.matricula)}
                     />
+                    {fieldErrors.matricula && <p className="mt-1 text-xs text-red-600">{fieldErrors.matricula}</p>}
                     <p className="mt-1 text-[11px] text-slate-500">
                       A matrícula é usada no login do usuário Zelador.
                     </p>
@@ -498,11 +540,13 @@ export const AdminUsers = () => {
                     <label className="block text-slate-700 text-sm font-bold mb-1">Nome completo</label>
                     <input
                       required
+                      maxLength={FIELD_LIMITS.nome}
                       placeholder="Nome Completo"
                       className="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
                       value={formData.nome}
-                      onChange={e => setFormData({ ...formData, nome: e.target.value })}
+                      onChange={e => updateField('nome', e.target.value, sanitizeName, FIELD_LIMITS.nome, ALLOWED_MESSAGES.nome)}
                     />
+                    {fieldErrors.nome && <p className="mt-1 text-xs text-red-600">{fieldErrors.nome}</p>}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -512,11 +556,13 @@ export const AdminUsers = () => {
                       </label>
                       <input
                         required
+                        maxLength={FIELD_LIMITS.apto}
                         placeholder={formData.role === 'ADMIN' ? 'Ex: Sala administrativa' : 'Apto'}
                         className="w-full p-3 border rounded-xl"
                         value={formData.apto}
-                        onChange={e => setFormData({ ...formData, apto: e.target.value })}
+                        onChange={e => updateField('apto', e.target.value, sanitizeApartment, FIELD_LIMITS.apto, ALLOWED_MESSAGES.apto)}
                       />
+                      {fieldErrors.apto && <p className="mt-1 text-xs text-red-600">{fieldErrors.apto}</p>}
                     </div>
                     <div>
                       <label className="block text-slate-700 text-sm font-bold mb-1">
@@ -524,11 +570,13 @@ export const AdminUsers = () => {
                       </label>
                       <input
                         required
+                        maxLength={FIELD_LIMITS.bloco}
                         placeholder={formData.role === 'ADMIN' ? 'Ex: Torre A' : 'Bloco'}
                         className="w-full p-3 border rounded-xl"
                         value={formData.bloco}
-                        onChange={e => setFormData({ ...formData, bloco: e.target.value })}
+                        onChange={e => updateField('bloco', e.target.value, sanitizeBlock, FIELD_LIMITS.bloco, ALLOWED_MESSAGES.bloco)}
                       />
+                      {fieldErrors.bloco && <p className="mt-1 text-xs text-red-600">{fieldErrors.bloco}</p>}
                     </div>
                   </div>
 
@@ -537,22 +585,28 @@ export const AdminUsers = () => {
                     <input
                       required
                       type="email"
+                      maxLength={FIELD_LIMITS.email}
                       placeholder="E-mail"
                       className="w-full p-3 border rounded-xl"
                       value={formData.email}
-                      onChange={e => setFormData({ ...formData, email: e.target.value })}
+                      onChange={e => updateField('email', e.target.value, sanitizeEmail, FIELD_LIMITS.email, ALLOWED_MESSAGES.email)}
                     />
+                    {fieldErrors.email && <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>}
                   </div>
 
                   <div>
                     <label className="block text-slate-700 text-sm font-bold mb-1">CPF</label>
                     <input
                       required
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={FIELD_LIMITS.cpfMasked}
                       placeholder="000.000.000-00"
                       className="w-full p-3 border rounded-xl"
                       value={formData.cpf}
-                      onChange={e => setFormData({ ...formData, cpf: e.target.value })}
+                      onChange={e => updateField('cpf', e.target.value, sanitizeCpf, FIELD_LIMITS.cpfMasked, ALLOWED_MESSAGES.cpf)}
                     />
+                    {fieldErrors.cpf && <p className="mt-1 text-xs text-red-600">{fieldErrors.cpf}</p>}
                   </div>
                 </>
               )}
@@ -563,9 +617,10 @@ export const AdminUsers = () => {
                 </label>
                 <input
                   type="password"
+                  maxLength={FIELD_LIMITS.senha}
                   placeholder={editingId ? 'Nova senha (opcional)' : 'Senha'}
                   className="w-full p-3 border rounded-xl"
-                  onChange={e => setFormData({ ...formData, password: e.target.value })}
+                  onChange={e => setFormData({ ...formData, password: e.target.value.slice(0, FIELD_LIMITS.senha) })}
                   required={!editingId}
                 />
               </div>

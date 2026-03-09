@@ -8,6 +8,14 @@ import {
   resolvePreferredTenantId,
   setSelectedTenantId,
 } from '../services/condominios';
+import {
+  ALLOWED_MESSAGES,
+  FIELD_LIMITS,
+  getSanitizationMessage,
+  normalizeForInput,
+  sanitizeEmail,
+  sanitizePhone,
+} from '../utils/formRules';
 
 type RecoveryChannel = 'EMAIL' | 'WHATSAPP';
 
@@ -21,6 +29,7 @@ export const RecuperarSenha = () => {
   const [loading, setLoading] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [devToken, setDevToken] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; phone?: string }>({});
 
   React.useEffect(() => {
     const loadCondominios = async () => {
@@ -40,6 +49,10 @@ export const RecuperarSenha = () => {
     e.preventDefault();
     if (!tenantId) {
       alert('Selecione o condomínio para continuar.');
+      return;
+    }
+    if (fieldErrors.email || fieldErrors.phone) {
+      alert('Revise os campos destacados antes de continuar.');
       return;
     }
     setLoading(true);
@@ -150,12 +163,26 @@ export const RecuperarSenha = () => {
                     <input
                       required
                       type="email"
+                      maxLength={FIELD_LIMITS.email}
                       placeholder="exemplo@email.com"
                       className="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl border-none ring-1 ring-slate-100 focus:ring-2 focus:ring-blue-500 transition-all outline-none"
                       value={email}
-                      onChange={(event) => setEmail(event.target.value)}
+                      onChange={(event) => {
+                        const nextValue = normalizeForInput(event.target.value, sanitizeEmail, FIELD_LIMITS.email);
+                        setEmail(nextValue);
+                        setFieldErrors((current) => ({
+                          ...current,
+                          email: getSanitizationMessage(
+                            event.target.value,
+                            nextValue,
+                            ALLOWED_MESSAGES.email,
+                            FIELD_LIMITS.email,
+                          ),
+                        }));
+                      }}
                     />
                   </div>
+                  {fieldErrors.email && <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>}
                 </div>
               ) : (
                 <div className="relative">
@@ -167,12 +194,27 @@ export const RecuperarSenha = () => {
                     <input
                       required
                       type="tel"
+                      inputMode="tel"
+                      maxLength={FIELD_LIMITS.telefone}
                       placeholder="(11) 99999-9999"
                       className="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl border-none ring-1 ring-slate-100 focus:ring-2 focus:ring-emerald-500 transition-all outline-none"
                       value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
+                      onChange={(event) => {
+                        const nextValue = normalizeForInput(event.target.value, sanitizePhone, FIELD_LIMITS.telefone);
+                        setPhone(nextValue);
+                        setFieldErrors((current) => ({
+                          ...current,
+                          phone: getSanitizationMessage(
+                            event.target.value,
+                            nextValue,
+                            ALLOWED_MESSAGES.telefone,
+                            FIELD_LIMITS.telefone,
+                          ),
+                        }));
+                      }}
                     />
                   </div>
+                  {fieldErrors.phone && <p className="mt-1 text-xs text-red-600">{fieldErrors.phone}</p>}
                 </div>
               )}
 

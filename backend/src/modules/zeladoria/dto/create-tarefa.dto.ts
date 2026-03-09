@@ -1,4 +1,6 @@
-import { IsBoolean, IsDateString, IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsDateString, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, Matches } from 'class-validator';
+import { sanitizeLocation, sanitizePlainText } from '../../../common/sanitize.util';
 
 export const TIPOS_TAREFA = ['GERAL', 'ACOMPANHAMENTO_PRESTADOR'] as const;
 export type TipoTarefa = (typeof TIPOS_TAREFA)[number];
@@ -12,16 +14,25 @@ export const STATUS_TAREFA_INPUT = [...STATUS_FLUXO_TAREFA, ...STATUS_TAREFA_LEG
 export type StatusTarefaInput = (typeof STATUS_TAREFA_INPUT)[number];
 
 export class CreateTarefaDto {
+  @Transform(({ value }) => sanitizePlainText(value))
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120, { message: 'O título pode ter no máximo 120 caracteres' })
+  @Matches(/^[\p{L}\p{N}\s.,;:!?()'"%@#&+_/-]+$/u, {
+    message: 'O título contém caracteres não permitidos',
+  })
   titulo: string;
 
+  @Transform(({ value }) => sanitizePlainText(value))
   @IsString()
   @IsNotEmpty()
+  @MaxLength(1500, { message: 'A descrição pode ter no máximo 1500 caracteres' })
   descricao: string;
 
+  @Transform(({ value }) => sanitizeLocation(value))
   @IsString()
   @IsOptional()
+  @MaxLength(120, { message: 'O local pode ter no máximo 120 caracteres' })
   local?: string;
 
   @IsOptional()
@@ -43,16 +54,22 @@ export class CreateTarefaDto {
   @IsBoolean()
   enviarPush?: boolean;
 
+  @Transform(({ value }) => sanitizePlainText(value))
   @IsOptional()
   @IsString()
+  @MaxLength(120, { message: 'O nome da empresa pode ter no máximo 120 caracteres' })
   empresaNome?: string;
 
+  @Transform(({ value }) => sanitizePlainText(value))
   @IsOptional()
   @IsString()
+  @MaxLength(120, { message: 'O nome do responsável pode ter no máximo 120 caracteres' })
   responsavelNome?: string;
 
+  @Transform(({ value }) => sanitizePlainText(value))
   @IsOptional()
   @IsString()
+  @MaxLength(120, { message: 'O nome do serviço pode ter no máximo 120 caracteres' })
   servicoNome?: string;
 
   @IsOptional()

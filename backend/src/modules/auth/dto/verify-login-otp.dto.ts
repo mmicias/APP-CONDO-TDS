@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -9,6 +10,7 @@ export class VerifyLoginOtpDto {
   @ApiProperty({ example: '123456' })
   @IsString()
   @Matches(/^\d{6}$/, { message: 'Código OTP inválido' })
+  @Transform(({ value }) => String(value ?? '').replace(/\D/g, '').slice(0, 6))
   code: string;
 
   @ApiProperty({ required: false, enum: ['MORADOR'], example: 'MORADOR' })

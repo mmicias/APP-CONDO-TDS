@@ -4,6 +4,14 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { getHomeRouteForRole } from '../utils/access';
 import { useBackOrFallback } from '../utils/navigation';
+import {
+  ALLOWED_MESSAGES,
+  FIELD_LIMITS,
+  getSanitizationMessage,
+  normalizeForInput,
+  sanitizeLocation,
+  sanitizeText,
+} from '../utils/formRules';
 import { 
   AlertCircle, Send, CheckCircle, Clock, 
   Camera, MapPin, ArrowLeft,
@@ -20,6 +28,7 @@ export const Ocorrencias = () => {
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [form, setForm] = useState({ titulo: '', descricao: '', local: '' });
+  const [fieldErrors, setFieldErrors] = useState<{ titulo?: string; descricao?: string; local?: string }>({});
   const [respostasDraft, setRespostasDraft] = useState<Record<string, string>>({});
   const [statusLoadingId, setStatusLoadingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -124,6 +133,10 @@ export const Ocorrencias = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (fieldErrors.titulo || fieldErrors.descricao || fieldErrors.local) {
+      alert('Revise os campos destacados antes de continuar.');
+      return;
+    }
     const formData = new FormData();
     formData.append('titulo', form.titulo);
     formData.append('descricao', form.descricao);
@@ -139,6 +152,21 @@ export const Ocorrencias = () => {
       setPreview(null);
       loadData();
     } catch (err) { alert("Erro ao enviar. Verifique o tamanho."); }
+  };
+
+  const updateField = (
+    field: 'titulo' | 'descricao' | 'local',
+    rawValue: string,
+    maxLength: number,
+    sanitizer: (value: string) => string,
+    allowedMessage: string,
+  ) => {
+    const nextValue = normalizeForInput(rawValue, sanitizer, maxLength);
+    setForm((current) => ({ ...current, [field]: nextValue }));
+    setFieldErrors((current) => ({
+      ...current,
+      [field]: getSanitizationMessage(rawValue, nextValue, allowedMessage, maxLength),
+    }));
   };
 
   // RENDERIZADOR QUE CORRIGE URLS ANTIGAS E NOVAS
@@ -211,9 +239,44 @@ export const Ocorrencias = () => {
           <section className="bg-white rounded-[2rem] p-6 shadow-sm mb-10 border border-slate-100">
             <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
-                <input required placeholder="Título" className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500" value={form.titulo} onChange={e => setForm({...form, titulo: e.target.value})} />
-                <input required placeholder="Local" className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500" value={form.local} onChange={e => setForm({...form, local: e.target.value})} />
-                <textarea required placeholder="Descrição..." className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 h-28" value={form.descricao} onChange={e => setForm({...form, descricao: e.target.value})} />
+                <div>
+                  <label className="mb-1 block text-sm font-bold text-slate-700">Título</label>
+                  <input
+                    required
+                    type="text"
+                    maxLength={FIELD_LIMITS.titulo}
+                    placeholder="Título"
+                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500"
+                    value={form.titulo}
+                    onChange={e => updateField('titulo', e.target.value, FIELD_LIMITS.titulo, sanitizeText, ALLOWED_MESSAGES.texto)}
+                  />
+                  {fieldErrors.titulo && <p className="mt-1 text-xs text-red-600">{fieldErrors.titulo}</p>}
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-bold text-slate-700">Local</label>
+                  <input
+                    required
+                    type="text"
+                    maxLength={FIELD_LIMITS.local}
+                    placeholder="Local"
+                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500"
+                    value={form.local}
+                    onChange={e => updateField('local', e.target.value, FIELD_LIMITS.local, sanitizeLocation, ALLOWED_MESSAGES.apto)}
+                  />
+                  {fieldErrors.local && <p className="mt-1 text-xs text-red-600">{fieldErrors.local}</p>}
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-bold text-slate-700">Descrição</label>
+                  <textarea
+                    required
+                    maxLength={FIELD_LIMITS.descricaoMedia}
+                    placeholder="Descrição..."
+                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 h-28"
+                    value={form.descricao}
+                    onChange={e => updateField('descricao', e.target.value, FIELD_LIMITS.descricaoMedia, sanitizeText, ALLOWED_MESSAGES.texto)}
+                  />
+                  {fieldErrors.descricao && <p className="mt-1 text-xs text-red-600">{fieldErrors.descricao}</p>}
+                </div>
               </div>
 
               <div className="flex flex-col gap-4">
