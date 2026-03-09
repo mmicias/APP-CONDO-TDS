@@ -84,3 +84,27 @@ Além das centrais específicas, a publicação agora pode usar uma porta de ent
 - `docs/relatorios/central-apresentacoes-techuser.html`
 
 Essa central reúne os materiais de investidor, síndica e morador em uma mesma navegação pública.
+
+
+## Protecao por usuario e senha
+
+Para acesso corporativo as apresentacoes, o projeto agora inclui um workflow dedicado:
+- [presentations-basic-auth.yml](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/.github/workflows/presentations-basic-auth.yml)
+- script:
+  - [apply-presentations-basic-auth.sh](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/scripts/aws/apply-presentations-basic-auth.sh)
+
+Esse fluxo aplica `Basic Auth` no CloudFront de `presentations.techuser.com.br` usando `CloudFront Function`.
+
+Variaveis recomendadas no environment `staging`:
+- `PRESENTATIONS_CLOUDFRONT_DISTRIBUTION_ID`
+- `PRESENTATIONS_BASIC_AUTH_USER`
+- opcional: `PRESENTATIONS_BASIC_AUTH_FUNCTION_NAME`
+- opcional: `PRESENTATIONS_BASIC_AUTH_REALM`
+
+Secret:
+- `PRESENTATIONS_BASIC_AUTH_PASSWORD`
+
+Uso:
+- workflow `Presentations | Configure Basic Auth`
+- `mode=enable` para habilitar
+- `mode=disable` para remover
