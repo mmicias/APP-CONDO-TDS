@@ -583,20 +583,6 @@ export const Zeladoria = () => {
     }
   };
 
-  const handleToggleChecklist = async (id: string) => {
-    if (!isZelador) return;
-    try {
-      setChecklistActionId(id);
-      await ZeladoriaService.alternarChecklistItem(id);
-      await loadChecklistSemanal(checklistWeekStart);
-    } catch (error) {
-      console.error(error);
-      alert('Não foi possível atualizar a tarefa diária.');
-    } finally {
-      setChecklistActionId(null);
-    }
-  };
-
   const getChecklistDraft = (id: string): ChecklistEvidenciasDraft =>
     checklistEvidenciasDrafts[id] || { anexosConclusao: [] };
 
@@ -618,23 +604,24 @@ export const Zeladoria = () => {
     });
   };
 
-  const handleChecklistEvidencias = async (id: string) => {
+  const handleConcluirChecklist = async (id: string) => {
     if (!isZelador) return;
 
     const draft = getChecklistDraft(id);
-    if (draft.anexosConclusao.length === 0) {
-      alert('Capture ao menos uma foto da tarefa concluída para liberar a confirmação.');
-      return;
-    }
 
     try {
       setChecklistActionId(id);
-      await ZeladoriaService.atualizarChecklistEvidencias(id, draft);
-      clearChecklistDraft(id);
+
+      if (draft.anexosConclusao.length > 0) {
+        await ZeladoriaService.atualizarChecklistEvidencias(id, draft);
+        clearChecklistDraft(id);
+      }
+
+      await ZeladoriaService.alternarChecklistItem(id);
       await loadChecklistSemanal(checklistWeekStart);
     } catch (error) {
       console.error(error);
-      alert('Não foi possível salvar as evidências da tarefa diária.');
+      alert('Não foi possível concluir a rotina de zeladoria.');
     } finally {
       setChecklistActionId(null);
     }
@@ -1117,106 +1104,101 @@ export const Zeladoria = () => {
                 {(checklistAgrupadoPorDia[dia] || []).map((item) => (
                   <div
                     key={item.id}
-                    className={`flex items-start gap-3 rounded-xl border p-3 ${
+                    className={`rounded-xl border p-3 ${
                       item.concluida ? 'border-green-200 bg-green-50' : 'border-slate-200 bg-white'
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={item.concluida}
-                      onChange={() => handleToggleChecklist(item.id)}
-                      disabled={!isZelador || checklistActionId === item.id || (!item.concluida && item.anexosConclusao.length === 0)}
-                      className="mt-1 w-4 h-4 rounded border-slate-300 accent-blue-600 disabled:opacity-50"
-                    />
                     <div className="flex-1">
                       {(() => {
                         const draft = getChecklistDraft(item.id);
+                        const hasUploadedEvidence = item.anexosConclusao.length > 0 || draft.anexosConclusao.length > 0;
                         return (
                           <>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-bold text-slate-800">{item.titulo}</p>
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                          {item.categoria}
-                        </span>
-                        {item.concluida && (
-                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-green-200 text-green-800">
-                            Concluída
-                          </span>
-                        )}
-                      </div>
-                      {item.descricao && <p className="text-xs text-slate-600 mt-1">{item.descricao}</p>}
-                      <div className="mt-3 grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-3">
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                          <p className="text-[11px] font-bold text-slate-600 mb-2">Foto da tarefa concluída</p>
-                          <div className="grid grid-cols-1 gap-2">
-                            <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                              <span>Abrir câmera do dispositivo</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                capture={CAMERA_CAPTURE_MODE}
-                                disabled={!isZelador || checklistActionId === item.id}
-                                className="text-[11px] font-medium text-slate-500"
-                                onChange={(e) => {
-                                  const nextFiles = Array.from(e.target.files || []).slice(0, 1);
-                                  const mergedFiles = nextFiles;
-                                  const validation = validateEvidenceFiles(mergedFiles, 'conclusão da rotina');
-                                  if (validation) {
-                                    alert(validation);
-                                    e.currentTarget.value = '';
-                                    return;
-                                  }
-
-                                  updateChecklistDraft(item.id, { anexosConclusao: mergedFiles });
-                                }}
-                              />
-                              <span className="text-[10px] font-medium text-slate-500">
-                                Tire uma foto da atividade concluída para habilitar a confirmação.
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-bold text-slate-800">{item.titulo}</p>
+                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                                {item.categoria}
                               </span>
-                            </label>
-                          </div>
-                          <p className="mt-2 text-[11px] text-slate-500">
-                            {draft.anexosConclusao.length > 0
-                              ? `${draft.anexosConclusao.length} foto(s) selecionada(s).`
-                              : `${item.anexosConclusao.length} foto(s) já enviada(s).`}
-                          </p>
-                        </div>
+                              {item.concluida ? (
+                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-green-200 text-green-800">
+                                  Concluída
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                                  Pendente
+                                </span>
+                              )}
+                            </div>
+                            {item.descricao && <p className="text-xs text-slate-600 mt-1">{item.descricao}</p>}
+                            <div className="mt-3 grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-3">
+                              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                <p className="text-[11px] font-bold text-slate-600 mb-2">Foto da tarefa concluída</p>
+                                <label className="inline-flex items-center justify-center rounded-xl bg-white border border-slate-200 px-4 py-3 text-[11px] font-black uppercase text-slate-700 cursor-pointer hover:bg-slate-100">
+                                  Abrir câmera para tirar a foto
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    capture={CAMERA_CAPTURE_MODE}
+                                    disabled={!isZelador || checklistActionId === item.id || item.concluida}
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const nextFiles = Array.from(e.target.files || []).slice(0, 1);
+                                      const mergedFiles = nextFiles;
+                                      const validation = validateEvidenceFiles(mergedFiles, 'conclusão da rotina');
+                                      if (validation) {
+                                        alert(validation);
+                                        e.currentTarget.value = '';
+                                        return;
+                                      }
 
-                        <div className="flex items-end">
-                          <button
-                            type="button"
-                            onClick={() => handleChecklistEvidencias(item.id)}
-                            disabled={!isZelador || checklistActionId === item.id}
-                            className="w-full xl:w-auto px-4 py-3 rounded-xl bg-slate-800 text-white text-[11px] font-black uppercase hover:bg-slate-900 disabled:opacity-60"
-                          >
-                            Salvar foto
-                          </button>
-                        </div>
-                      </div>
-                      {(item.anexosConclusao?.length || 0) > 0 && (
-                        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
-                          <p className="text-[11px] font-bold text-slate-600 mb-2">Fotos da conclusão</p>
-                          <div className="flex flex-wrap gap-2">
-                            {item.anexosConclusao.map((url, index) => (
-                              <a
-                                key={`checklist-conclusao-${item.id}-${index}`}
-                                href={resolveMediaUrl(url)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-[11px] font-semibold text-blue-700 underline break-all"
-                              >
-                                Foto {index + 1}
-                              </a>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      {item.concluidaAt && (
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          Concluída em {new Date(item.concluidaAt).toLocaleString('pt-BR')}
-                          {item.concluidaPorNome ? ` por ${item.concluidaPorNome}` : ''}
-                        </p>
-                      )}
+                                      updateChecklistDraft(item.id, { anexosConclusao: mergedFiles });
+                                    }}
+                                  />
+                                </label>
+                                <p className="mt-2 text-[11px] text-slate-500">
+                                  {draft.anexosConclusao.length > 0
+                                    ? 'Foto capturada e pronta para concluir a rotina.'
+                                    : item.anexosConclusao.length > 0
+                                      ? `${item.anexosConclusao.length} foto(s) já enviada(s).`
+                                      : 'Tire uma foto para liberar a conclusão da tarefa.'}
+                                </p>
+                              </div>
+
+                              <div className="flex items-end">
+                                <button
+                                  type="button"
+                                  onClick={() => handleConcluirChecklist(item.id)}
+                                  disabled={!isZelador || item.concluida || checklistActionId === item.id || !hasUploadedEvidence}
+                                  className="w-full xl:w-auto px-4 py-3 rounded-xl bg-slate-800 text-white text-[11px] font-black uppercase hover:bg-slate-900 disabled:opacity-60"
+                                >
+                                  Concluir Tarefa
+                                </button>
+                              </div>
+                            </div>
+                            {(item.anexosConclusao?.length || 0) > 0 && (
+                              <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                                <p className="text-[11px] font-bold text-slate-600 mb-2">Fotos da conclusão</p>
+                                <div className="flex flex-wrap gap-2">
+                                  {item.anexosConclusao.map((url, index) => (
+                                    <a
+                                      key={`checklist-conclusao-${item.id}-${index}`}
+                                      href={resolveMediaUrl(url)}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="text-[11px] font-semibold text-blue-700 underline break-all"
+                                    >
+                                      Foto {index + 1}
+                                    </a>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {item.concluidaAt && (
+                              <p className="text-[11px] text-slate-500 mt-1">
+                                Concluída em {new Date(item.concluidaAt).toLocaleString('pt-BR')}
+                                {item.concluidaPorNome ? ` por ${item.concluidaPorNome}` : ''}
+                              </p>
+                            )}
                           </>
                         );
                       })()}
