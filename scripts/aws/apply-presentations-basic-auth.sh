@@ -25,17 +25,21 @@ create_or_update_function() {
   local expected
   expected="Basic $(printf '%s:%s' "$BASIC_AUTH_USER" "$BASIC_AUTH_PASSWORD" | base64 | tr -d '\n')"
 
+  local realm_value
+  realm_value=$(printf 'Basic realm="%s"' "$REALM")
+
   cat > "$TMP_DIR/function.js" <<JS
 function handler(event) {
   var request = event.request;
   var headers = request.headers || {};
   var expected = ${expected@Q};
+  var realm = ${realm_value@Q};
   if (!headers.authorization || headers.authorization.value !== expected) {
     return {
       statusCode: 401,
       statusDescription: 'Unauthorized',
       headers: {
-        'www-authenticate': { value: 'Basic realm=${REALM@Q}' },
+        'www-authenticate': { value: realm },
         'cache-control': { value: 'no-store' }
       }
     };
