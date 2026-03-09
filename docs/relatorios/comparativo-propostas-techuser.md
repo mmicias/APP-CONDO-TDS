@@ -8,7 +8,7 @@ Data: 09/03/2026
 
 | Modelo | Investimento principal | Operação | Perfil de cliente |
 | --- | --- | --- | --- |
-| Licença de uso | R$ 14.900,00 de implantação + R$ 8.900,00/mês | recorrente | cliente que busca previsibilidade e menor entrada |
+| Licença de uso | R$ 3.900,00 por condomínio + a partir de R$ 2,97 por unidade/mês | recorrente | cliente que busca previsibilidade e menor entrada |
 | Venda da solução | R$ 289.000,00 | anual/contratada | cliente que busca ativo próprio e autonomia patrimonial |
 
 ## Draft financeiro

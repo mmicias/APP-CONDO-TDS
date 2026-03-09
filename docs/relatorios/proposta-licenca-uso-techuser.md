@@ -9,7 +9,7 @@ Data de consolidação: 09/03/2026
 Licenciamento da solução em modelo SaaS, com operação contínua, suporte funcional, hospedagem, manutenção corretiva e evolução leve inclusas na mensalidade.
 
 Escopo base:
-- até 10 condomínios e 3.000 unidades
+- contratação por condomínio
 - operação web e app
 - suporte funcional
 - atualizações corretivas e melhorias incrementais
@@ -18,13 +18,20 @@ Escopo base:
 ## 2. Investimento
 
 ### Implantação inicial
-- R$ 14.900,00
+- R$ 3.900,00 por condomínio
 
 ### Licença mensal
-- R$ 8.900,00/mês
+- mensalidade por condomínio, conforme a faixa de unidades
+- referência comercial: a partir de R$ 2,97 por unidade/mês
+
+### Faixas sugeridas por condomínio
+- até 80 unidades: R$ 399,00/mês (~R$ 4,99 por unidade)
+- 81 a 150 unidades: R$ 590,00/mês (~R$ 3,93 a R$ 7,37 por unidade)
+- 151 a 300 unidades: R$ 890,00/mês (~R$ 2,97 a R$ 5,89 por unidade)
+- 301 a 500 unidades: R$ 1.290,00/mês (~R$ 2,58 a R$ 4,28 por unidade)
 
 ### Excedente
-- R$ 2,90 por unidade/mês
+- negociação por faixa adicional de unidades
 
 ## 3. Justificativa de valor
 

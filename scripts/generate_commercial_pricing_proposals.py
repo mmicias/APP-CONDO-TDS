@@ -16,9 +16,10 @@ OUT_DIR = ROOT / "docs" / "relatorios"
 REPORT_DATE = date(2026, 3, 9)
 
 PRODUCT_NAME = "App Condo Darly"
-LICENSE_IMPLANT = "R$ 14.900,00"
-LICENSE_MONTHLY = "R$ 8.900,00/mês"
-LICENSE_OVERAGE = "R$ 2,90 por unidade/mês"
+LICENSE_IMPLANT = "R$ 3.900,00 por condomínio"
+LICENSE_UNIT_PRICE = "a partir de R$ 2,97 por unidade/mês"
+LICENSE_BILLING_MODEL = "mensalidade por condomínio, conforme a faixa de unidades"
+LICENSE_OVERAGE = "negociação por faixa adicional de unidades"
 SALE_PRICE = "R$ 289.000,00"
 SALE_FIRST_YEAR = "R$ 318.000,00"
 OPS_MONTHLY = "R$ 2.402,54/mês"
@@ -52,7 +53,7 @@ Data de consolidação: {REPORT_DATE.strftime('%d/%m/%Y')}
 Licenciamento da solução em modelo SaaS, com operação contínua, suporte funcional, hospedagem, manutenção corretiva e evolução leve inclusas na mensalidade.
 
 Escopo base:
-- {TARGET_SCOPE}
+- contratação por condomínio
 - operação web e app
 - suporte funcional
 - atualizações corretivas e melhorias incrementais
@@ -64,7 +65,13 @@ Escopo base:
 - {LICENSE_IMPLANT}
 
 ### Licença mensal
-- {LICENSE_MONTHLY}
+- {LICENSE_BILLING_MODEL}
+- referência comercial: {LICENSE_UNIT_PRICE}
+
+### Faixas sugeridas por condomínio
+""" + "\n".join(
+    f"- {faixa}: {mensalidade} ({leitura})" for faixa, mensalidade, leitura in PER_CONDO_TIERS
+) + f"""
 
 ### Excedente
 - {LICENSE_OVERAGE}
@@ -139,7 +146,7 @@ Data: {REPORT_DATE.strftime('%d/%m/%Y')}
 
 | Modelo | Investimento principal | Operação | Perfil de cliente |
 | --- | --- | --- | --- |
-| Licença de uso | {LICENSE_IMPLANT} de implantação + {LICENSE_MONTHLY} | recorrente | cliente que busca previsibilidade e menor entrada |
+| Licença de uso | {LICENSE_IMPLANT} + {LICENSE_UNIT_PRICE} | recorrente | cliente que busca previsibilidade e menor entrada |
 | Venda da solução | {SALE_PRICE} | anual/contratada | cliente que busca ativo próprio e autonomia patrimonial |
 
 ## Draft financeiro
@@ -205,10 +212,17 @@ def build_license_pdf() -> bytes:
     pdf.section("Investimento")
     pdf.key_value_grid(
         [
-            ("Implantação inicial", LICENSE_IMPLANT),
-            ("Licença mensal", LICENSE_MONTHLY),
+            ("Implantação por condomínio", LICENSE_IMPLANT),
+            ("Referência por unidade", LICENSE_UNIT_PRICE),
+            ("Modelo de cobrança", LICENSE_BILLING_MODEL),
             ("Excedente", LICENSE_OVERAGE),
         ]
+    )
+    pdf.section("Faixas sugeridas")
+    pdf.table(
+        ["Faixa", "Mensalidade", "Leitura"],
+        [[faixa, mensalidade, leitura] for faixa, mensalidade, leitura in PER_CONDO_TIERS],
+        [120, 120, 212],
     )
     pdf.section("Justificativa")
     pdf.paragraph(
@@ -265,7 +279,7 @@ def build_comparison_pdf() -> bytes:
     pdf.table(
         ["Modelo", "Estrutura", "Valor principal"],
         [
-            ["Licença", "Implantação + recorrência", f"{LICENSE_IMPLANT} + {LICENSE_MONTHLY}"],
+            ["Licença", "Implantação + recorrência por unidade", f"{LICENSE_IMPLANT} + {LICENSE_UNIT_PRICE}"],
             ["Venda", "Ativo + 12 meses", SALE_PRICE],
             ["Venda all-in", "Ativo + 1 ano operacional", SALE_FIRST_YEAR],
         ],
@@ -329,7 +343,7 @@ def build_license_html() -> str:
       <article class="card half">
         <h2>Escopo base</h2>
         <ul>
-          <li>{TARGET_SCOPE}</li>
+          <li>contratação por condomínio</li>
           <li>uso web e app</li>
           <li>suporte funcional</li>
           <li>infraestrutura inclusa</li>
@@ -340,10 +354,19 @@ def build_license_html() -> str:
         <h2>Draft financeiro</h2>
         <div class="kpis">
           <div class="kpi"><div class="label">Implantação</div><div class="value">{LICENSE_IMPLANT}</div></div>
-          <div class="kpi"><div class="label">Mensalidade</div><div class="value">{LICENSE_MONTHLY}</div></div>
-          <div class="kpi"><div class="label">Excedente</div><div class="value">{LICENSE_OVERAGE}</div></div>
-          <div class="kpi"><div class="label">Escopo</div><div class="value">10 condomínios</div></div>
+          <div class="kpi"><div class="label">Referência</div><div class="value">{LICENSE_UNIT_PRICE}</div></div>
+          <div class="kpi"><div class="label">Cobrança</div><div class="value">{LICENSE_BILLING_MODEL}</div></div>
+          <div class="kpi"><div class="label">Escopo</div><div class="value">por condomínio</div></div>
         </div>
+      </article>
+      <article class="card">
+        <h2>Faixas sugeridas por condomínio</h2>
+        <table>
+          <thead><tr><th>Faixa de unidades</th><th>Mensalidade</th><th>Leitura de valor</th></tr></thead>
+          <tbody>
+            {''.join(f'<tr><td>{faixa}</td><td>{mensalidade}</td><td>{leitura}</td></tr>' for faixa, mensalidade, leitura in PER_CONDO_TIERS)}
+          </tbody>
+        </table>
       </article>
       <article class="card">
         <h2>Justificativa comercial</h2>
@@ -352,7 +375,7 @@ def build_license_html() -> str:
           <tbody>
             <tr><td>Mercado público</td><td>Faixa visível entre {MARKET_RANGE} para soluções condominiais de recorrência.</td></tr>
             <tr><td>Posicionamento do produto</td><td>Solução premium-operacional, acima de um app simples de comunicados.</td></tr>
-            <tr><td>Vantagem do modelo</td><td>Menor barreira de entrada para o cliente e melhor retenção de propriedade intelectual para a TechUser.</td></tr>
+            <tr><td>Vantagem do modelo</td><td>Menor barreira de entrada para o cliente, leitura clara por condomínio e melhor retenção de propriedade intelectual para a TechUser.</td></tr>
           </tbody>
         </table>
       </article>
@@ -435,7 +458,7 @@ def build_comparison_html() -> str:
         <table>
           <thead><tr><th>Modelo</th><th>Investimento</th><th>Perfil ideal</th><th>Leitura</th></tr></thead>
           <tbody>
-            <tr><td>Licença de uso</td><td>{LICENSE_IMPLANT} + {LICENSE_MONTHLY}</td><td>Cliente que busca previsibilidade</td><td>Melhor para retenção, escala e evolução contínua.</td></tr>
+            <tr><td>Licença de uso</td><td>{LICENSE_IMPLANT} + {LICENSE_UNIT_PRICE}</td><td>Cliente que busca previsibilidade</td><td>Melhor para retenção, escala e evolução contínua.</td></tr>
             <tr><td>Venda da solução</td><td>{SALE_PRICE}</td><td>Cliente que busca ativo próprio</td><td>Melhor para caixa inicial e cessão patrimonial.</td></tr>
             <tr><td>Venda all-in</td><td>{SALE_FIRST_YEAR}</td><td>Cliente que quer primeiro ano estabilizado</td><td>Modelo mais simples para contratação completa.</td></tr>
           </tbody>
