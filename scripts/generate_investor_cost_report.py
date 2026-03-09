@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "docs" / "relatorios"
 REPORT_DATE = date(2026, 3, 7)
 INVESTOR_NAME = "Djeidson Pierre"
+PRESENTATION_LOGO_PATH = ROOT / "docs" / "Logo digital da Techuser Tecnologia.png"
 FAVICON_PATH = ROOT / "frontend" / "public" / "favicon.svg"
 FALLBACK_LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="TechUser">
   <rect x="8" y="8" width="112" height="112" rx="20" fill="#0f4c81"/>
@@ -115,8 +116,17 @@ combined_staging_plus_prod_expanded = (
     staging_total + prod_recommended_total + tooling_expanded_total
 )
 
-logo_svg_bytes = FAVICON_PATH.read_bytes() if FAVICON_PATH.exists() else FALLBACK_LOGO_SVG.encode("utf-8")
-logo_data_uri = "data:image/svg+xml;base64," + base64.b64encode(logo_svg_bytes).decode("ascii")
+if PRESENTATION_LOGO_PATH.exists():
+    logo_mime = "image/png"
+    logo_bytes = PRESENTATION_LOGO_PATH.read_bytes()
+elif FAVICON_PATH.exists():
+    logo_mime = "image/svg+xml"
+    logo_bytes = FAVICON_PATH.read_bytes()
+else:
+    logo_mime = "image/svg+xml"
+    logo_bytes = FALLBACK_LOGO_SVG.encode("utf-8")
+
+logo_data_uri = f"data:{logo_mime};base64," + base64.b64encode(logo_bytes).decode("ascii")
 
 
 
