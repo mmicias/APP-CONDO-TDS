@@ -105,8 +105,7 @@ export class NotificacaoService {
             concluida: input.concluida,
             atualizadoPorNome: input.atualizadoPorNome,
             tipoAtualizacao: input.tipoAtualizacao || 'STATUS',
-            anexosAntesTotal: input.anexosAntesTotal ?? 0,
-            anexosDepoisTotal: input.anexosDepoisTotal ?? 0,
+            anexosConclusaoTotal: input.anexosDepoisTotal ?? 0,
             timestamp: new Date().toISOString(),
           },
         })),
@@ -179,7 +178,7 @@ export class NotificacaoService {
   }): string {
     if (input.tipoAtualizacao === 'EVIDENCIAS') {
       const autor = input.atualizadoPorNome ? ` por ${input.atualizadoPorNome}` : '';
-      return `${input.categoria}: ${input.titulo} recebeu evidências${autor}. Antes: ${input.anexosAntesTotal ?? 0}, depois: ${input.anexosDepoisTotal ?? 0}.`;
+      return `${input.categoria}: ${input.titulo} recebeu evidência de conclusão${autor}. Total: ${input.anexosDepoisTotal ?? 0}.`;
     }
 
     const autor = input.atualizadoPorNome ? ` por ${input.atualizadoPorNome}` : '';

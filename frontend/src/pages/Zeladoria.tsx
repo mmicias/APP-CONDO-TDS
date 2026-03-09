@@ -5,11 +5,13 @@ import api from '../services/api';
 import { getHomeRouteForRole } from '../utils/access';
 import {
   AvaliarTarefaInput,
+  CreateRotinaInput,
   ListTarefasParams,
   PrioridadeTarefa,
   StatusTarefa,
   StatusFluxoTarefa,
   TipoTarefa,
+  ZeladoriaRotina,
   ZeladoriaChecklistSemanalResponse,
   ZeladoriaService,
   ZeladoriaTarefa,
@@ -58,6 +60,11 @@ const PRIORIDADE_OPTIONS: Array<{ value: PrioridadeTarefa; label: string }> = [
   { value: 'ALTA', label: 'Alta' },
 ];
 
+const ROTINA_CATEGORIA_OPTIONS = [
+  { value: 'ZELADORIA', label: 'Zeladoria' },
+  { value: 'LIMPEZA', label: 'Limpeza' },
+];
+
 const MAX_IMAGE_UPLOAD_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MAX_ATTACHMENTS_PER_STAGE = 10;
@@ -86,8 +93,7 @@ type FinalizacaoDraft = {
 };
 
 type ChecklistEvidenciasDraft = {
-  anexosAntes: File[];
-  anexosDepois: File[];
+  anexosConclusao: File[];
 };
 
 type AvaliacaoDraft = {
@@ -138,6 +144,14 @@ const getStatusFromQuery = (): StatusTarefa | undefined => {
 };
 
 const isOpenStatus = (status: StatusTarefa) => status === 'CRIADA' || status === 'RECEBIDA';
+
+const createInitialRotinaState = (): CreateRotinaInput => ({
+  diaSemana: 1,
+  categoria: 'ZELADORIA',
+  titulo: '',
+  descricao: '',
+  ativa: true,
+});
 const isConcludedStatus = (status: StatusTarefa) => status === 'FINALIZADA' || status === 'AVALIADA';
 const isImageFile = (file: File) => file.type.toLowerCase().startsWith('image/');
 const formatFileSizeMb = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -203,6 +217,10 @@ export const Zeladoria = () => {
   const [checklistActionId, setChecklistActionId] = useState<string | null>(null);
   const [checklistEvidenciasDrafts, setChecklistEvidenciasDrafts] = useState<Record<string, ChecklistEvidenciasDraft>>({});
   const [checklistWeekStart, setChecklistWeekStart] = useState<string>(getCurrentWeekStartDateInput);
+  const [rotinas, setRotinas] = useState<ZeladoriaRotina[]>([]);
+  const [rotinasLoading, setRotinasLoading] = useState(false);
+  const [rotinaDraft, setRotinaDraft] = useState<CreateRotinaInput>(createInitialRotinaState);
+  const [rotinaActionId, setRotinaActionId] = useState<string | null>(null);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const filtersRef = useRef(filters);
 
@@ -281,6 +299,19 @@ export const Zeladoria = () => {
     }
   };
 
+  const loadRotinas = async () => {
+    if (!isAdmin) return;
+    try {
+      setRotinasLoading(true);
+      const res = await ZeladoriaService.listarRotinas();
+      setRotinas(res.data);
+    } catch (error) {
+      console.error('Erro ao carregar rotinas da zeladoria:', error);
+    } finally {
+      setRotinasLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!user) return;
     const next = buildDefaultFilters();
@@ -293,6 +324,11 @@ export const Zeladoria = () => {
     if (!isAdmin && !isZelador) return;
     void loadChecklistSemanal(checklistWeekStart);
   }, [user?.id, user?.role, checklistWeekStart]);
+
+  useEffect(() => {
+    if (!user || !isAdmin) return;
+    void loadRotinas();
+  }, [user?.id, user?.role, isAdmin]);
 
   useEffect(() => {
     let eventSource: EventSource | null = null;
@@ -396,6 +432,29 @@ export const Zeladoria = () => {
     } catch (error) {
       console.error(error);
       alert('Não foi possível criar a tarefa.');
+    }
+  };
+
+  const handleCreateRotina = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+
+    try {
+      setRotinaActionId('create');
+      await ZeladoriaService.criarRotina({
+        diaSemana: rotinaDraft.diaSemana,
+        categoria: String(rotinaDraft.categoria).trim().toUpperCase(),
+        titulo: rotinaDraft.titulo.trim(),
+        descricao: rotinaDraft.descricao?.trim() || undefined,
+        ativa: rotinaDraft.ativa,
+      });
+      setRotinaDraft(createInitialRotinaState());
+      await Promise.all([loadRotinas(), loadChecklistSemanal(checklistWeekStart)]);
+    } catch (error) {
+      console.error(error);
+      alert('Não foi possível criar a rotina de zeladoria.');
+    } finally {
+      setRotinaActionId(null);
     }
   };
 
@@ -539,7 +598,7 @@ export const Zeladoria = () => {
   };
 
   const getChecklistDraft = (id: string): ChecklistEvidenciasDraft =>
-    checklistEvidenciasDrafts[id] || { anexosAntes: [], anexosDepois: [] };
+    checklistEvidenciasDrafts[id] || { anexosConclusao: [] };
 
   const updateChecklistDraft = (id: string, patch: Partial<ChecklistEvidenciasDraft>) => {
     setChecklistEvidenciasDrafts((prev) => ({
@@ -563,8 +622,8 @@ export const Zeladoria = () => {
     if (!isZelador) return;
 
     const draft = getChecklistDraft(id);
-    if (draft.anexosAntes.length === 0 && draft.anexosDepois.length === 0) {
-      alert('Selecione ao menos uma foto ou vídeo para salvar as evidências.');
+    if (draft.anexosConclusao.length === 0) {
+      alert('Capture ao menos uma foto da tarefa concluída para liberar a confirmação.');
       return;
     }
 
@@ -595,7 +654,7 @@ export const Zeladoria = () => {
   const pageSubtitle = isSolicitacoesAdminView
     ? 'Solicitações da administração para iniciar, executar e concluir com evidências.'
     : isMinhasTarefasView
-      ? 'Acompanhe sua rotina diária e o histórico das tarefas recebidas da administração.'
+      ? 'Acompanhe suas rotinas de zeladoria e o histórico das tarefas recebidas da administração.'
       : 'Gestão de tarefas operacionais do condomínio';
 
   const tarefasHistorico = useMemo(
@@ -983,7 +1042,7 @@ export const Zeladoria = () => {
     if (checklistLoading) {
       return (
         <div className="bg-white border border-slate-100 rounded-3xl p-6 text-sm text-slate-500">
-          Carregando tarefas diárias...
+          Carregando rotinas de zeladoria...
         </div>
       );
     }
@@ -991,7 +1050,7 @@ export const Zeladoria = () => {
     if (!checklistSemanal || checklistSemanal.items.length === 0) {
       return (
         <div className="bg-white border border-dashed border-slate-200 rounded-3xl p-6 text-sm text-slate-400">
-          Nenhuma tarefa diária cadastrada para a semana.
+          Nenhuma rotina cadastrada para a semana.
         </div>
       );
     }
@@ -1001,9 +1060,9 @@ export const Zeladoria = () => {
         <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
           <div>
             <h2 className="text-base font-black text-slate-800">
-              {isMinhasTarefasView ? 'Tarefas Diárias' : 'Tarefas Diárias do Zelador'}
+              Rotinas Zeladoria
             </h2>
-            <p className="text-xs text-slate-500">Acompanhamento das tarefas de rotina na semana.</p>
+            <p className="text-xs text-slate-500">Acompanhamento semanal das rotinas definidas pela síndica.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -1066,7 +1125,7 @@ export const Zeladoria = () => {
                       type="checkbox"
                       checked={item.concluida}
                       onChange={() => handleToggleChecklist(item.id)}
-                      disabled={!isZelador || checklistActionId === item.id}
+                      disabled={!isZelador || checklistActionId === item.id || (!item.concluida && item.anexosConclusao.length === 0)}
                       className="mt-1 w-4 h-4 rounded border-slate-300 accent-blue-600 disabled:opacity-50"
                     />
                     <div className="flex-1">
@@ -1086,78 +1145,40 @@ export const Zeladoria = () => {
                         )}
                       </div>
                       {item.descricao && <p className="text-xs text-slate-600 mt-1">{item.descricao}</p>}
-                      <div className="mt-3 grid grid-cols-1 xl:grid-cols-[1fr_1fr_auto] gap-3">
+                      <div className="mt-3 grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-3">
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                          <p className="text-[11px] font-bold text-slate-600 mb-2">Foto ou vídeo de antes</p>
+                          <p className="text-[11px] font-bold text-slate-600 mb-2">Foto da tarefa concluída</p>
                           <div className="grid grid-cols-1 gap-2">
                             <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                              <span>Capturar evidência</span>
+                              <span>Abrir câmera do dispositivo</span>
                               <input
                                 type="file"
-                                accept="image/*,video/*"
-                                multiple
+                                accept="image/*"
                                 capture={CAMERA_CAPTURE_MODE}
                                 disabled={!isZelador || checklistActionId === item.id}
                                 className="text-[11px] font-medium text-slate-500"
                                 onChange={(e) => {
-                                  const nextFiles = Array.from(e.target.files || []);
-                                  const mergedFiles = mergeEvidenceFiles(draft.anexosAntes, nextFiles);
-                                  const validation = validateEvidenceFiles(mergedFiles, 'antes da tarefa diária');
+                                  const nextFiles = Array.from(e.target.files || []).slice(0, 1);
+                                  const mergedFiles = nextFiles;
+                                  const validation = validateEvidenceFiles(mergedFiles, 'conclusão da rotina');
                                   if (validation) {
                                     alert(validation);
                                     e.currentTarget.value = '';
                                     return;
                                   }
 
-                                  updateChecklistDraft(item.id, { anexosAntes: mergedFiles });
+                                  updateChecklistDraft(item.id, { anexosConclusao: mergedFiles });
                                 }}
                               />
                               <span className="text-[10px] font-medium text-slate-500">
-                                Câmera no celular, seletor de arquivos no desktop.
+                                Tire uma foto da atividade concluída para habilitar a confirmação.
                               </span>
                             </label>
                           </div>
                           <p className="mt-2 text-[11px] text-slate-500">
-                            {draft.anexosAntes.length > 0
-                              ? `${draft.anexosAntes.length} arquivo(s) selecionado(s).`
-                              : `${item.anexosAntes.length} arquivo(s) já enviado(s).`}
-                          </p>
-                        </div>
-
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                          <p className="text-[11px] font-bold text-slate-600 mb-2">Foto ou vídeo de depois</p>
-                          <div className="grid grid-cols-1 gap-2">
-                            <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[11px] font-bold text-slate-700 cursor-pointer">
-                              <span>Capturar evidência</span>
-                              <input
-                                type="file"
-                                accept="image/*,video/*"
-                                multiple
-                                capture={CAMERA_CAPTURE_MODE}
-                                disabled={!isZelador || checklistActionId === item.id}
-                                className="text-[11px] font-medium text-slate-500"
-                                onChange={(e) => {
-                                  const nextFiles = Array.from(e.target.files || []);
-                                  const mergedFiles = mergeEvidenceFiles(draft.anexosDepois, nextFiles);
-                                  const validation = validateEvidenceFiles(mergedFiles, 'depois da tarefa diária');
-                                  if (validation) {
-                                    alert(validation);
-                                    e.currentTarget.value = '';
-                                    return;
-                                  }
-
-                                  updateChecklistDraft(item.id, { anexosDepois: mergedFiles });
-                                }}
-                              />
-                              <span className="text-[10px] font-medium text-slate-500">
-                                Câmera no celular, seletor de arquivos no desktop.
-                              </span>
-                            </label>
-                          </div>
-                          <p className="mt-2 text-[11px] text-slate-500">
-                            {draft.anexosDepois.length > 0
-                              ? `${draft.anexosDepois.length} arquivo(s) selecionado(s).`
-                              : `${item.anexosDepois.length} arquivo(s) já enviado(s).`}
+                            {draft.anexosConclusao.length > 0
+                              ? `${draft.anexosConclusao.length} foto(s) selecionada(s).`
+                              : `${item.anexosConclusao.length} foto(s) já enviada(s).`}
                           </p>
                         </div>
 
@@ -1168,52 +1189,25 @@ export const Zeladoria = () => {
                             disabled={!isZelador || checklistActionId === item.id}
                             className="w-full xl:w-auto px-4 py-3 rounded-xl bg-slate-800 text-white text-[11px] font-black uppercase hover:bg-slate-900 disabled:opacity-60"
                           >
-                            Salvar evidências
+                            Salvar foto
                           </button>
                         </div>
                       </div>
-                      {((item.anexosAntes?.length || 0) > 0 || (item.anexosDepois?.length || 0) > 0) && (
-                        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div className="rounded-xl border border-slate-200 bg-white p-3">
-                            <p className="text-[11px] font-bold text-slate-600 mb-2">Antes da tarefa</p>
-                            {(item.anexosAntes?.length || 0) === 0 ? (
-                              <p className="text-[11px] text-slate-500">Nenhum arquivo enviado.</p>
-                            ) : (
-                              <div className="flex flex-wrap gap-2">
-                                {item.anexosAntes.map((url, index) => (
-                                  <a
-                                    key={`checklist-antes-${item.id}-${index}`}
-                                    href={resolveMediaUrl(url)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-[11px] font-semibold text-blue-700 underline break-all"
-                                  >
-                                    Arquivo {index + 1}
-                                  </a>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="rounded-xl border border-slate-200 bg-white p-3">
-                            <p className="text-[11px] font-bold text-slate-600 mb-2">Depois da tarefa</p>
-                            {(item.anexosDepois?.length || 0) === 0 ? (
-                              <p className="text-[11px] text-slate-500">Nenhum arquivo enviado.</p>
-                            ) : (
-                              <div className="flex flex-wrap gap-2">
-                                {item.anexosDepois.map((url, index) => (
-                                  <a
-                                    key={`checklist-depois-${item.id}-${index}`}
-                                    href={resolveMediaUrl(url)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-[11px] font-semibold text-blue-700 underline break-all"
-                                  >
-                                    Arquivo {index + 1}
-                                  </a>
-                                ))}
-                              </div>
-                            )}
+                      {(item.anexosConclusao?.length || 0) > 0 && (
+                        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                          <p className="text-[11px] font-bold text-slate-600 mb-2">Fotos da conclusão</p>
+                          <div className="flex flex-wrap gap-2">
+                            {item.anexosConclusao.map((url, index) => (
+                              <a
+                                key={`checklist-conclusao-${item.id}-${index}`}
+                                href={resolveMediaUrl(url)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[11px] font-semibold text-blue-700 underline break-all"
+                              >
+                                Foto {index + 1}
+                              </a>
+                            ))}
                           </div>
                         </div>
                       )}
@@ -1267,10 +1261,15 @@ export const Zeladoria = () => {
         </header>
 
         {isAdmin && (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
           <form
             onSubmit={handleCreate}
-            className="bg-white border border-slate-100 rounded-3xl p-6 mb-6 shadow-sm grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
+            className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-3"
           >
+            <div className="md:col-span-2">
+              <h2 className="text-base font-black text-slate-800">Solicitação da administração</h2>
+              <p className="text-xs text-slate-500 mt-1">Crie tarefas operacionais para a equipe de zeladoria.</p>
+            </div>
             <input
               required
               placeholder="Título da tarefa"
@@ -1375,7 +1374,7 @@ export const Zeladoria = () => {
               </>
             )}
 
-            <label className="xl:col-span-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700">
+            <label className="md:col-span-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700">
               <input
                 type="checkbox"
                 checked={newTask.enviarPush}
@@ -1385,10 +1384,102 @@ export const Zeladoria = () => {
               Enviar notificação push para a zeladoria ao salvar
             </label>
 
-            <button className="bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition px-4 py-3 md:col-span-2 xl:col-span-3">
+            <button className="bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition px-4 py-3 md:col-span-2">
               Criar solicitação da administração
             </button>
           </form>
+
+          <section className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
+            <form onSubmit={handleCreateRotina} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="md:col-span-2">
+                <h2 className="text-base font-black text-slate-800">Criar Rotina</h2>
+                <p className="text-xs text-slate-500 mt-1">Defina as tarefas diárias que devem aparecer em Rotinas Zeladoria.</p>
+              </div>
+              <select
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
+                value={rotinaDraft.diaSemana}
+                onChange={(e) => setRotinaDraft((s) => ({ ...s, diaSemana: Number(e.target.value) }))}
+              >
+                {Object.entries(DIA_SEMANA_LABEL).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    Dia: {label}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
+                value={rotinaDraft.categoria}
+                onChange={(e) => setRotinaDraft((s) => ({ ...s, categoria: e.target.value }))}
+              >
+                {ROTINA_CATEGORIA_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    Categoria: {option.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                required
+                placeholder="Título da rotina"
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 md:col-span-2"
+                value={rotinaDraft.titulo}
+                onChange={(e) => setRotinaDraft((s) => ({ ...s, titulo: e.target.value }))}
+              />
+              <input
+                placeholder="Descrição da rotina"
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 md:col-span-2"
+                value={rotinaDraft.descricao || ''}
+                onChange={(e) => setRotinaDraft((s) => ({ ...s, descricao: e.target.value }))}
+              />
+              <label className="md:col-span-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={!!rotinaDraft.ativa}
+                  onChange={(e) => setRotinaDraft((s) => ({ ...s, ativa: e.target.checked }))}
+                  className="h-4 w-4 accent-blue-600"
+                />
+                Rotina ativa para a semana
+              </label>
+              <button
+                type="submit"
+                disabled={rotinaActionId === 'create'}
+                className="bg-slate-800 text-white font-bold rounded-xl hover:bg-slate-900 transition px-4 py-3 md:col-span-2 disabled:opacity-60"
+              >
+                Criar Rotina
+              </button>
+            </form>
+
+            <div className="mt-4">
+              <h3 className="text-xs font-black uppercase text-slate-500 mb-2">Rotinas cadastradas</h3>
+              {rotinasLoading ? (
+                <p className="text-xs text-slate-500">Carregando rotinas...</p>
+              ) : rotinas.length === 0 ? (
+                <p className="text-xs text-slate-500">Nenhuma rotina cadastrada ainda.</p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-auto pr-1">
+                  {rotinas.map((rotina) => (
+                    <div key={rotina.id} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                          {DIA_SEMANA_LABEL[rotina.diaSemana]}
+                        </span>
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                          {rotina.categoria}
+                        </span>
+                        {!rotina.ativa && (
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                            Inativa
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-bold text-slate-800 mt-2">{rotina.titulo}</p>
+                      {rotina.descricao && <p className="text-xs text-slate-500 mt-1">{rotina.descricao}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+          </div>
         )}
 
         {isAdmin && <div className="mb-6">{renderChecklistSemanal()}</div>}
@@ -1452,7 +1543,7 @@ export const Zeladoria = () => {
               <header className="mb-3">
                 <h2 className="text-base font-black text-slate-800">Histórico de solicitações da administração</h2>
                 <p className="text-xs text-slate-500">
-                  Acompanhe aqui as tarefas iniciadas e concluídas pela zeladoria.
+                  Acompanhe aqui as rotinas registradas e as tarefas concluídas pela zeladoria.
                 </p>
               </header>
               {renderTaskSection(

@@ -49,9 +49,9 @@ export const ZeladorDashboard = () => {
             <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4">
               <ClipboardList size={22} />
             </div>
-            <h2 className="text-lg font-black text-slate-800">Tarefas Diárias e Histórico</h2>
+            <h2 className="text-lg font-black text-slate-800">Rotinas Zeladoria</h2>
             <p className="text-slate-500 text-sm mt-1">
-              Visualize sua rotina diária definida pela síndica e o histórico das tarefas concluídas.
+              Visualize as rotinas definidas pela síndica e o histórico das tarefas concluídas.
             </p>
           </button>
 

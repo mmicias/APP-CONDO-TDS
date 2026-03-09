@@ -16,8 +16,10 @@ import {
   StatusTarefaInput,
   TipoTarefa,
 } from './dto/create-tarefa.dto';
+import { CreateRotinaDto } from './dto/create-rotina.dto';
 import { FinalizarTarefaDto } from './dto/finalizar-tarefa.dto';
 import { ListTarefasDto } from './dto/list-tarefas.dto';
+import { UpdateRotinaDto } from './dto/update-rotina.dto';
 import { UpdateTarefaDto } from './dto/update-tarefa.dto';
 import { AvaliarTarefaDto } from './dto/avaliar-tarefa.dto';
 import { ZeladoriaGateway, ZeladoriaStatus } from './gateways/zeladoria.gateway';
@@ -25,7 +27,11 @@ import { NotificacaoService } from './services/notificacao.service';
 import { PrismaService } from '../../database/prisma.service';
 import { CHECKLIST_SEMANAL_TEMPLATE } from './constants/checklist-semanal';
 
-type UploadGroups = { anexosAntes?: Express.Multer.File[]; anexosDepois?: Express.Multer.File[] };
+type UploadGroups = {
+  anexosAntes?: Express.Multer.File[];
+  anexosDepois?: Express.Multer.File[];
+  anexosConclusao?: Express.Multer.File[];
+};
 type ZeladoriaEvento =
   | 'TAREFA_CRIADA'
   | 'TAREFA_RECEBIDA'
@@ -35,6 +41,7 @@ type ZeladoriaEvento =
 
 type ZeladoriaChecklistItemOutput = {
   id: string;
+  rotinaId: string | null;
   weekStartAt: string;
   diaSemana: number;
   categoria: string;
@@ -44,8 +51,18 @@ type ZeladoriaChecklistItemOutput = {
   concluidaAt: string | null;
   concluidaPorId: string | null;
   concluidaPorNome: string | null;
-  anexosAntes: string[];
-  anexosDepois: string[];
+  anexosConclusao: string[];
+  updatedAt: string;
+};
+
+type ZeladoriaRotinaOutput = {
+  id: string;
+  diaSemana: number;
+  categoria: string;
+  titulo: string;
+  descricao: string | null;
+  ativa: boolean;
+  createdAt: string;
   updatedAt: string;
 };
 
@@ -441,6 +458,80 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  async listarRotinas(tenantId: string): Promise<ZeladoriaRotinaOutput[]> {
+    const items = await this.prisma.zeladoriaRotina.findMany({
+      where: { tenantId },
+      orderBy: [{ diaSemana: 'asc' }, { categoria: 'asc' }, { titulo: 'asc' }],
+    });
+
+    return items.map((item) => ({
+      id: item.id,
+      diaSemana: item.diaSemana,
+      categoria: item.categoria,
+      titulo: item.titulo,
+      descricao: item.descricao,
+      ativa: item.ativa,
+      createdAt: item.createdAt.toISOString(),
+      updatedAt: item.updatedAt.toISOString(),
+    }));
+  }
+
+  async criarRotina(dto: CreateRotinaDto, tenantId: string): Promise<ZeladoriaRotinaOutput> {
+    const rotina = await this.prisma.zeladoriaRotina.create({
+      data: {
+        tenantId,
+        diaSemana: dto.diaSemana,
+        categoria: dto.categoria.trim().toUpperCase(),
+        titulo: dto.titulo.trim(),
+        descricao: dto.descricao?.trim() || null,
+        ativa: dto.ativa ?? true,
+      },
+    });
+
+    return {
+      id: rotina.id,
+      diaSemana: rotina.diaSemana,
+      categoria: rotina.categoria,
+      titulo: rotina.titulo,
+      descricao: rotina.descricao,
+      ativa: rotina.ativa,
+      createdAt: rotina.createdAt.toISOString(),
+      updatedAt: rotina.updatedAt.toISOString(),
+    };
+  }
+
+  async atualizarRotina(rotinaId: string, dto: UpdateRotinaDto, tenantId: string): Promise<ZeladoriaRotinaOutput> {
+    const rotinaAtual = await this.prisma.zeladoriaRotina.findFirst({
+      where: { id: rotinaId, tenantId },
+    });
+
+    if (!rotinaAtual) {
+      throw new NotFoundException('Rotina não encontrada.');
+    }
+
+    const rotina = await this.prisma.zeladoriaRotina.update({
+      where: { id: rotinaAtual.id },
+      data: {
+        diaSemana: typeof dto.diaSemana === 'number' ? dto.diaSemana : undefined,
+        categoria: typeof dto.categoria === 'string' ? dto.categoria.trim().toUpperCase() : undefined,
+        titulo: typeof dto.titulo === 'string' ? dto.titulo.trim() : undefined,
+        descricao: typeof dto.descricao === 'string' ? dto.descricao.trim() : undefined,
+        ativa: typeof dto.ativa === 'boolean' ? dto.ativa : undefined,
+      },
+    });
+
+    return {
+      id: rotina.id,
+      diaSemana: rotina.diaSemana,
+      categoria: rotina.categoria,
+      titulo: rotina.titulo,
+      descricao: rotina.descricao,
+      ativa: rotina.ativa,
+      createdAt: rotina.createdAt.toISOString(),
+      updatedAt: rotina.updatedAt.toISOString(),
+    };
+  }
+
   async alternarChecklistItem(checklistItemId: string, executorId: string, tenantId: string) {
     const checklistItem = await this.prisma.zeladoriaChecklistItem.findFirst({
       where: { id: checklistItemId, tenantId },
@@ -451,6 +542,12 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     }
 
     const concluida = !checklistItem.concluida;
+    const anexosConclusao = checklistItem.anexosDepois || [];
+
+    if (concluida && anexosConclusao.length === 0) {
+      throw new BadRequestException('Anexe uma foto da tarefa concluída antes de marcar a rotina como realizada.');
+    }
+
     const now = new Date();
 
     const updatedItem = await this.prisma.zeladoriaChecklistItem.update({
@@ -479,6 +576,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
 
     return {
       id: updatedItem.id,
+      rotinaId: updatedItem.rotinaId,
       weekStartAt: updatedItem.weekStartAt.toISOString(),
       diaSemana: updatedItem.diaSemana,
       categoria: updatedItem.categoria,
@@ -488,8 +586,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       concluidaAt: updatedItem.concluidaAt ? updatedItem.concluidaAt.toISOString() : null,
       concluidaPorId: updatedItem.concluidaPorId,
       concluidaPorNome: executor?.nome || null,
-      anexosAntes: updatedItem.anexosAntes || [],
-      anexosDepois: updatedItem.anexosDepois || [],
+      anexosConclusao,
       updatedAt: updatedItem.updatedAt.toISOString(),
     };
   }
@@ -508,10 +605,9 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException('Item de checklist não encontrado.');
     }
 
-    const novosAnexosAntes = (uploads.anexosAntes || []).map((file) => `/uploads/zeladoria/${file.filename}`);
-    const novosAnexosDepois = (uploads.anexosDepois || []).map((file) => `/uploads/zeladoria/${file.filename}`);
+    const novosAnexosConclusao = (uploads.anexosConclusao || []).map((file) => `/uploads/zeladoria/${file.filename}`);
 
-    if (novosAnexosAntes.length === 0 && novosAnexosDepois.length === 0) {
+    if (novosAnexosConclusao.length === 0) {
       const executor = await this.prisma.user.findFirst({
         where: { id: executorId, tenantId },
         select: { nome: true },
@@ -523,8 +619,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
     const updatedItem = await this.prisma.zeladoriaChecklistItem.update({
       where: { id: checklistItem.id },
       data: {
-        anexosAntes: [...(checklistItem.anexosAntes || []), ...novosAnexosAntes],
-        anexosDepois: [...(checklistItem.anexosDepois || []), ...novosAnexosDepois],
+        anexosDepois: [...(checklistItem.anexosDepois || []), ...novosAnexosConclusao],
       },
     });
 
@@ -542,7 +637,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       concluida: updatedItem.concluida,
       atualizadoPorNome: executor?.nome || null,
       tipoAtualizacao: 'EVIDENCIAS',
-      anexosAntesTotal: updatedItem.anexosAntes.length,
+      anexosAntesTotal: 0,
       anexosDepoisTotal: updatedItem.anexosDepois.length,
     });
 
@@ -783,13 +878,19 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async ensureChecklistSemanal(tenantId: string, weekStartAt: Date) {
-    const checklistBase = CHECKLIST_SEMANAL_TEMPLATE.map((item) => ({
+    const rotinas = await this.prisma.zeladoriaRotina.findMany({
+      where: { tenantId, ativa: true },
+      orderBy: [{ diaSemana: 'asc' }, { categoria: 'asc' }, { titulo: 'asc' }],
+    });
+
+    const checklistBase = (rotinas.length > 0 ? rotinas : CHECKLIST_SEMANAL_TEMPLATE).map((item) => ({
       tenantId,
+      rotinaId: 'id' in item ? item.id : null,
       weekStartAt,
       diaSemana: item.diaSemana,
       categoria: item.categoria,
       titulo: item.titulo,
-      descricao: item.descricao,
+      descricao: item.descricao ?? null,
       concluida: false,
     }));
 
@@ -802,6 +903,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
   private mapChecklistItemOutput(
     item: {
       id: string;
+      rotinaId: string | null;
       weekStartAt: Date;
       diaSemana: number;
       categoria: string;
@@ -810,7 +912,6 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       concluida: boolean;
       concluidaAt: Date | null;
       concluidaPorId: string | null;
-      anexosAntes: string[];
       anexosDepois: string[];
       updatedAt: Date;
     },
@@ -818,6 +919,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
   ): ZeladoriaChecklistItemOutput {
     return {
       id: item.id,
+      rotinaId: item.rotinaId,
       weekStartAt: item.weekStartAt.toISOString(),
       diaSemana: item.diaSemana,
       categoria: item.categoria,
@@ -827,8 +929,7 @@ export class ZeladoriaService implements OnModuleInit, OnModuleDestroy {
       concluidaAt: item.concluidaAt ? item.concluidaAt.toISOString() : null,
       concluidaPorId: item.concluidaPorId,
       concluidaPorNome,
-      anexosAntes: item.anexosAntes || [],
-      anexosDepois: item.anexosDepois || [],
+      anexosConclusao: item.anexosDepois || [],
       updatedAt: item.updatedAt.toISOString(),
     };
   }

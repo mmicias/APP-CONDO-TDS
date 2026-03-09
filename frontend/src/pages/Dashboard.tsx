@@ -668,6 +668,13 @@ export const Dashboard = () => {
                       <span className="text-[10px] font-bold text-slate-500 uppercase">Zeladoria</span>
                     </Link>
 
+                    <Link to="/zeladoria" className="flex flex-col items-center gap-2 group">
+                      <div className="w-12 h-12 bg-violet-50 border border-violet-100 rounded-2xl flex items-center justify-center text-violet-600 shadow-sm group-hover:bg-violet-600 group-hover:text-white transition-all">
+                        <ClipboardList size={20} />
+                      </div>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Criar Rotina</span>
+                    </Link>
+
                     <Link to="/admin/servicos-agendados" className="flex flex-col items-center gap-2 group">
                       <div className="w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition-all">
                         <CalendarClock size={20} />

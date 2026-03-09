@@ -79,8 +79,26 @@ export interface FinalizarTarefaInput {
 }
 
 export interface ChecklistEvidenciasInput {
-  anexosAntes?: File[];
-  anexosDepois?: File[];
+  anexosConclusao?: File[];
+}
+
+export interface ZeladoriaRotina {
+  id: string;
+  diaSemana: number;
+  categoria: ChecklistCategoria | string;
+  titulo: string;
+  descricao?: string | null;
+  ativa: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRotinaInput {
+  diaSemana: number;
+  categoria: ChecklistCategoria | string;
+  titulo: string;
+  descricao?: string;
+  ativa?: boolean;
 }
 
 export interface AvaliarTarefaInput {
@@ -90,6 +108,7 @@ export interface AvaliarTarefaInput {
 
 export interface ZeladoriaChecklistItem {
   id: string;
+  rotinaId?: string | null;
   weekStartAt: string;
   diaSemana: number;
   categoria: ChecklistCategoria | string;
@@ -99,8 +118,7 @@ export interface ZeladoriaChecklistItem {
   concluidaAt?: string | null;
   concluidaPorId?: string | null;
   concluidaPorNome?: string | null;
-  anexosAntes: string[];
-  anexosDepois: string[];
+  anexosConclusao: string[];
   updatedAt: string;
 }
 
@@ -174,13 +192,18 @@ export const ZeladoriaService = {
       params: weekStart ? { weekStart } : undefined,
     }),
 
+  listarRotinas: () => api.get<ZeladoriaRotina[]>('/zeladoria/rotinas'),
+
+  criarRotina: (data: CreateRotinaInput) => api.post<ZeladoriaRotina>('/zeladoria/rotinas', data),
+
+  atualizarRotina: (id: string, data: Partial<CreateRotinaInput>) => api.patch<ZeladoriaRotina>(`/zeladoria/rotinas/${id}`, data),
+
   alternarChecklistItem: (id: string) =>
     api.patch<ZeladoriaChecklistItem>(`/zeladoria/checklist/items/${id}/toggle`),
 
   atualizarChecklistEvidencias: (id: string, data: ChecklistEvidenciasInput) => {
     const formData = new FormData();
-    (data.anexosAntes || []).forEach((file) => formData.append('anexosAntes', file));
-    (data.anexosDepois || []).forEach((file) => formData.append('anexosDepois', file));
+    (data.anexosConclusao || []).forEach((file) => formData.append('anexosConclusao', file));
 
     return api.patch<ZeladoriaChecklistItem>(`/zeladoria/checklist/items/${id}/evidencias`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },

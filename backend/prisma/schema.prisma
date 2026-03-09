@@ -390,6 +390,7 @@ model ZeladoriaTarefa {
 model ZeladoriaChecklistItem {
   id             String   @id @default(uuid())
   tenantId       String   @default("tenant-default")
+  rotinaId       String?
   weekStartAt    DateTime
   diaSemana      Int
   categoria      String
@@ -406,6 +407,22 @@ model ZeladoriaChecklistItem {
   @@unique([tenantId, weekStartAt, diaSemana, categoria, titulo])
   @@index([tenantId, weekStartAt, diaSemana])
   @@index([tenantId, concluida, updatedAt])
+  @@index([tenantId, rotinaId, weekStartAt])
+}
+
+model ZeladoriaRotina {
+  id        String   @id @default(uuid())
+  tenantId  String   @default("tenant-default")
+  diaSemana Int
+  categoria String
+  titulo    String
+  descricao String?
+  ativa     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, diaSemana, categoria, titulo])
+  @@index([tenantId, ativa, diaSemana])
 }
 
 model MoradorAviso {

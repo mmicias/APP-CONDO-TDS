@@ -26,9 +26,11 @@ import { AuthService } from '../auth/auth.service';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateTarefaDto } from './dto/create-tarefa.dto';
+import { CreateRotinaDto } from './dto/create-rotina.dto';
 import { FinalizarTarefaDto } from './dto/finalizar-tarefa.dto';
 import { ListChecklistSemanalDto } from './dto/list-checklist-semanal.dto';
 import { ListTarefasDto } from './dto/list-tarefas.dto';
+import { UpdateRotinaDto } from './dto/update-rotina.dto';
 import { UpdateTarefaDto } from './dto/update-tarefa.dto';
 import { AvaliarTarefaDto } from './dto/avaliar-tarefa.dto';
 import { ZeladoriaGateway } from './gateways/zeladoria.gateway';
@@ -143,6 +145,27 @@ export class ZeladoriaController {
     return this.zeladoriaService.listarChecklistSemanal(req.user.tenantId, query.weekStart);
   }
 
+  @Get('rotinas')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
+  listarRotinas(@Request() req: any) {
+    return this.zeladoriaService.listarRotinas(req.user.tenantId);
+  }
+
+  @Post('rotinas')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
+  criarRotina(@Body() dto: CreateRotinaDto, @Request() req: any) {
+    return this.zeladoriaService.criarRotina(dto, req.user.tenantId);
+  }
+
+  @Patch('rotinas/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
+  atualizarRotina(@Param('id') rotinaId: string, @Body() dto: UpdateRotinaDto, @Request() req: any) {
+    return this.zeladoriaService.atualizarRotina(rotinaId, dto, req.user.tenantId);
+  }
+
   @Patch('checklist/items/:id/toggle')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('ZELADOR')
@@ -159,15 +182,14 @@ export class ZeladoriaController {
   @UseInterceptors(
     FileFieldsInterceptor(
       [
-        { name: 'anexosAntes', maxCount: 10 },
-        { name: 'anexosDepois', maxCount: 10 },
+        { name: 'anexosConclusao', maxCount: 10 },
       ],
       zeladoriaUploadOptions,
     ),
   )
   atualizarChecklistEvidencias(
     @Param('id') checklistItemId: string,
-    @UploadedFiles() files: { anexosAntes?: Express.Multer.File[]; anexosDepois?: Express.Multer.File[] },
+    @UploadedFiles() files: { anexosConclusao?: Express.Multer.File[] },
     @Request() req: { user: { sub: string; tenantId: string } },
   ) {
     return this.zeladoriaService.atualizarChecklistEvidencias(checklistItemId, req.user.sub, req.user.tenantId, files || {});

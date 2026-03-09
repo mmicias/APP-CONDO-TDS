@@ -183,32 +183,53 @@ check_code "Zeladoria concluir tarefa com evidência depois" "$tarefa_finalizar_
 
 checklist_zelador_code=$(curl -s -o /tmp/qa_o1_checklist_zelador.json -w "%{http_code}" "$API/zeladoria/checklist/semana" \
   -H "Authorization: Bearer $Z_TOKEN")
-check_code "Checklist semanal listar (zelador)" "$checklist_zelador_code" "200"
+check_code "Rotinas zeladoria listar (zelador)" "$checklist_zelador_code" "200"
 
 CHECKLIST_ID=""
 if [ -f /tmp/qa_o1_checklist_zelador.json ]; then
   CHECKLIST_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_zelador.json','utf8'));const item=(j.items||[])[0]||{};process.stdout.write(item.id||'')")
 fi
 if [ -n "$CHECKLIST_ID" ]; then
-  ok "Checklist semanal com item disponível"
+  ok "Rotinas zeladoria com item disponível"
 else
-  ko "Checklist semanal sem item disponível"
+  ko "Rotinas zeladoria sem item disponível"
 fi
+
+rotina_create_code=$(curl -s -o /tmp/qa_o1_rotina_create.json -w "%{http_code}" -X POST "$API/zeladoria/rotinas" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"diaSemana":1,"categoria":"ZELADORIA","titulo":"Rotina Onda1","descricao":"Validacao do fluxo de rotinas","ativa":true}')
+check_code "Rotina zeladoria criar" "$rotina_create_code" "201"
+
+checklist_zelador_code=$(curl -s -o /tmp/qa_o1_checklist_zelador.json -w "%{http_code}" "$API/zeladoria/checklist/semana" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Rotinas zeladoria recarregar apos criacao" "$checklist_zelador_code" "200"
+
+if [ -f /tmp/qa_o1_checklist_zelador.json ]; then
+  CHECKLIST_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_zelador.json','utf8'));const item=(j.items||[])[0]||{};process.stdout.write(item.id||'')")
+fi
+
+checklist_toggle_blocked_code=$(curl -s -o /tmp/qa_o1_checklist_toggle_blocked.json -w "%{http_code}" -X PATCH "$API/zeladoria/checklist/items/$CHECKLIST_ID/toggle" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Rotina zeladoria bloquear conclusao sem foto" "$checklist_toggle_blocked_code" "400"
 
 checklist_evidencia_code=$(curl -s -o /tmp/qa_o1_checklist_evidencia.json -w "%{http_code}" -X PATCH "$API/zeladoria/checklist/items/$CHECKLIST_ID/evidencias" \
   -H "Authorization: Bearer $Z_TOKEN" \
-  -F "anexosAntes=@/tmp/qa_pixel.png;type=image/png" \
-  -F "anexosDepois=@/tmp/qa_pixel.png;type=image/png")
-check_code "Checklist semanal enviar evidências" "$checklist_evidencia_code" "200"
+  -F "anexosConclusao=@/tmp/qa_pixel.png;type=image/png")
+check_code "Rotina zeladoria enviar foto de conclusao" "$checklist_evidencia_code" "200"
 
 if [ -f /tmp/qa_o1_checklist_evidencia.json ]; then
-  checklist_evidencia_ok=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_evidencia.json','utf8'));const ok=Array.isArray(j.anexosAntes)&&j.anexosAntes.length>0&&Array.isArray(j.anexosDepois)&&j.anexosDepois.length>0;process.stdout.write(ok?'1':'0')")
+  checklist_evidencia_ok=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_evidencia.json','utf8'));const ok=Array.isArray(j.anexosConclusao)&&j.anexosConclusao.length>0;process.stdout.write(ok?'1':'0')")
   if [ "$checklist_evidencia_ok" = "1" ]; then
-    ok "Checklist semanal armazenou evidências"
+    ok "Rotina zeladoria armazenou foto de conclusao"
   else
-    ko "Checklist semanal não armazenou evidências"
+    ko "Rotina zeladoria nao armazenou foto de conclusao"
   fi
 fi
+
+checklist_toggle_code=$(curl -s -o /tmp/qa_o1_checklist_toggle.json -w "%{http_code}" -X PATCH "$API/zeladoria/checklist/items/$CHECKLIST_ID/toggle" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Rotina zeladoria concluir com foto" "$checklist_toggle_code" "200"
 
 # Fluxo dedicado de Solicitações do Zelador
 sol_zel_create_code=$(curl -s -o /tmp/qa_o1_sol_zel_create.json -w "%{http_code}" -X POST "$API/ouvidoria/solicitacoes-zelador" \
