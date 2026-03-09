@@ -1,0 +1,207 @@
+name: Staging | Android App Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_unsigned_release:
+        description: "Gerar tambem APK/AAB release nao assinados"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-build-android-staging
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    name: Build Android app (staging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: staging
+
+    env:
+      NODE_VERSION: "22"
+      JAVA_VERSION: "21"
+      ANDROID_API_LEVEL: "36"
+      ANDROID_BUILD_TOOLS: "36.0.0"
+      INCLUDE_UNSIGNED_RELEASE: ${{ inputs.include_unsigned_release }}
+      CAPACITOR_APP_ID: ${{ vars.MOBILE_STAGING_APP_ID || 'br.com.condodarly.app.staging' }}
+      CAPACITOR_APP_NAME: ${{ vars.MOBILE_STAGING_APP_NAME || 'Condo Darly Staging' }}
+      VITE_API_URL: ${{ vars.API_URL }}
+      VITE_ENABLE_MORADOR_PORTAL: ${{ vars.VITE_ENABLE_MORADOR_PORTAL }}
+      VITE_ENABLE_MORADOR_MODULE: ${{ vars.VITE_ENABLE_MORADOR_MODULE }}
+      VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
+      VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
+      VITE_ENABLE_LOGIN_PHONE_OTP: ${{ vars.VITE_ENABLE_LOGIN_PHONE_OTP }}
+      VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP: ${{ vars.VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP }}
+      VITE_ENABLE_LOGIN_PHONE_OTP_SMS: ${{ vars.VITE_ENABLE_LOGIN_PHONE_OTP_SMS }}
+      VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
+      VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
+      VITE_WEATHER_LAT: ${{ vars.VITE_WEATHER_LAT }}
+      VITE_WEATHER_LON: ${{ vars.VITE_WEATHER_LON }}
+      VITE_WEATHER_LOCATION_LABEL: ${{ vars.VITE_WEATHER_LOCATION_LABEL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "Build mobile de staging permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
+      - name: Validate required vars
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${VITE_API_URL:?Defina vars.API_URL no environment staging do GitHub}"
+          : "${CAPACITOR_APP_ID:?Defina vars.MOBILE_STAGING_APP_ID ou use o fallback padrao}"
+          : "${CAPACITOR_APP_NAME:?Defina vars.MOBILE_STAGING_APP_NAME ou use o fallback padrao}"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-${ANDROID_API_LEVEL}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}"
+
+      - name: UI contract checks (login + tema)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/qa-ui-login.sh
+
+      - name: Install frontend dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd frontend
+          npm ci
+
+      - name: Write staging env file
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > frontend/.env.production.local <<EOF
+          VITE_API_URL=${VITE_API_URL}
+          VITE_ENABLE_MORADOR_PORTAL=${VITE_ENABLE_MORADOR_PORTAL:-true}
+          VITE_ENABLE_MORADOR_MODULE=${VITE_ENABLE_MORADOR_MODULE:-true}
+          VITE_ENABLE_THEME_TOGGLE=${VITE_ENABLE_THEME_TOGGLE:-true}
+          VITE_ENABLE_ESTOQUE_MODULE=${VITE_ENABLE_ESTOQUE_MODULE:-true}
+          VITE_ENABLE_LOGIN_PHONE_OTP=${VITE_ENABLE_LOGIN_PHONE_OTP:-false}
+          VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP=${VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP:-true}
+          VITE_ENABLE_LOGIN_PHONE_OTP_SMS=${VITE_ENABLE_LOGIN_PHONE_OTP_SMS:-true}
+          VITE_WHATSAPP_GRUPO_MORADORES=${VITE_WHATSAPP_GRUPO_MORADORES}
+          VITE_WHATSAPP_CASA_PLAN=${VITE_WHATSAPP_CASA_PLAN}
+          VITE_WEATHER_LAT=${VITE_WEATHER_LAT:--23.5425}
+          VITE_WEATHER_LON=${VITE_WEATHER_LON:--46.3108}
+          VITE_WEATHER_LOCATION_LABEL=${VITE_WEATHER_LOCATION_LABEL:-Suzano/SP}
+          EOF
+
+      - name: Override Capacitor app metadata for staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'frontend/capacitor.config.json';
+          const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+          data.appId = process.env.CAPACITOR_APP_ID;
+          data.appName = process.env.CAPACITOR_APP_NAME;
+          fs.writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
+          NODE
+
+      - name: Build web and sync Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          INSTALL_DEPS=false MOBILE_TARGETS=android ./scripts/mobile/prepare-capacitor.sh
+
+      - name: Build Android APK (debug)
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x frontend/android/gradlew
+          cd frontend/android
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Build unsigned Android release artifacts
+        if: ${{ inputs.include_unsigned_release }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd frontend/android
+          ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Collect Android artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/android
+          cp frontend/android/app/build/outputs/apk/debug/app-debug.apk \
+            artifacts/android/app-condo-darly-staging-debug.apk
+
+          if [ -f frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            cp frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk \
+              artifacts/android/app-condo-darly-staging-release-unsigned.apk
+          elif [ -f frontend/android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp frontend/android/app/build/outputs/apk/release/app-release.apk \
+              artifacts/android/app-condo-darly-staging-release.apk
+          fi
+
+          if [ -f frontend/android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp frontend/android/app/build/outputs/bundle/release/app-release.aab \
+              artifacts/android/app-condo-darly-staging-release.aab
+          fi
+
+          sha256sum artifacts/android/* > artifacts/android/SHA256SUMS.txt
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-condo-darly-android-staging
+          path: artifacts/android
+          if-no-files-found: error
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "## Build mobile concluido"
+            echo "- Ambiente: staging"
+            echo "- Artefato principal: app-condo-darly-staging-debug.apk"
+            echo "- APK/AAB release nao assinados: ${INCLUDE_UNSIGNED_RELEASE}"
+            echo "- App ID: ${CAPACITOR_APP_ID}"
+            echo "- App name: ${CAPACITOR_APP_NAME}"
+            echo "- API URL: ${VITE_API_URL}"
+            echo "- Android API level: ${ANDROID_API_LEVEL}"
+            echo "- Java: ${JAVA_VERSION}"
+          } >> "$GITHUB_STEP_SUMMARY"

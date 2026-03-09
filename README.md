@@ -200,6 +200,7 @@ Fluxo da pipeline:
 - `Security Baseline` verde ou risco aceito
 - se mudou backend/API em staging: deploy manual via `AWS Deploy ECS API Staging`
 - se mudou frontend web em staging (`app.techuser.com.br`): deploy manual via `AWS Deploy Amplify Frontend Staging`
+- se mudou entrega mobile Android em staging: build manual via `Staging | Android App Build`
 - se mudou backend/API em produção: deploy manual via `AWS Deploy ECS API Production`
 - se mudou frontend web em produção: deploy manual via `AWS Deploy Amplify Frontend Production`
 - se mudou full-stack: primeiro API, depois frontend
@@ -207,6 +208,7 @@ Fluxo da pipeline:
 Observacao:
 - `AWS Deploy ECS API Staging` publica backend no ECS de `staging` e roda migrations
 - `AWS Deploy Amplify Frontend Staging` publica o app web de `staging` no Amplify
+- `Staging | Android App Build` gera APK de homologacao Android e publica artifacts no GitHub Actions
 - `AWS Deploy ECS API Production` publica backend no ECS de `prod` e roda migrations
 - `AWS Deploy Amplify Frontend Production` publica o app web de `prod` no Amplify
 - ambos validam que a execucao parte da branch `main`

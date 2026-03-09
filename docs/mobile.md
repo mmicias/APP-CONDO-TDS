@@ -29,8 +29,10 @@ Execução:
 Arquivos base:
 - `frontend/capacitor.config.json`
 - scripts `mobile:*` em `frontend/package.json`
+- workflow GitHub: `.github/workflows/mobile-build-android-staging.yml`
 
 Primeira configuração:
+- pre-requisito local: Node `22+`
 1. `cd frontend`
 2. `npm install`
 3. `npm run mobile:add:android`
@@ -65,8 +67,9 @@ Isso reduz exposição do `access_token` nas URLs e melhora segurança em mobile
 ## 4) Build para instalacao (Android)
 
 Pré-requisitos no host:
+- Node `22+`
 - Android Studio + SDK
-- Java 17
+- Java 21
 - Keystore de assinatura de release
 
 Gerar artefatos:
@@ -75,7 +78,52 @@ Gerar artefatos:
    - `frontend/android/app/build/outputs/bundle/release/app-release.aab`
    - `frontend/android/app/build/outputs/apk/release/app-release.apk`
 
-## 5) Publicacao em lojas (plano)
+Observacao:
+- com Capacitor `8.x`, o projeto Android gerado em CI usa Android SDK `36`
+- o diretorio `frontend/android` nao esta versionado; ele e bootstrapado pelo script `scripts/mobile/prepare-capacitor.sh`
+
+## 5) Staging Android no GitHub Actions
+
+Objetivo:
+- gerar um APK de staging instalavel para homologacao interna do APP-CONDO-DARLY
+- manter publicacao em loja como etapa posterior
+
+Workflow:
+- `.github/workflows/mobile-build-android-staging.yml`
+- execucao manual via `workflow_dispatch`
+- restrito a `main`
+- usa o environment `staging`
+
+Artefatos:
+- sempre publica `app-condo-darly-staging-debug.apk`
+- opcionalmente publica `app-condo-darly-staging-release-unsigned.apk`
+- opcionalmente publica `app-condo-darly-staging-release.aab`
+
+Variaveis recomendadas no environment `staging`:
+- `API_URL`
+- `MOBILE_STAGING_APP_ID` (opcional; fallback: `br.com.condodarly.app.staging`)
+- `MOBILE_STAGING_APP_NAME` (opcional; fallback: `Condo Darly Staging`)
+- `VITE_ENABLE_MORADOR_PORTAL`
+- `VITE_ENABLE_MORADOR_MODULE`
+- `VITE_ENABLE_THEME_TOGGLE`
+- `VITE_ENABLE_ESTOQUE_MODULE`
+- `VITE_ENABLE_LOGIN_PHONE_OTP`
+- `VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP`
+- `VITE_ENABLE_LOGIN_PHONE_OTP_SMS`
+- `VITE_WHATSAPP_GRUPO_MORADORES`
+- `VITE_WHATSAPP_CASA_PLAN`
+- `VITE_WEATHER_LAT`
+- `VITE_WEATHER_LON`
+- `VITE_WEATHER_LOCATION_LABEL`
+
+Sequencia recomendada:
+1. merge para `main`
+2. `CI QA` verde
+3. `AWS Deploy ECS API Staging`, se houve mudanca de backend/API
+4. `Staging | Android App Build`
+5. distribuir o APK de debug para validacao interna
+
+## 6) Publicacao em lojas (plano)
 
 Google Play:
 1. Assinar `AAB` com keystore de produção
