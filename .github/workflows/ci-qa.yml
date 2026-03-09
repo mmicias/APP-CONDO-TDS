@@ -7,11 +7,33 @@ on:
       - master
       - develop
       - 'feature/**'
+    paths-ignore:
+      - 'docs/relatorios/**'
+      - 'docs/apresentacoes/**'
+      - 'docs/aws-presentations-publish.md'
+      - 'docs/Logo digital da Techuser Tecnologia.png'
+      - 'scripts/generate_*presentation*.py'
+      - 'scripts/generate_commercial_pricing_proposals.py'
+      - 'scripts/aws/publish-presentations-to-s3.sh'
+      - 'scripts/aws/apply-presentations-basic-auth.sh'
+      - '.github/workflows/publish-presentations.yml'
+      - '.github/workflows/presentations-basic-auth.yml'
   pull_request:
     branches:
       - main
       - master
       - develop
+    paths-ignore:
+      - 'docs/relatorios/**'
+      - 'docs/apresentacoes/**'
+      - 'docs/aws-presentations-publish.md'
+      - 'docs/Logo digital da Techuser Tecnologia.png'
+      - 'scripts/generate_*presentation*.py'
+      - 'scripts/generate_commercial_pricing_proposals.py'
+      - 'scripts/aws/publish-presentations-to-s3.sh'
+      - 'scripts/aws/apply-presentations-basic-auth.sh'
+      - '.github/workflows/publish-presentations.yml'
+      - '.github/workflows/presentations-basic-auth.yml'
   workflow_dispatch:
 
 concurrency:
