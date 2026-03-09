@@ -25,6 +25,13 @@ OPS_MONTHLY = "R$ 2.402,54/mês"
 OPS_YEARLY = "R$ 28.830,48/ano"
 MARKET_RANGE = "R$ 1,30 a R$ 3,78 por unidade/mês"
 TARGET_SCOPE = "até 10 condomínios e 3.000 unidades"
+PER_CONDO_IMPLANT = "R$ 3.900,00"
+PER_CONDO_TIERS = [
+    ("até 80 unidades", "R$ 399,00/mês", "~R$ 4,99 por unidade"),
+    ("81 a 150 unidades", "R$ 590,00/mês", "~R$ 3,93 a R$ 7,37 por unidade"),
+    ("151 a 300 unidades", "R$ 890,00/mês", "~R$ 2,97 a R$ 5,89 por unidade"),
+    ("301 a 500 unidades", "R$ 1.290,00/mês", "~R$ 2,58 a R$ 4,28 por unidade"),
+]
 
 
 def proposal_shell(title: str, subtitle: str, body: str) -> str:
@@ -152,6 +159,38 @@ Para escala comercial, o modelo de licença tende a ser mais atraente e sustent�
 """
 
 
+per_condo_md = f"""# Proposta Comercial | Valores por Condomínio
+
+## {PRODUCT_NAME}
+
+Data de consolidação: {REPORT_DATE.strftime('%d/%m/%Y')}
+
+## 1. Estrutura
+
+Modelo de licença de uso por condomínio, com implantação unitária e mensalidade dimensionada pela faixa de unidades.
+
+## 2. Implantação por condomínio
+
+- {PER_CONDO_IMPLANT}
+
+## 3. Faixas sugeridas
+
+| Faixa | Mensalidade sugerida | Leitura de valor |
+| --- | --- | --- |
+""" + "\n".join(
+    f"| {faixa} | {mensalidade} | {leitura} |" for faixa, mensalidade, leitura in PER_CONDO_TIERS
+) + f"""
+
+## 4. Leitura comercial
+
+Essa estrutura permite vender a mesma solução para condomínios de portes diferentes sem forçar a contratação de uma carteira inteira logo na entrada.
+
+## 5. Observação econômica
+
+O custo operacional da plataforma em escala continua projetado em {OPS_MONTHLY}, o que preserva margem saudável para suporte, evolução e operação conforme a base de condomínios cresce.
+"""
+
+
 def build_license_pdf() -> bytes:
     pdf = base.PDFWriter()
     pdf.new_page()
@@ -250,6 +289,38 @@ def build_comparison_pdf() -> bytes:
     pdf.section("Recomendação")
     pdf.paragraph(
         "Para escalar a oferta comercial, a licença de uso é o modelo mais saudável. Para fechamento com maior caixa inicial e cessão do ativo, a venda da solução também é defensável."
+    )
+    return pdf.build()
+
+
+def build_per_condo_pdf() -> bytes:
+    pdf = base.PDFWriter()
+    pdf.new_page()
+    pdf.title(
+        "Proposta Comercial | Valores por Condomínio",
+        "Leitura de contratação unitária do App Condo Darly por condomínio, com implantação e recorrência organizadas por faixa de unidades.",
+    )
+    pdf.section("Estrutura")
+    pdf.paragraph(
+        "Modelo de licença de uso por condomínio, indicado para negociação individual com síndicos, administradoras ou carteiras em implantação progressiva."
+    )
+    pdf.section("Implantação")
+    pdf.key_value_grid(
+        [
+            ("Implantação por condomínio", PER_CONDO_IMPLANT),
+            ("Custo operacional mensal base", OPS_MONTHLY),
+            ("Escopo de referência", TARGET_SCOPE),
+        ]
+    )
+    pdf.section("Faixas sugeridas")
+    pdf.table(
+        ["Faixa", "Mensalidade", "Leitura"],
+        [[faixa, mensalidade, leitura] for faixa, mensalidade, leitura in PER_CONDO_TIERS],
+        [120, 120, 212],
+    )
+    pdf.section("Recomendação")
+    pdf.paragraph(
+        "Essa proposta é especialmente útil quando a negociação acontece condomínio a condomínio, permitindo crescimento gradual sem abrir mão do posicionamento premium da solução."
     )
     return pdf.build()
 
@@ -403,6 +474,56 @@ def build_comparison_html() -> str:
     )
 
 
+def build_per_condo_html() -> str:
+    rows = "".join(
+        f"<tr><td>{faixa}</td><td>{mensalidade}</td><td>{leitura}</td></tr>"
+        for faixa, mensalidade, leitura in PER_CONDO_TIERS
+    )
+    body = f"""
+    <section class="grid">
+      <article class="card">
+        <h2>Proposta separada por condomínio</h2>
+        <p>Material comercial criado para negociação unitária por condomínio, útil quando o cliente deseja contratar a solução de forma gradual ou comparar a viabilidade por porte de empreendimento.</p>
+      </article>
+      <article class="card half">
+        <h2>Implantação por condomínio</h2>
+        <div class="kpis">
+          <div class="kpi"><div class="label">Implantação</div><div class="value">{PER_CONDO_IMPLANT}</div></div>
+          <div class="kpi"><div class="label">Custo operacional</div><div class="value">{OPS_MONTHLY}</div></div>
+        </div>
+      </article>
+      <article class="card half">
+        <h2>Uso recomendado</h2>
+        <ul>
+          <li>negociação condomínio a condomínio</li>
+          <li>carteiras em implantação progressiva</li>
+          <li>cliente que quer entrar com menor compromisso inicial</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>Faixas sugeridas</h2>
+        <table>
+          <thead><tr><th>Faixa de unidades</th><th>Mensalidade</th><th>Leitura de valor</th></tr></thead>
+          <tbody>
+            {rows}
+          </tbody>
+        </table>
+      </article>
+      <article class="card">
+        <div class="callout">
+          <strong>Leitura comercial</strong>
+          <p>Essa tabela não substitui a proposta de carteira. Ela funciona como material tático para venda unitária, simplificando a negociação conforme o porte de cada condomínio.</p>
+        </div>
+      </article>
+    </section>
+    """
+    return proposal_shell(
+        "Proposta Comercial | Valores por Condomínio",
+        "Tabela comercial do App Condo Darly organizada por faixa de unidades, para negociação unitária por condomínio com base no custo operacional já previsto.",
+        body,
+    )
+
+
 def build_index_html() -> str:
     body = """
     <section class="grid">
@@ -427,6 +548,8 @@ def build_index_html() -> str:
             <tr><td>Proposta de licença</td><td>PDF</td><td><a href="proposta-licenca-uso-techuser.pdf">baixar</a></td></tr>
             <tr><td>Proposta de venda</td><td>HTML</td><td><a href="proposta-venda-solucao-techuser.html">abrir</a></td></tr>
             <tr><td>Proposta de venda</td><td>PDF</td><td><a href="proposta-venda-solucao-techuser.pdf">baixar</a></td></tr>
+            <tr><td>Valores por condomínio</td><td>HTML</td><td><a href="proposta-por-condominio-techuser.html">abrir</a></td></tr>
+            <tr><td>Valores por condomínio</td><td>PDF</td><td><a href="proposta-por-condominio-techuser.pdf">baixar</a></td></tr>
             <tr><td>Comparativo executivo</td><td>HTML</td><td><a href="comparativo-propostas-techuser.html">abrir</a></td></tr>
             <tr><td>Comparativo executivo</td><td>PDF</td><td><a href="comparativo-propostas-techuser.pdf">baixar</a></td></tr>
           </tbody>
@@ -449,6 +572,8 @@ def main() -> None:
         OUT_DIR / "proposta-licenca-uso-techuser.html": build_license_html(),
         OUT_DIR / "proposta-venda-solucao-techuser.md": sale_md,
         OUT_DIR / "proposta-venda-solucao-techuser.html": build_sale_html(),
+        OUT_DIR / "proposta-por-condominio-techuser.md": per_condo_md,
+        OUT_DIR / "proposta-por-condominio-techuser.html": build_per_condo_html(),
         OUT_DIR / "comparativo-propostas-techuser.md": comparison_md,
         OUT_DIR / "comparativo-propostas-techuser.html": build_comparison_html(),
         OUT_DIR / "central-propostas-comerciais-techuser.html": build_index_html(),
@@ -458,6 +583,7 @@ def main() -> None:
 
     (OUT_DIR / "proposta-licenca-uso-techuser.pdf").write_bytes(build_license_pdf())
     (OUT_DIR / "proposta-venda-solucao-techuser.pdf").write_bytes(build_sale_pdf())
+    (OUT_DIR / "proposta-por-condominio-techuser.pdf").write_bytes(build_per_condo_pdf())
     (OUT_DIR / "comparativo-propostas-techuser.pdf").write_bytes(build_comparison_pdf())
 
     for path in [
@@ -467,6 +593,9 @@ def main() -> None:
         OUT_DIR / "proposta-venda-solucao-techuser.md",
         OUT_DIR / "proposta-venda-solucao-techuser.html",
         OUT_DIR / "proposta-venda-solucao-techuser.pdf",
+        OUT_DIR / "proposta-por-condominio-techuser.md",
+        OUT_DIR / "proposta-por-condominio-techuser.html",
+        OUT_DIR / "proposta-por-condominio-techuser.pdf",
         OUT_DIR / "comparativo-propostas-techuser.md",
         OUT_DIR / "comparativo-propostas-techuser.html",
         OUT_DIR / "comparativo-propostas-techuser.pdf",
