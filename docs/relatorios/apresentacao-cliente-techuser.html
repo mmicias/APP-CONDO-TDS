@@ -30,6 +30,33 @@
       margin: 0 auto;
       padding: 32px 20px 56px;
     }
+    .topnav {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 16px;
+    }
+    .topnav a,
+    .topnav button {
+      appearance: none;
+      border: 1px solid rgba(13, 58, 102, 0.18);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--brand);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(22, 41, 71, 0.08);
+      text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .topnav a:hover,
+    .topnav button:hover {
+      text-decoration: none;
+      background: #ffffff;
+      box-shadow: 0 14px 28px rgba(22, 41, 71, 0.12);
+      transform: translateY(-1px);
+    }
     .hero {
       background: linear-gradient(135deg, #0d2542 0%, #0d3a66 55%, #1f5f9d 100%);
       color: #fff;
@@ -181,7 +208,29 @@
   </style>
 </head>
 <body>
+  
+  <script>
+    function presentationsLogout() {
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', window.location.origin + '/', true, 'logout', 'logout');
+        xhr.setRequestHeader('Cache-Control', 'no-cache');
+        xhr.onreadystatechange = function() {
+          if (xhr.readyState === 4) {
+            window.location.href = window.location.origin + '/';
+          }
+        };
+        xhr.send('');
+      } catch (e) {
+        window.location.href = window.location.origin + '/';
+      }
+      setTimeout(function () {
+        window.location.href = window.location.origin + '/';
+      }, 400);
+    }
+  </script>
   <div class="wrap">
+    <div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>
     <section class="hero">
       <div class="eyebrow"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkxlYWwgR2VzdMOjbyBDb25kb21pbmlhbCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImdvbGQiIHgxPSIwJSIgeDI9IjEwMCUiIHkxPSIwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZjBkNDhhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDUlIiBzdG9wLWNvbG9yPSIjYzc5YTM2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzhmNjUyMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIzMjAiIHJ4PSI0MiIgZmlsbD0iI2Y0ZWZlNiIvPgogIDxjaXJjbGUgY3g9IjE2MCIgY3k9IjE0OCIgcj0iOTIiIGZpbGw9IiNmZmZhZjEiIHN0cm9rZT0iIzE3MTcxNyIgc3Ryb2tlLXdpZHRoPSIxMCIvPgogIDxwYXRoIGQ9Ik0xNjAgNzhsNDQgMjJ2NDJjMCAzNC0xOSA2My00NCA3Ni0yNS0xMy00NC00Mi00NC03NnYtNDJsNDQtMjJ6IiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjZ29sZCkiIHN0cm9rZS13aWR0aD0iOCIvPgogIDx0ZXh0IHg9IjE2MCIgeT0iMTM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjU0IiBmaWxsPSJ1cmwoI2dvbGQpIj5MPC90ZXh0PgogIDx0ZXh0IHg9IjE2MCIgeT0iMTk2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjQyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSJ1cmwoI2dvbGQpIj5MRUFMPC90ZXh0PgogIDx0ZXh0IHg9IjE2MCIgeT0iMjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iJ1RyZWJ1Y2hldCBNUycsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM3ZTVmMjQiPkdFU1TDg088L3RleHQ+CiAgPHRleHQgeD0iMTYwIiB5PSIyNDgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSInVHJlYnVjaGV0IE1TJywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzdlNWYyNCI+Q09ORE9NSU5JQUw8L3RleHQ+Cjwvc3ZnPg==" alt="TechUser logo"> <span>Leal Gestão Condominial</span></div>
       <h1>Apresentação Executiva ao Cliente</h1>

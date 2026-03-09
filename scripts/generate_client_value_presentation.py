@@ -39,8 +39,8 @@ CLIENT_LOGO_DATA_URI = "data:image/svg+xml;base64," + base64.b64encode(
 ).decode("ascii")
 
 
-def client_shell(title: str, subtitle: str, body: str) -> str:
-    html = base.html_shell(title, subtitle, body)
+def client_shell(title: str, subtitle: str, body: str, nav_html: str = "") -> str:
+    html = base.html_shell(title, subtitle, body, nav_html=nav_html)
     html = html.replace(base.logo_data_uri, CLIENT_LOGO_DATA_URI)
     html = html.replace("TechUser Technology", CLIENT_COMPANY)
     html = html.replace(f"Investidor: {base.INVESTOR_NAME}", f"Destinatária: {CLIENT_NAME}")
@@ -367,6 +367,7 @@ def build_client_html() -> str:
         "Apresentação Executiva ao Cliente",
         f"Versão institucional preparada para {CLIENT_NAME}, com foco nas vantagens da proposta, no valor entregue e na capacidade do App Condo Darly de organizar e escalar a administração condominial.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -413,6 +414,7 @@ def build_client_one_pager_html() -> str:
         "One Pager Cliente",
         "Resumo executivo da proposta de valor do App Condo Darly para apresentação comercial ao cliente.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -450,6 +452,7 @@ def build_client_index_html() -> str:
         "Central de Materiais do Cliente",
         f"Índice central para apresentação comercial do App Condo Darly a {CLIENT_NAME}.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 

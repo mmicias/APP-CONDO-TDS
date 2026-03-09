@@ -34,8 +34,8 @@ PER_CONDO_TIERS = [
 ]
 
 
-def proposal_shell(title: str, subtitle: str, body: str) -> str:
-    html = base.html_shell(title, subtitle, body)
+def proposal_shell(title: str, subtitle: str, body: str, nav_html: str = "") -> str:
+    html = base.html_shell(title, subtitle, body, nav_html=nav_html)
     html = html.replace(f"Investidor: {base.INVESTOR_NAME}", "Destinatário: proposta comercial")
     html = html.replace("Preparado para investidor", "Proposta comercial")
     return html
@@ -368,6 +368,7 @@ def build_license_html() -> str:
         "Proposta Comercial | Licença de Uso",
         "Modelo de contratação recomendado para licenciamento recorrente do App Condo Darly, com base em custo operacional previsto e posicionamento premium-operacional no mercado condominial.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -419,6 +420,7 @@ def build_sale_html() -> str:
         "Proposta Comercial | Venda da Solução",
         "Modelo de cessão/venda do App Condo Darly com 12 meses de manutenção e consultoria, calibrado sobre o custo operacional previsto e o estágio atual do produto.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -465,6 +467,7 @@ def build_comparison_html() -> str:
         "Comparativo Executivo de Propostas",
         "Comparativo comercial dos modelos de licença de uso e venda da solução, com draft financeiro e leitura estratégica para negociação com o cliente.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -515,6 +518,7 @@ def build_per_condo_html() -> str:
         "Proposta Comercial | Valores por Condomínio",
         "Tabela comercial do App Condo Darly organizada por faixa de unidades, para negociação unitária por condomínio com base no custo operacional já previsto.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -555,6 +559,7 @@ def build_index_html() -> str:
         "Central de Propostas Comerciais",
         "Porta de entrada dos materiais comerciais do App Condo Darly, com propostas formais e comparativo de modelos de contratação.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 

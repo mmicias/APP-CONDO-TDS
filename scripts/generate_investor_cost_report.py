@@ -906,7 +906,28 @@ def build_pitch_pdf() -> bytes:
     return pdf.build()
 
 
-def html_shell(title: str, subtitle: str, body: str) -> str:
+def html_shell(title: str, subtitle: str, body: str, nav_html: str = "") -> str:
+    logout_script = """
+  <script>
+    function presentationsLogout() {
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', window.location.origin + '/', true, 'logout', 'logout');
+        xhr.setRequestHeader('Cache-Control', 'no-cache');
+        xhr.onreadystatechange = function() {
+          if (xhr.readyState === 4) {
+            window.location.href = window.location.origin + '/';
+          }
+        };
+        xhr.send('');
+      } catch (e) {
+        window.location.href = window.location.origin + '/';
+      }
+      setTimeout(function () {
+        window.location.href = window.location.origin + '/';
+      }, 400);
+    }
+  </script>"""
     return f"""<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -938,6 +959,33 @@ def html_shell(title: str, subtitle: str, body: str) -> str:
       max-width: 1100px;
       margin: 0 auto;
       padding: 32px 20px 56px;
+    }}
+    .topnav {{
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 16px;
+    }}
+    .topnav a,
+    .topnav button {{
+      appearance: none;
+      border: 1px solid rgba(13, 58, 102, 0.18);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--brand);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(22, 41, 71, 0.08);
+      text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }}
+    .topnav a:hover,
+    .topnav button:hover {{
+      text-decoration: none;
+      background: #ffffff;
+      box-shadow: 0 14px 28px rgba(22, 41, 71, 0.12);
+      transform: translateY(-1px);
     }}
     .hero {{
       background: linear-gradient(135deg, #0d2542 0%, #0d3a66 55%, #1f5f9d 100%);
@@ -1090,7 +1138,9 @@ def html_shell(title: str, subtitle: str, body: str) -> str:
   </style>
 </head>
 <body>
+  {logout_script}
   <div class="wrap">
+    {nav_html}
     <section class="hero">
       <div class="eyebrow"><img src="{logo_data_uri}" alt="TechUser logo"> <span>TechUser Technology</span></div>
       <h1>{title}</h1>
@@ -1174,6 +1224,7 @@ def build_branded_html() -> str:
         "Relatório Executivo para Investidor",
         f"Versão institucional TechUser preparada para {INVESTOR_NAME}, com foco em envelope financeiro, eficiência operacional e capacidade de crescimento.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -1233,6 +1284,7 @@ def build_brl_html() -> str:
         "Relatório em BRL",
         f"Conversão executiva dos principais envelopes financeiros para {INVESTOR_NAME}, com câmbio de trabalho de 1 USD = {brl(FX_USD_BRL)}.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -1295,6 +1347,7 @@ def build_pitch_html() -> str:
         "One Pager do Investidor",
         f"Síntese executiva preparada para {INVESTOR_NAME}, com tese, envelope financeiro e uso do capital.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -1357,6 +1410,7 @@ def build_index_html() -> str:
         "Central de Materiais do Investidor",
         f"Índice central para apresentação dos materiais do App Condo Darly preparados para {INVESTOR_NAME}.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 

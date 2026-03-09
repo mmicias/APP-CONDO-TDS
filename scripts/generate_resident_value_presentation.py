@@ -18,8 +18,8 @@ AUDIENCE = "Moradores do condomínio"
 TITLE_PREFIX = "Apresentação ao Morador"
 
 
-def resident_shell(title: str, subtitle: str, body: str) -> str:
-    html = base.html_shell(title, subtitle, body)
+def resident_shell(title: str, subtitle: str, body: str, nav_html: str = "") -> str:
+    html = base.html_shell(title, subtitle, body, nav_html=nav_html)
     html = html.replace(f"Investidor: {base.INVESTOR_NAME}", f"Público: {AUDIENCE}")
     html = html.replace("Preparado para investidor", "Apresentação institucional")
     return html
@@ -245,6 +245,7 @@ def build_resident_html() -> str:
         f"{TITLE_PREFIX} | App Condo Darly",
         "Benefícios de centralizar informações, comunicação e atendimento em um único aplicativo para o morador.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -268,6 +269,7 @@ def build_resident_one_pager_html() -> str:
         "One-pager | App Condo Darly para Moradores",
         "Resumo dos benefícios de centralizar a vida condominial em um único ambiente digital.",
         body,
+        nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
 
 
@@ -283,6 +285,9 @@ def build_resident_central_html() -> str:
     * {{ box-sizing:border-box; }}
     body {{ margin:0; font-family:"Segoe UI","Trebuchet MS",sans-serif; background:linear-gradient(180deg,#edf3fb 0%,var(--bg) 100%); color:var(--ink); }}
     .wrap {{ max-width:1100px; margin:0 auto; padding:32px 20px 56px; }}
+    .topnav {{ display:flex; justify-content:flex-end; margin-bottom:16px; }}
+    .topnav a {{ appearance:none; border:1px solid rgba(13,58,102,.18); background:rgba(255,255,255,.9); color:var(--brand); border-radius:999px; padding:10px 16px; font-size:14px; font-weight:600; box-shadow:0 10px 24px rgba(22,41,71,.08); text-decoration:none; }}
+    .topnav a:hover {{ text-decoration:none; background:#fff; box-shadow:0 14px 28px rgba(22,41,71,.12); }}
     .hero {{ background:linear-gradient(135deg,#0d2542 0%,#0d3a66 55%,#1f5f9d 100%); color:#fff; border-radius:24px; padding:34px; }}
     .eyebrow {{ display:flex; align-items:center; gap:12px; letter-spacing:.12em; text-transform:uppercase; font-size:12px; opacity:.82; margin-bottom:14px; }}
     .eyebrow img {{ width:34px; height:34px; border-radius:10px; }}
@@ -307,6 +312,7 @@ def build_resident_central_html() -> str:
 </head>
 <body>
   <div class=\"wrap\">
+    <div class=\"topnav\"><a href=\"central-apresentacoes-techuser.html\">Voltar para a tela principal</a></div>
     <section class=\"hero\">
       <div class=\"eyebrow\"><img src=\"{base.logo_data_uri}\" alt=\"TechUser logo\"> <span>TechUser Technology</span></div>
       <h1>Central de Materiais do Morador</h1>
