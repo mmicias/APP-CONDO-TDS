@@ -7,6 +7,8 @@ CENTRAL_FILE="${CENTRAL_FILE:-frontend/src/pages/AdminSolicitacoesCentral.tsx}"
 ZELADORIA_FILE="${ZELADORIA_FILE:-frontend/src/pages/Zeladoria.tsx}"
 CONDOMINIO_FILE="${CONDOMINIO_FILE:-frontend/src/pages/AdminCondominio.tsx}"
 PLATFORM_FILE="${PLATFORM_FILE:-frontend/src/pages/PlatformCondominios.tsx}"
+CAMERAS_FILE="${CAMERAS_FILE:-frontend/src/pages/Cameras.tsx}"
+FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
 
 PASS=0
 FAIL=0
@@ -109,6 +111,16 @@ if [ ! -f "$PLATFORM_FILE" ]; then
   exit 1
 fi
 
+if [ ! -f "$CAMERAS_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $CAMERAS_FILE"
+  exit 1
+fi
+
+if [ ! -f "$FEATURES_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $FEATURES_FILE"
+  exit 1
+fi
+
 echo "== QA UI Dashboard Admin =="
 echo "Arquivo: $DASHBOARD_FILE"
 
@@ -154,6 +166,15 @@ check_contains_in_file "$DASHBOARD_FILE" "Dashboard profissional lista ultima co
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma lista sindicas profissionais" "api.get('/users/platform/profissionais')"
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma cria sindica profissional" "api.post('/users/platform/profissionais', payload)"
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma atualiza sindica profissional" 'api.patch(`/users/platform/profissionais/${editingProfissionalId}`'
+check_contains_in_file "$FEATURES_FILE" "Feature flag do modulo de cameras declarada" "FEATURE_CAMERA_MODULE"
+check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras declarada" "Câmeras do Condomínio"
+check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras usa servico dedicado" "CamerasService.listar"
+check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras emite acesso temporario ao stream" "CamerasService.emitirAcessoStream"
+check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras mostra data e hora da visualizacao" "Visualização em tempo real"
+check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras menciona gateway local" "gateway local do condomínio"
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard admin exibe atalho de cameras por feature flag" "FEATURE_CAMERA_MODULE && ("
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard admin rota para cameras" "to=\"/cameras\""
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard morador mostra cameras principais" "Câmeras Principais"
 check_not_contains "Modal Criar Usuarios e Status removido" "Criar Usuários e Status"
 check_contains "Widget clima/hora importado no dashboard" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
 check_contains "Widget clima/hora renderizado no dashboard" "<WeatherClockWidget className=\"mb-8\" />"

@@ -85,6 +85,12 @@ variable "vite_enable_estoque_module" {
   default     = true
 }
 
+variable "vite_enable_camera_module" {
+  description = "Enable camera module feature flag in frontend build."
+  type        = bool
+  default     = false
+}
+
 variable "vite_enable_morador_portal" {
   description = "Enable Morador portal feature flag in frontend build."
   type        = bool

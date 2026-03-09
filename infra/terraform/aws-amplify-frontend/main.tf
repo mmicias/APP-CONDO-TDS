@@ -23,6 +23,7 @@ locals {
     VITE_API_URL                  = var.vite_api_url
     VITE_ENABLE_THEME_TOGGLE      = tostring(var.vite_enable_theme_toggle)
     VITE_ENABLE_ESTOQUE_MODULE    = tostring(var.vite_enable_estoque_module)
+    VITE_ENABLE_CAMERA_MODULE     = tostring(var.vite_enable_camera_module)
     VITE_ENABLE_MORADOR_PORTAL    = tostring(var.vite_enable_morador_portal)
     VITE_ENABLE_MORADOR_MODULE    = tostring(var.vite_enable_morador_module)
     VITE_WHATSAPP_GRUPO_MORADORES = var.vite_whatsapp_grupo_moradores

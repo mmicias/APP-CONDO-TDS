@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowRight,
   Building2,
+  Camera,
   CalendarClock,
   ClipboardList,
   CheckCircle,
@@ -27,7 +28,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { WeatherClockWidget } from '../components/WeatherClockWidget';
-import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
+import { FEATURE_CAMERA_MODULE, FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
 import { listarCondominiosAcessiveis, setSelectedTenantId } from '../services/condominios';
 import { isAdminLikeRole } from '../utils/access';
 
@@ -651,6 +652,15 @@ export const Dashboard = () => {
               <div className="flex gap-6">
                 {isAdminScope ? (
                   <>
+                    {FEATURE_CAMERA_MODULE && (
+                      <Link to="/cameras" className="flex flex-col items-center gap-2 group">
+                        <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                          <Camera size={20} />
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase">Câmeras</span>
+                      </Link>
+                    )}
+
                     <Link to="/zeladoria" className="flex flex-col items-center gap-2 group">
                       <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:bg-blue-600 group-hover:text-white transition-all">
                         <Wrench size={20} />
@@ -674,6 +684,15 @@ export const Dashboard = () => {
                   </>
                 ) : (
                   <>
+                    {FEATURE_CAMERA_MODULE && (
+                      <Link to="/cameras" className="flex flex-col items-center gap-2 group">
+                        <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                          <Camera size={20} />
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase">Câmeras Principais</span>
+                      </Link>
+                    )}
+
                     <Link to="/morador/avisos" className="flex flex-col items-center gap-2 group">
                       <div className="w-12 h-12 bg-teal-50 border border-teal-100 rounded-2xl flex items-center justify-center text-teal-600 shadow-sm group-hover:bg-teal-600 group-hover:text-white transition-all">
                         <Megaphone size={20} />

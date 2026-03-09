@@ -28,6 +28,8 @@ app-condo-darly/
 │       └── context/
 ├── docs/
 │   ├── architecture.md
+│   ├── camera-module-spec.md
+│   ├── camera-module-qa-plan.md
 │   ├── diagrams.html
 │   ├── qa-local.md
 │   ├── aws-deploy.md

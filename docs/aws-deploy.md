@@ -185,6 +185,7 @@ Observacoes:
 - O template atual já considera:
   - `vite_enable_theme_toggle=true`
   - `vite_enable_estoque_module=true`
+  - `vite_enable_camera_module=false`
   - `vite_enable_morador_portal=true`
   - `vite_enable_morador_module=true`
   - `vite_weather_*` configuráveis
@@ -194,6 +195,28 @@ Observacoes:
 - Ajuste `branch_stage` conforme o ambiente:
   - `DEVELOPMENT` para `staging`
   - `PRODUCTION` para `prod`
+
+## Modulo de Cameras (planejamento de deploy)
+
+O modulo de cameras deve ser tratado como integracao hibrida:
+- catalogo e autorizacao na AWS
+- stream e gravacao no datacenter local
+
+Variaveis previstas no backend:
+- `ENABLE_CAMERA_MODULE`
+- `CAMERA_GATEWAY_BASE_URL`
+- `CAMERA_STREAM_MODE`
+- `CAMERA_STREAM_TOKEN_TTL`
+- `CAMERA_CONNECT_TIMEOUT_MS`
+- `CAMERA_VENDOR_DEFAULT`
+
+Variavel prevista no frontend:
+- `VITE_ENABLE_CAMERA_MODULE`
+
+Recomendacao de rede:
+- gateway local com conectividade segura para a nuvem
+- evitar exposicao publica direta do DVR/NVR
+- preferir VPN site-to-site ou tunnel outbound
 
 ## Render oficial de tfvars (ECS API)
 

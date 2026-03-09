@@ -93,6 +93,28 @@ enum PrioridadeSolicitacaoEstoque {
   ALTA
 }
 
+enum CameraGrupoAcesso {
+  PRINCIPAL
+  SECUNDARIA
+}
+
+enum CameraStatus {
+  ATIVA
+  INATIVA
+  MANUTENCAO
+}
+
+enum CameraIntegracaoTipo {
+  INTELBRAS
+  RTSP_CUSTOM
+}
+
+enum CameraStreamProtocolo {
+  HLS
+  WEBRTC
+  RTSP
+}
+
 model Condominio {
   id        String   @id
   slug      String   @unique
@@ -128,6 +150,7 @@ model User {
   moradorAvisos MoradorAviso[]
   whatsappSolicitacoes WhatsappGrupoSolicitacao[]
   notificacoes  NotificacaoPush[]
+  cameraAcessos CameraAcessoEvento[]
   otpChallenges AuthOtpChallenge[]
   acessosCondominio UserCondominioAcesso[]
   estoqueMovimentos EstoqueMovimento[] @relation("EstoqueMovimentoAtor")
@@ -139,6 +162,63 @@ model User {
   @@unique([tenantId, cpf])
   @@unique([tenantId, phoneE164])
   @@index([tenantId, role])
+}
+
+model CameraCondominio {
+  id                  String                 @id @default(uuid())
+  tenantId            String                 @default("tenant-default")
+  cameraIdExterno     String?
+  nome                String
+  descricao           String?
+  grupoAcesso         CameraGrupoAcesso      @default(PRINCIPAL)
+  status              CameraStatus           @default(ATIVA)
+  integracaoTipo      CameraIntegracaoTipo   @default(INTELBRAS)
+  streamProtocolo     CameraStreamProtocolo  @default(HLS)
+  dvrNome             String?
+  canalDvr            Int?
+  localInstalacao     String?
+  rtspHost            String?
+  rtspPort            Int?
+  rtspPath            String?
+  rtspUrl             String?
+  usuarioAcesso       String?
+  senhaAcesso         String?
+  possuiInfravermelho Boolean                @default(true)
+  exibirTimestamp     Boolean                @default(true)
+  permiteMorador      Boolean                @default(false)
+  ativo               Boolean                @default(true)
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  acessos CameraAcessoEvento[]
+
+  @@unique([tenantId, nome])
+  @@unique([tenantId, cameraIdExterno])
+  @@index([tenantId, grupoAcesso, ativo])
+  @@index([tenantId, status, updatedAt])
+}
+
+model CameraAcessoEvento {
+  id           String   @id @default(uuid())
+  tenantId     String   @default("tenant-default")
+  cameraId     String
+  userId       String
+  role         Role
+  tipoAcesso   String
+  origem       String?
+  ip           String?
+  userAgent    String?
+  sucesso      Boolean  @default(true)
+  detalhe      String?
+  tokenExpiraEm DateTime?
+  createdAt    DateTime @default(now())
+
+  camera CameraCondominio @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, cameraId, createdAt])
+  @@index([tenantId, userId, createdAt])
+  @@index([tenantId, role, createdAt])
 }
 
 model UserCondominioAcesso {

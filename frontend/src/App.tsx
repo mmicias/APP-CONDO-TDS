@@ -14,6 +14,7 @@ import { Anuncios } from './pages/Anuncios';
 import { AdminAnuncios } from './pages/AdminAnuncios';
 import { Zeladoria } from './pages/Zeladoria';
 import { MoradorAvisos } from './pages/MoradorAvisos';
+import { Cameras } from './pages/Cameras';
 import { ZeladorDashboard } from './pages/ZeladorDashboard';
 import { ZeladorSolicitacoes } from './pages/ZeladorSolicitacoes';
 import { AdminSolicitacoesZelador } from './pages/AdminSolicitacoesZelador';
@@ -24,7 +25,7 @@ import { ZeladorEstoque } from './pages/ZeladorEstoque';
 import { AdminCondominio } from './pages/AdminCondominio';
 import { PlatformCondominios } from './pages/PlatformCondominios';
 import { AppRole, getHomeRouteForRole } from './utils/access';
-import { FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE } from './utils/features';
+import { FEATURE_CAMERA_MODULE, FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE } from './utils/features';
 
 const PrivateRoute = ({
   children,
@@ -147,6 +148,18 @@ export default function App() {
           <Route path="/ocorrencias" element={<PrivateRoute roles={ocorrenciasRoles} loginPath="/"><Ocorrencias /></PrivateRoute>} />
           <Route path="/ouvidoria" element={<PrivateRoute roles={ouvidoriaRoles} loginPath="/"><Ouvidoria /></PrivateRoute>} />
           <Route path="/zeladoria" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR']}><Zeladoria /></PrivateRoute>} />
+          <Route
+            path="/cameras"
+            element={
+              FEATURE_CAMERA_MODULE ? (
+                <PrivateRoute roles={['ADMIN', 'MORADOR', 'SINDICO_PROFISSIONAL']}>
+                  <Cameras />
+                </PrivateRoute>
+              ) : (
+                <RoleHomeRedirect />
+              )
+            }
+          />
           <Route path="/admin/servicos-agendados" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><ServicosAgendados /></PrivateRoute>} />
           <Route path="/anuncios" element={<PrivateRoute roles={anunciosRoles} loginPath="/"><Anuncios /></PrivateRoute>} />
           <Route path="/morador/avisos" element={<PrivateRoute roles={moradorAvisosRoles} loginPath="/"><MoradorAvisos /></PrivateRoute>} />

@@ -64,6 +64,8 @@ make qa-predeploy
 ## Documentacao Tecnica e Diagramas
 
 - Arquitetura consolidada: `docs/architecture.md`
+- Modulo de cameras (especificacao): `docs/camera-module-spec.md`
+- Modulo de cameras (QA/carga): `docs/camera-module-qa-plan.md`
 - Diagramas visuais: `docs/diagrams.html`
 - Guia mobile (web + nativo): `docs/mobile.md`
 - Fluxo de branching e release: `docs/github-branching.md`
@@ -218,6 +220,19 @@ Produção recomendada:
 - environment `prod` separado no GitHub
 - role OIDC própria da conta de produção
 - aprovação manual no environment antes do deploy
+
+## Modulo de Cameras (planejado)
+
+O modulo de cameras esta em fase de especificacao e planejamento.
+
+Diretriz adotada:
+- cloud para catalogo, RBAC, auditoria e autorizacao
+- video principal em datacenter local / DVR / gateway local
+- grupos de acesso por perfil e por condominio
+
+Documentos base:
+- `docs/camera-module-spec.md`
+- `docs/camera-module-qa-plan.md`
 
 ## Security Baseline (GitHub)
 

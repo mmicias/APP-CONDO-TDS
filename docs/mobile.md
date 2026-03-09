@@ -64,6 +64,15 @@ Scripts utilitários:
 As telas realtime agora usam token efêmero (`/auth/sse-token`) antes de abrir o stream.
 Isso reduz exposição do `access_token` nas URLs e melhora segurança em mobile.
 
+## 3.1) Modulo de Cameras (planejado)
+
+Para o futuro modulo de cameras no app:
+- priorizar player HLS para compatibilidade ampla
+- considerar WebRTC em cenarios de baixa latencia
+- nao consumir RTSP diretamente no app/browser
+- usar gateway local de video integrado ao DVR/NVR
+- exibir data/hora do stream na interface
+
 ## 4) Build para instalacao (Android)
 
 Pré-requisitos no host:

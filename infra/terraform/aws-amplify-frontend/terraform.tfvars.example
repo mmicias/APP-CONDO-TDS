@@ -13,6 +13,7 @@ github_access_token = "CHANGE_ME"
 vite_api_url               = "https://api.techuser.com.br"
 vite_enable_theme_toggle   = true
 vite_enable_estoque_module = true
+vite_enable_camera_module  = false
 vite_enable_morador_portal = true
 vite_enable_morador_module = true
 vite_whatsapp_grupo_moradores = ""

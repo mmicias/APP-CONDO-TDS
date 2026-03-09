@@ -20,6 +20,7 @@ Este documento consolida a arquitetura funcional e tecnica do `app-condo-darly`.
 - `anuncios`: classificados/anuncios com imagem
 - `zeladoria`: tarefas operacionais com status e stream SSE
 - `morador`: avisos de obra/vazamento com status, fotos antes/depois e stream SSE
+- `cameras` (planejado): catalogo, autorizacao e visualizacao de streams via gateway local
 - `areas`: cadastro de areas comuns
 - `transparencia`: publicacoes de transparencia
 
@@ -36,6 +37,22 @@ Este documento consolida a arquitetura funcional e tecnica do `app-condo-darly`.
 - Persistencia em `MoradorAviso` e `MoradorAvisoFoto`
 - Evento de atualizacao via `MoradorGateway` (SSE)
 - Notificacao assina ponto de extensao para push em lote
+
+## Modulo de Cameras (Planejado)
+
+Desenho arquitetural recomendado:
+- camera cabeada -> DVR/NVR -> gateway local -> API cloud -> frontend web/app
+
+Premissas:
+- video e gravacoes permanecem no datacenter local
+- AWS nao armazena o video principal
+- o backend cloud faz catalogo, autorizacao, auditoria e emissao de token efemero
+- o frontend nao consome RTSP diretamente; a entrega deve ocorrer via `HLS` ou `WebRTC`
+
+Isolamento:
+- cada camera pertence a um `tenantId`
+- `MORADOR` acessa apenas cameras principais
+- `ADMIN` e `SINDICO_PROFISSIONAL` acessam o conjunto administrativo do condominio ativo
 
 ## Ambientes
 
