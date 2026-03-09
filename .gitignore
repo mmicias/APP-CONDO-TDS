@@ -44,3 +44,7 @@ backend/prisma/dev.db*
 backend/src/**/*.js
 backend/src/**/*.js.map
 backend/src/**/*.d.ts
+
+# Local artifacts
+__pycache__/
+*.Zone.Identifier

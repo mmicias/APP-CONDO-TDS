@@ -7,7 +7,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 3 0 obj
-<< /Length 5599 >>
+<< /Length 5590 >>
 stream
 0.850 0.850 0.850 RG 0.050 0.180 0.350 rg 0.00 806.00 595.00 36.00 re B
 BT /F2 13 Tf 1.000 1.000 1.000 rg 1 0 0 1 48.00 818.00 Tm (App Condo Darly  |  Projeção de Custos e Escala) Tj ET
@@ -32,12 +32,12 @@ BT /F2 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 56.00 446.00 Tm (Implantação por condo
 BT /F1 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 258.00 446.00 Tm (R$ 3.900,00) Tj ET
 0.850 0.850 0.850 RG 0.980 0.980 0.990 rg 48.00 408.00 202.00 20.00 re B
 0.850 0.850 0.850 RG 250.00 408.00 297.00 20.00 re S
-BT /F2 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 56.00 422.00 Tm (Custo operacional mensal base) Tj ET
-BT /F1 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 258.00 422.00 Tm (R$ 2.402,54/mês) Tj ET
+BT /F2 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 56.00 422.00 Tm (Escopo de referência) Tj ET
+BT /F1 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 258.00 422.00 Tm (até 10 condomínios e 3.000 unidades) Tj ET
 0.850 0.850 0.850 RG 0.980 0.980 0.990 rg 48.00 384.00 202.00 20.00 re B
 0.850 0.850 0.850 RG 250.00 384.00 297.00 20.00 re S
-BT /F2 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 56.00 398.00 Tm (Escopo de referência) Tj ET
-BT /F1 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 258.00 398.00 Tm (até 10 condomínios e 3.000 unidades) Tj ET
+BT /F2 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 56.00 398.00 Tm (Modelo) Tj ET
+BT /F1 10 Tf 0.120 0.120 0.120 rg 1 0 0 1 258.00 398.00 Tm (licença de uso por condomínio) Tj ET
 0.870 0.900 0.960 RG 0.950 0.970 1.000 rg 48.00 350.00 499.00 24.00 re B
 BT /F2 13 Tf 0.050 0.180 0.350 rg 1 0 0 1 58.00 366.00 Tm (Faixas sugeridas) Tj ET
 0.740 0.820 0.910 RG 0.920 0.950 0.990 rg 48.00 316.00 120.00 24.00 re B
@@ -96,11 +96,11 @@ xref
 0000000015 00000 n 
 0000000085 00000 n 
 0000000160 00000 n 
-0000005811 00000 n 
-0000005947 00000 n 
-0000006004 00000 n 
+0000005802 00000 n 
+0000005938 00000 n 
+0000005995 00000 n 
 trailer
 << /Size 7 /Root 6 0 R >>
 startxref
-6053
+6044
 %%EOF

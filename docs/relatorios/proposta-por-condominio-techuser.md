@@ -25,6 +25,6 @@ Modelo de licença de uso por condomínio, com implantação unitária e mensali
 
 Essa estrutura permite vender a mesma solução para condomínios de portes diferentes sem forçar a contratação de uma carteira inteira logo na entrada.
 
-## 5. Observação econômica
+## 5. Observação comercial
 
-O custo operacional da plataforma em escala continua projetado em R$ 2.402,54/mês, o que preserva margem saudável para suporte, evolução e operação conforme a base de condomínios cresce.
+Essa estrutura mantém coerência com o posicionamento premium da solução e permite negociação gradual sem descaracterizar a proposta de valor.

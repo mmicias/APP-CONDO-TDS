@@ -37,11 +37,6 @@ Com base em referências públicas do mercado condominial, a faixa visível de r
 - operação web e mobile;
 - arquitetura pronta para expansão.
 
-## 4. Custo operacional já previsto
-
-- custo operacional estimado: R$ 2.402,54/mês
-- custo operacional anual estimado: R$ 28.830,48/ano
-
-## 5. Leitura comercial
+## 4. Leitura comercial
 
 Este modelo reduz barreira de entrada para o cliente, preserva a propriedade intelectual da solução e cria previsibilidade financeira para as partes.

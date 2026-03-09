@@ -80,12 +80,7 @@ Com base em referências públicas do mercado condominial, a faixa visível de r
 - operação web e mobile;
 - arquitetura pronta para expansão.
 
-## 4. Custo operacional já previsto
-
-- custo operacional estimado: {OPS_MONTHLY}
-- custo operacional anual estimado: {OPS_YEARLY}
-
-## 5. Leitura comercial
+## 4. Leitura comercial
 
 Este modelo reduz barreira de entrada para o cliente, preserva a propriedade intelectual da solução e cria previsibilidade financeira para as partes.
 """
@@ -185,9 +180,9 @@ Modelo de licença de uso por condomínio, com implantação unitária e mensali
 
 Essa estrutura permite vender a mesma solução para condomínios de portes diferentes sem forçar a contratação de uma carteira inteira logo na entrada.
 
-## 5. Observação econômica
+## 5. Observação comercial
 
-O custo operacional da plataforma em escala continua projetado em {OPS_MONTHLY}, o que preserva margem saudável para suporte, evolução e operação conforme a base de condomínios cresce.
+Essa estrutura mantém coerência com o posicionamento premium da solução e permite negociação gradual sem descaracterizar a proposta de valor.
 """
 
 
@@ -213,7 +208,6 @@ def build_license_pdf() -> bytes:
             ("Implantação inicial", LICENSE_IMPLANT),
             ("Licença mensal", LICENSE_MONTHLY),
             ("Excedente", LICENSE_OVERAGE),
-            ("Custo operacional previsto", OPS_MONTHLY),
         ]
     )
     pdf.section("Justificativa")
@@ -308,8 +302,8 @@ def build_per_condo_pdf() -> bytes:
     pdf.key_value_grid(
         [
             ("Implantação por condomínio", PER_CONDO_IMPLANT),
-            ("Custo operacional mensal base", OPS_MONTHLY),
             ("Escopo de referência", TARGET_SCOPE),
+            ("Modelo", "licença de uso por condomínio"),
         ]
     )
     pdf.section("Faixas sugeridas")
@@ -348,7 +342,7 @@ def build_license_html() -> str:
           <div class="kpi"><div class="label">Implantação</div><div class="value">{LICENSE_IMPLANT}</div></div>
           <div class="kpi"><div class="label">Mensalidade</div><div class="value">{LICENSE_MONTHLY}</div></div>
           <div class="kpi"><div class="label">Excedente</div><div class="value">{LICENSE_OVERAGE}</div></div>
-          <div class="kpi"><div class="label">Custo operacional</div><div class="value">{OPS_MONTHLY}</div></div>
+          <div class="kpi"><div class="label">Escopo</div><div class="value">10 condomínios</div></div>
         </div>
       </article>
       <article class="card">
@@ -489,7 +483,7 @@ def build_per_condo_html() -> str:
         <h2>Implantação por condomínio</h2>
         <div class="kpis">
           <div class="kpi"><div class="label">Implantação</div><div class="value">{PER_CONDO_IMPLANT}</div></div>
-          <div class="kpi"><div class="label">Custo operacional</div><div class="value">{OPS_MONTHLY}</div></div>
+          <div class="kpi"><div class="label">Modelo</div><div class="value">Licença unitária</div></div>
         </div>
       </article>
       <article class="card half">
