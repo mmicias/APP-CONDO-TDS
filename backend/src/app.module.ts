@@ -20,6 +20,7 @@ import { WhatsappGrupoModule } from './modules/whatsapp-grupo/whatsapp-grupo.mod
 import { EstoqueModule } from './modules/estoque/estoque.module';
 import { CondominiosModule } from './modules/condominios/condominios.module';
 import { CamerasModule } from './modules/cameras/cameras.module';
+import { LazerModule } from './modules/lazer/lazer.module';
 
 // app.module.ts - REMOVA o bloco de providers que contém o APP_GUARD
 @Module({
@@ -42,6 +43,7 @@ import { CamerasModule } from './modules/cameras/cameras.module';
     EstoqueModule,
     CondominiosModule,
     CamerasModule,
+    LazerModule,
   ],
   controllers: [HealthController],
   providers: [],

@@ -4,7 +4,7 @@ ENV_FILE_TEST ?= .env.test
 COMPOSE_DEV := docker compose --env-file $(ENV_FILE) -f docker-compose.dev.yml
 COMPOSE_TEST := docker compose --env-file $(ENV_FILE_TEST) -f docker-compose.test.yml
 
-.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-ui-login qa-camera qa-predeploy qa-predeploy-docker test-user qa-full docs-serve mobile-prepare-android mobile-prepare-all mobile-build-android-release
+.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-ui-login qa-lazer qa-camera qa-predeploy qa-predeploy-docker test-user qa-full docs-serve mobile-prepare-android mobile-prepare-all mobile-build-android-release
 
 help:
 	@echo "Targets disponiveis:"
@@ -28,6 +28,7 @@ help:
 	@echo "  make qa-onda1     # executa QA da Onda1 (portais/servicos/whatsapp)"
 	@echo "  make qa-ui        # valida textos e botoes-chave do dashboard admin"
 	@echo "  make qa-ui-login  # valida contrato da tela de login e modulo de tema"
+	@echo "  make qa-lazer     # valida contrato e fluxo base do modulo de lazer"
 	@echo "  make qa-camera    # valida contrato estatico do modulo de cameras"
 	@echo "  make qa-predeploy # executa bateria completa pre-deploy"
 	@echo "  make qa-predeploy-docker # executa bateria pre-deploy dentro da rede docker de teste"
@@ -95,6 +96,9 @@ qa-ui:
 
 qa-ui-login:
 	./scripts/qa-ui-login.sh
+
+qa-lazer:
+	./scripts/qa-lazer-module.sh
 
 qa-camera:
 	./scripts/qa-camera-module.sh

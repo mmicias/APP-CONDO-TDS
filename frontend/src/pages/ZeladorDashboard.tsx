@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Bell, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
+import { AlertCircle, Bell, CalendarDays, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { WeatherClockWidget } from '../components/WeatherClockWidget';
@@ -106,6 +106,19 @@ export const ZeladorDashboard = () => {
             <h2 className="text-lg font-black text-slate-800">Central de Ocorrências</h2>
             <p className="text-slate-500 text-sm mt-1">
               Visualize ocorrências dos moradores e atenda os chamados do condomínio.
+            </p>
+          </Link>
+
+          <Link
+            to="/lazer"
+            className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
+          >
+            <div className="w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-600 mb-4">
+              <CalendarDays size={22} />
+            </div>
+            <h2 className="text-lg font-black text-slate-800">Agendamentos do Condomínio</h2>
+            <p className="text-slate-500 text-sm mt-1">
+              Visualize as reservas de churrasqueira e salão de festas para apoiar a operação do condomínio.
             </p>
           </Link>
         </section>

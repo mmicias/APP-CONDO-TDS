@@ -15,6 +15,7 @@ import { AdminAnuncios } from './pages/AdminAnuncios';
 import { Zeladoria } from './pages/Zeladoria';
 import { MoradorAvisos } from './pages/MoradorAvisos';
 import { Cameras } from './pages/Cameras';
+import { LazerCondominio } from './pages/LazerCondominio';
 import { ZeladorDashboard } from './pages/ZeladorDashboard';
 import { ZeladorSolicitacoes } from './pages/ZeladorSolicitacoes';
 import { AdminSolicitacoesZelador } from './pages/AdminSolicitacoesZelador';
@@ -148,6 +149,14 @@ export default function App() {
           <Route path="/ocorrencias" element={<PrivateRoute roles={ocorrenciasRoles} loginPath="/"><Ocorrencias /></PrivateRoute>} />
           <Route path="/ouvidoria" element={<PrivateRoute roles={ouvidoriaRoles} loginPath="/"><Ouvidoria /></PrivateRoute>} />
           <Route path="/zeladoria" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR']}><Zeladoria /></PrivateRoute>} />
+          <Route
+            path="/lazer"
+            element={
+              <PrivateRoute roles={['ADMIN', 'MORADOR', 'SINDICO_PROFISSIONAL']}>
+                <LazerCondominio />
+              </PrivateRoute>
+            }
+          />
           <Route
             path="/cameras"
             element={

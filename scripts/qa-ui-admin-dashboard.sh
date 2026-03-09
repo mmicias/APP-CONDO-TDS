@@ -9,6 +9,7 @@ CONDOMINIO_FILE="${CONDOMINIO_FILE:-frontend/src/pages/AdminCondominio.tsx}"
 PLATFORM_FILE="${PLATFORM_FILE:-frontend/src/pages/PlatformCondominios.tsx}"
 CAMERAS_FILE="${CAMERAS_FILE:-frontend/src/pages/Cameras.tsx}"
 FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
+LAZER_FILE="${LAZER_FILE:-frontend/src/pages/LazerCondominio.tsx}"
 
 PASS=0
 FAIL=0
@@ -116,6 +117,11 @@ if [ ! -f "$CAMERAS_FILE" ]; then
   exit 1
 fi
 
+if [ ! -f "$LAZER_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $LAZER_FILE"
+  exit 1
+fi
+
 if [ ! -f "$FEATURES_FILE" ]; then
   echo "[FAIL] Arquivo nao encontrado: $FEATURES_FILE"
   exit 1
@@ -191,6 +197,11 @@ check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe previsao d
 check_not_contains_in_file "$WEATHER_WIDGET_FILE" "Layout antigo em dois paineis removido" "xl:grid-cols-[1.1fr_1fr]"
 check_contains_in_file "$DASHBOARD_FILE" "Dashboard do morador agrupa atalhos em Meu Apartamento" "{isAdminScope ? 'Serviços do Condomínio' : 'Meu Apartamento'}"
 check_contains_in_file "$DASHBOARD_FILE" "Dashboard do morador renomeia atalho para Avisos do Morador" "Avisos do Morador"
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard admin exibe atalho de lazer" "to=\"/lazer\""
+check_contains_in_file "$DASHBOARD_FILE" "Dashboard morador exibe Piscina e Reservas" "Piscina e Reservas"
+check_contains_in_file "$LAZER_FILE" "Tela de lazer mostra status da piscina" "Status da piscina e calendário de reservas"
+check_contains_in_file "$LAZER_FILE" "Tela de lazer mostra cores livres no calendario" "Dias em verde estão livres"
+check_contains_in_file "$LAZER_FILE" "Tela de lazer menciona lembretes 72h e 24h" "72 horas e 24 horas"
 check_not_contains "Card Aprovação WhatsApp removido" "Aprovação WhatsApp"
 check_not_contains "Rodapé de Segurança removido" "Rodapé de Segurança"
 check_not_contains "Solicitar participação removido" "Solicitar participação no grupo"

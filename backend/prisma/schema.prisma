@@ -68,6 +68,22 @@ enum StatusServicoAgendado {
   FECHADO
 }
 
+enum TipoEspacoLazer {
+  CHURRASQUEIRA
+  SALAO_FESTAS
+}
+
+enum StatusPiscina {
+  LIVRE
+  MANUTENCAO
+  LIMPEZA
+}
+
+enum StatusReservaEspacoLazer {
+  AGENDADA
+  CANCELADA
+}
+
 enum StatusWhatsappGrupoSolicitacao {
   PENDENTE
   APROVADA
@@ -151,6 +167,8 @@ model User {
   whatsappSolicitacoes WhatsappGrupoSolicitacao[]
   notificacoes  NotificacaoPush[]
   cameraAcessos CameraAcessoEvento[]
+  reservasLazer ReservaEspacoLazer[] @relation("ReservaEspacoMorador")
+  piscinaAtualizacoes LazerStatusPiscina[] @relation("PiscinaAtualizadaPor")
   otpChallenges AuthOtpChallenge[]
   acessosCondominio UserCondominioAcesso[]
   estoqueMovimentos EstoqueMovimento[] @relation("EstoqueMovimentoAtor")
@@ -486,6 +504,41 @@ model ServicoAgendado {
 
   @@index([tenantId, status, agendadoPara])
   @@index([tenantId, createdAt])
+}
+
+model LazerStatusPiscina {
+  id          String       @id @default(uuid())
+  tenantId    String       @default("tenant-default")
+  status      StatusPiscina @default(LIVRE)
+  observacao  String?
+  updatedById String?
+  updatedBy   User?        @relation("PiscinaAtualizadaPor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([tenantId])
+  @@index([tenantId, status])
+}
+
+model ReservaEspacoLazer {
+  id                    String                    @id @default(uuid())
+  tenantId              String                    @default("tenant-default")
+  moradorId             String
+  morador               User                      @relation("ReservaEspacoMorador", fields: [moradorId], references: [id], onDelete: Cascade)
+  tipoEspaco            TipoEspacoLazer
+  titulo                String?
+  observacao            String?
+  inicioAt              DateTime
+  fimAt                 DateTime
+  status                StatusReservaEspacoLazer @default(AGENDADA)
+  lembrete72hEnviadoAt  DateTime?
+  lembrete24hEnviadoAt  DateTime?
+  canceladoAt           DateTime?
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  @@index([tenantId, tipoEspaco, status, inicioAt, fimAt])
+  @@index([tenantId, moradorId, createdAt])
 }
 
 model WhatsappGrupoSolicitacao {

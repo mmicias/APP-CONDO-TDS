@@ -9,6 +9,7 @@ import {
   ClipboardList,
   CheckCircle,
   Clock,
+  Droplets,
   FileText,
   Home,
   Image as ImageIcon,
@@ -682,6 +683,13 @@ export const Dashboard = () => {
                       <span className="text-[10px] font-bold text-slate-500 uppercase">Serviços Agendados</span>
                     </Link>
 
+                    <Link to="/lazer" className="flex flex-col items-center gap-2 group">
+                      <div className="w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-700 shadow-sm group-hover:bg-cyan-600 group-hover:text-white transition-all">
+                        <Droplets size={20} />
+                      </div>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Lazer</span>
+                    </Link>
+
                     <Link to="/admin/condominio" className="flex flex-col items-center gap-2 group">
                       <div className="w-12 h-12 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center text-slate-700 shadow-sm group-hover:bg-slate-800 group-hover:text-white transition-all">
                         <Building2 size={20} />
@@ -705,6 +713,13 @@ export const Dashboard = () => {
                         <Megaphone size={20} />
                       </div>
                       <span className="text-[10px] font-bold text-slate-500 uppercase">Avisos do Morador</span>
+                    </Link>
+
+                    <Link to="/lazer" className="flex flex-col items-center gap-2 group">
+                      <div className="w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-700 shadow-sm group-hover:bg-cyan-600 group-hover:text-white transition-all">
+                        <Droplets size={20} />
+                      </div>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Piscina e Reservas</span>
                     </Link>
                     <a
                       href="https://cliente.llzgarantidora.com.br/"
