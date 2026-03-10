@@ -90,25 +90,42 @@ upsert_route53_record() {
   local value="$4"
   local ttl="${5:-300}"
   local record_value="$value"
+  local change_batch_file
 
   if [ "$type" = "TXT" ]; then
     record_value="\"${value}\""
   fi
 
+  change_batch_file="$(mktemp)"
+  jq -n \
+    --arg name "$name" \
+    --arg type "$type" \
+    --arg value "$record_value" \
+    --argjson ttl "$ttl" \
+    '{
+      Comment: "SES setup",
+      Changes: [
+        {
+          Action: "UPSERT",
+          ResourceRecordSet: {
+            Name: $name,
+            Type: $type,
+            TTL: $ttl,
+            ResourceRecords: [
+              {
+                Value: $value
+              }
+            ]
+          }
+        }
+      ]
+    }' >"$change_batch_file"
+
   aws_cmd route53 change-resource-record-sets \
     --hosted-zone-id "$zone_id" \
-    --change-batch "{
-      \"Comment\": \"SES setup\",
-      \"Changes\": [{
-        \"Action\": \"UPSERT\",
-        \"ResourceRecordSet\": {
-          \"Name\": \"${name}\",
-          \"Type\": \"${type}\",
-          \"TTL\": ${ttl},
-          \"ResourceRecords\": [{\"Value\": \"${record_value}\"}]
-        }
-      }]
-    }" >/dev/null
+    --change-batch "file://${change_batch_file}" >/dev/null
+
+  rm -f "$change_batch_file"
 }
 
 put_ssm_secure() {
