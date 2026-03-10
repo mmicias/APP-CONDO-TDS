@@ -89,6 +89,11 @@ upsert_route53_record() {
   local type="$3"
   local value="$4"
   local ttl="${5:-300}"
+  local record_value="$value"
+
+  if [ "$type" = "TXT" ]; then
+    record_value="\"${value}\""
+  fi
 
   aws_cmd route53 change-resource-record-sets \
     --hosted-zone-id "$zone_id" \
@@ -100,7 +105,7 @@ upsert_route53_record() {
           \"Name\": \"${name}\",
           \"Type\": \"${type}\",
           \"TTL\": ${ttl},
-          \"ResourceRecords\": [{\"Value\": \"${value}\"}]
+          \"ResourceRecords\": [{\"Value\": \"${record_value}\"}]
         }
       }]
     }" >/dev/null
@@ -182,7 +187,7 @@ if [ "$IDENTITY_TYPE" = "domain" ]; then
         "$ROUTE53_ZONE_ID" \
         "${MAIL_FROM_DOMAIN}" \
         "TXT" \
-        "\"v=spf1 include:amazonses.com -all\""
+        "v=spf1 include:amazonses.com -all"
       echo "[OK] Registros MAIL FROM aplicados."
     fi
   fi
