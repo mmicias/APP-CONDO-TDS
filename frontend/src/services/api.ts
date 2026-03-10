@@ -1,5 +1,7 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
 
+import { getLoginRouteForRole } from '../utils/access';
+
 function isAuthenticationRequest(url: string) {
   return (
     url.includes('/auth/login') ||
@@ -11,10 +13,10 @@ function isAuthenticationRequest(url: string) {
 function resolveLoginPathFromStoredUser() {
   try {
     const rawUser = localStorage.getItem('@CondoApp:user');
-    const role = String(rawUser ? JSON.parse(rawUser)?.role || '' : '').toUpperCase();
-    return role === 'MORADOR' ? '/' : '/login';
+    const role = rawUser ? JSON.parse(rawUser)?.role : '';
+    return getLoginRouteForRole(role);
   } catch {
-    return '/login';
+    return '/operacional/login';
   }
 }
 

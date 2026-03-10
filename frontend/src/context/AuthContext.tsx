@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
-import { AppRole, normalizeRole } from '../utils/access';
+import { AppRole, getLoginRouteForRole, normalizeRole } from '../utils/access';
 import { FEATURE_MORADOR_MODULE } from '../utils/features';
 import { getSelectedTenantId, setSelectedTenantId } from '../services/condominios';
 
@@ -141,7 +141,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   function logout() {
-    const loginPath = user?.role === 'MORADOR' ? '/' : '/login';
+    const loginPath = getLoginRouteForRole(user?.role);
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
     delete api.defaults.headers.Authorization;

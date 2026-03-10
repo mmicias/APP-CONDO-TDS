@@ -19,6 +19,16 @@ export function getHomeRouteForRole(role: unknown): string {
   return '/dashboard';
 }
 
+export function getLoginRouteForRole(role: unknown): string {
+  const normalizedRole = normalizeRole(role);
+
+  if (normalizedRole === 'MORADOR') return '/';
+  if (normalizedRole === 'SUPER_ADMIN' || normalizedRole === 'SINDICO_PROFISSIONAL') {
+    return '/administrativo/login';
+  }
+  return '/operacional/login';
+}
+
 export function isAdminLikeRole(role: unknown): boolean {
   const normalizedRole = normalizeRole(role);
   return normalizedRole === 'ADMIN' || normalizedRole === 'SINDICO_PROFISSIONAL';

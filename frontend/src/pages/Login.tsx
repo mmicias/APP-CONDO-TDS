@@ -90,7 +90,10 @@ const portalVisuals: Record<AppRole, { accent: string; icon: typeof User }> = {
 };
 
 const moradorPortalOptions = allPortalOptions.filter((option) => option.role === 'MORADOR');
-const backofficePortalOptions = allPortalOptions.filter((option) => option.role !== 'MORADOR');
+const operationalPortalOptions = allPortalOptions.filter((option) => ['ADMIN', 'ZELADOR'].includes(option.role));
+const administrativePortalOptions = allPortalOptions.filter((option) =>
+  ['SINDICO_PROFISSIONAL', 'SUPER_ADMIN'].includes(option.role),
+);
 
 type PortalLoginCardProps = {
   role: AppRole;
@@ -720,9 +723,19 @@ type LoginPageLayoutProps = {
   subtitle: string;
   heroTitle: string;
   heroDescription: string;
+  selectionHint: string;
+  crossLinks?: Array<{ to: string; label: string }>;
 };
 
-const LoginPageLayout = ({ portalOptions, headline, subtitle, heroTitle, heroDescription }: LoginPageLayoutProps) => {
+const LoginPageLayout = ({
+  portalOptions,
+  headline,
+  subtitle,
+  heroTitle,
+  heroDescription,
+  selectionHint,
+  crossLinks = [],
+}: LoginPageLayoutProps) => {
   const navigate = useNavigate();
   const [activePortal, setActivePortal] = useState<AppRole | null>(null);
   const [condominios, setCondominios] = useState<CondominioPublico[]>([]);
@@ -818,8 +831,7 @@ const LoginPageLayout = ({ portalOptions, headline, subtitle, heroTitle, heroDes
                 )}
               </select>
               <p className="mt-1 text-[11px] text-slate-500">
-                Seleção obrigatória para Morador, Zelador, Síndico e Administrador.
-                {includesPlatformPortal ? ' O portal da plataforma ignora essa seleção e opera com escopo global.' : ''}
+                {selectionHint}
               </p>
             </div>
 
@@ -839,6 +851,23 @@ const LoginPageLayout = ({ portalOptions, headline, subtitle, heroTitle, heroDes
                 />
               ))}
             </div>
+
+            {crossLinks.length > 0 && (
+              <div className="mt-6 border-t border-slate-100 pt-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Outros acessos</p>
+                <div className="flex flex-wrap gap-2">
+                  {crossLinks.map((link) => (
+                    <Link
+                      key={link.to}
+                      to={link.to}
+                      className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         </div>
       </div>
@@ -846,15 +875,38 @@ const LoginPageLayout = ({ portalOptions, headline, subtitle, heroTitle, heroDes
   );
 };
 
-export const LoginPage = () => (
+export const OperationalLoginPage = () => (
   <LoginPageLayout
-    portalOptions={backofficePortalOptions}
-    headline="Acesso interno"
-    subtitle="Selecione o módulo administrativo ou operacional e autentique com as credenciais correspondentes."
+    portalOptions={operationalPortalOptions}
+    headline="Login Operacional"
+    subtitle="Acesse as rotinas e operações do condomínio com os perfis de Síndico e Zelador."
     heroTitle="Portal Operacional do Condomínio"
-    heroDescription="Acesso segmentado para Zelador, Síndico, Administrador e Plataforma com autenticação por perfil."
+    heroDescription="Acesso segmentado para Síndico e Zelador com foco nas rotinas operacionais e no acompanhamento diário."
+    selectionHint="Seleção obrigatória para Zelador e Síndico."
+    crossLinks={[
+      { to: '/', label: 'Login morador' },
+      { to: '/administrativo/login', label: 'Login administrativo' },
+    ]}
   />
 );
+
+export const AdministrativeLoginPage = () => (
+  <LoginPageLayout
+    portalOptions={administrativePortalOptions}
+    headline="Login Administrativo"
+    subtitle="Acesse a gestão consolidada com os perfis de Administrador e Plataforma."
+    heroTitle="Portal Administrativo da Plataforma"
+    heroDescription="Acesso segmentado para Administrador e Plataforma com visão consolidada, governança e gestão multi-condomínio."
+    selectionHint="Seleção obrigatória para Administrador. O portal da plataforma ignora essa seleção e opera com escopo global."
+    crossLinks={[
+      { to: '/', label: 'Login morador' },
+      { to: '/operacional/login', label: 'Login operacional' },
+    ]}
+  />
+);
+
+export const LoginPage = ({ portalGroup = 'OPERATIONAL' }: { portalGroup?: 'OPERATIONAL' | 'ADMINISTRATIVE' }) =>
+  portalGroup === 'ADMINISTRATIVE' ? <AdministrativeLoginPage /> : <OperationalLoginPage />;
 
 export const MoradorLoginPage = () => (
   <LoginPageLayout
@@ -863,5 +915,10 @@ export const MoradorLoginPage = () => (
     subtitle="Acesse os serviços do condomínio com seu cadastro de morador, sem exposição aos demais módulos."
     heroTitle="Portal do Morador"
     heroDescription="Acesso dedicado para moradores com login, cadastro e recuperação de senha vinculados ao condomínio selecionado."
+    selectionHint="Seleção obrigatória para o login do morador."
+    crossLinks={[
+      { to: '/operacional/login', label: 'Login operacional' },
+      { to: '/administrativo/login', label: 'Login administrativo' },
+    ]}
   />
 );

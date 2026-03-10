@@ -31,7 +31,7 @@ import { FEATURE_CAMERA_MODULE, FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE }
 const PrivateRoute = ({
   children,
   roles,
-  loginPath = '/login',
+  loginPath = '/operacional/login',
 }: {
   children: JSX.Element;
   roles?: AppRole[];
@@ -64,10 +64,28 @@ const InternalLoginEntry = () => {
   return <LoginPage />;
 };
 
+const OperationalLoginEntry = () => {
+  const { signed, user, loading } = useAuth();
+  if (loading) return null;
+  if (signed) {
+    return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
+  }
+  return <LoginPage portalGroup="OPERATIONAL" />;
+};
+
+const AdministrativeLoginEntry = () => {
+  const { signed, user, loading } = useAuth();
+  if (loading) return null;
+  if (signed) {
+    return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
+  }
+  return <LoginPage portalGroup="ADMINISTRATIVE" />;
+};
+
 const RoleHomeRedirect = () => {
   const { signed, user, loading } = useAuth();
   if (loading) return null;
-  if (!signed) return <Navigate to="/login" replace />;
+  if (!signed) return <Navigate to="/operacional/login" replace />;
   return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
 };
 
@@ -91,8 +109,12 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LoginEntry />} />
           <Route path="" element={<LoginEntry />} />
-          <Route path="/login" element={<InternalLoginEntry />} />
-          <Route path="/login/" element={<InternalLoginEntry />} />
+          <Route path="/login" element={<Navigate to="/operacional/login" replace />} />
+          <Route path="/login/" element={<Navigate to="/operacional/login" replace />} />
+          <Route path="/operacional/login" element={<OperationalLoginEntry />} />
+          <Route path="/operacional/login/" element={<OperationalLoginEntry />} />
+          <Route path="/administrativo/login" element={<AdministrativeLoginEntry />} />
+          <Route path="/administrativo/login/" element={<AdministrativeLoginEntry />} />
           <Route path="/morador/login" element={<LoginEntry />} />
           <Route path="/morador/login/" element={<LoginEntry />} />
           <Route path="/register" element={<RegisterEntry />} />
@@ -114,17 +136,17 @@ export default function App() {
               )
             }
           />
-          <Route path="/admin/dashboard" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><Dashboard /></PrivateRoute>} />
-          <Route path="/profissional/dashboard" element={<PrivateRoute roles={['SINDICO_PROFISSIONAL']}><Dashboard /></PrivateRoute>} />
-          <Route path="/plataforma/condominios" element={<PrivateRoute roles={['SUPER_ADMIN']}><PlatformCondominios /></PrivateRoute>} />
-          <Route path="/admin/solicitacoes" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminSolicitacoesCentral /></PrivateRoute>} />
-          <Route path="/admin/solicitacoes-zelador" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminSolicitacoesZelador /></PrivateRoute>} />
-          <Route path="/admin/condominio" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}><AdminCondominio /></PrivateRoute>} />
+          <Route path="/admin/dashboard" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']} loginPath="/operacional/login"><Dashboard /></PrivateRoute>} />
+          <Route path="/profissional/dashboard" element={<PrivateRoute roles={['SINDICO_PROFISSIONAL']} loginPath="/administrativo/login"><Dashboard /></PrivateRoute>} />
+          <Route path="/plataforma/condominios" element={<PrivateRoute roles={['SUPER_ADMIN']} loginPath="/administrativo/login"><PlatformCondominios /></PrivateRoute>} />
+          <Route path="/admin/solicitacoes" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']} loginPath="/operacional/login"><AdminSolicitacoesCentral /></PrivateRoute>} />
+          <Route path="/admin/solicitacoes-zelador" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']} loginPath="/operacional/login"><AdminSolicitacoesZelador /></PrivateRoute>} />
+          <Route path="/admin/condominio" element={<PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']} loginPath="/operacional/login"><AdminCondominio /></PrivateRoute>} />
           <Route
             path="/admin/estoque"
             element={
               FEATURE_ESTOQUE_MODULE ? (
-                <PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']}>
+                <PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']} loginPath="/operacional/login">
                   <AdminEstoque />
                 </PrivateRoute>
               ) : (
@@ -132,13 +154,13 @@ export default function App() {
               )
             }
           />
-          <Route path="/zelador/dashboard" element={<PrivateRoute roles={['ZELADOR']}><ZeladorDashboard /></PrivateRoute>} />
-          <Route path="/zelador/solicitacoes" element={<PrivateRoute roles={['ZELADOR']}><ZeladorSolicitacoes /></PrivateRoute>} />
+          <Route path="/zelador/dashboard" element={<PrivateRoute roles={['ZELADOR']} loginPath="/operacional/login"><ZeladorDashboard /></PrivateRoute>} />
+          <Route path="/zelador/solicitacoes" element={<PrivateRoute roles={['ZELADOR']} loginPath="/operacional/login"><ZeladorSolicitacoes /></PrivateRoute>} />
           <Route
             path="/zelador/estoque"
             element={
               FEATURE_ESTOQUE_MODULE ? (
-                <PrivateRoute roles={['ZELADOR']}>
+                <PrivateRoute roles={['ZELADOR']} loginPath="/operacional/login">
                   <ZeladorEstoque />
                 </PrivateRoute>
               ) : (
