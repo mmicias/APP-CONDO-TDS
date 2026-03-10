@@ -799,7 +799,7 @@ export const Dashboard = () => {
 
               <article className="bg-red-50 border border-red-200 rounded-3xl p-3 shadow-sm">
                 <h4 className="text-xs font-black text-red-700 mb-2">Contatos de Emergência</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div className="space-y-1.5">
                   {CONTATOS_EMERGENCIA.map((item) => (
                     <a
                       key={item.label}
