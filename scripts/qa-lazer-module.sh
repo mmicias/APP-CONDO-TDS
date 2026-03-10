@@ -103,6 +103,8 @@ PROF_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync(
 ts=$(date +%s)
 M_EMAIL="qa.lazer.$ts@condo.com"
 M_CPF="7${ts}"
+Z_EMAIL="qa.lazer.zelador.$ts@condo.com"
+Z_CPF="6${ts}"
 
 morador_reg_code=$(curl -s -o /tmp/qa_lazer_morador_reg.json -w "%{http_code}" -X POST "$API/auth/register" \
   -H 'Content-Type: application/json' \
@@ -115,16 +117,15 @@ morador_login_code=$(curl -s -o /tmp/qa_lazer_morador_login.json -w "%{http_code
 check_code "Morador login" "$morador_login_code" "200"
 M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_lazer_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")
 
-ZELADOR_LOGIN="zelador.lazer.$ts"
 zelador_create_code=$(curl -s -o /tmp/qa_lazer_zelador_create.json -w "%{http_code}" -X POST "$API/users" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d "{\"nome\":\"QA Lazer Zelador\",\"login\":\"$ZELADOR_LOGIN\",\"password\":\"12345678\",\"role\":\"ZELADOR\"}")
+  -d "{\"nome\":\"QA Lazer Zelador\",\"email\":\"$Z_EMAIL\",\"cpf\":\"$Z_CPF\",\"password\":\"12345678\",\"apto\":\"00\",\"bloco\":\"ADM\",\"role\":\"ZELADOR\"}")
 check_code "Admin cria zelador de lazer" "$zelador_create_code" "201"
 
 zelador_login_code=$(curl -s -o /tmp/qa_lazer_zelador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"matricula\":\"$ZELADOR_LOGIN\",\"password\":\"12345678\",\"portal\":\"ZELADOR\"}")
+  -d "{\"matricula\":\"$Z_CPF\",\"password\":\"12345678\",\"portal\":\"ZELADOR\"}")
 check_code "Zelador login" "$zelador_login_code" "200"
 Z_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_lazer_zelador_login.json','utf8'));process.stdout.write(j.access_token||'')")
 
@@ -142,11 +143,7 @@ pool_prof_code=$(curl -s -o /tmp/qa_lazer_pool_prof.json -w "%{http_code}" "$API
   -H "Authorization: Bearer $PROF_TOKEN")
 check_code "Administrador consulta status da piscina" "$pool_prof_code" "200"
 
-tomorrow=$(date -u -d '+1 day' +%F 2>/dev/null || python3 - <<'PY'
-from datetime import datetime, timedelta, timezone
-print((datetime.now(timezone.utc)+timedelta(days=1)).strftime('%Y-%m-%d'))
-PY
-)
+tomorrow=$(node -e "const d=new Date(Date.now()+24*60*60*1000);process.stdout.write(d.toISOString().slice(0,10));")
 start_at="${tomorrow}T18:00:00.000Z"
 end_at="${tomorrow}T22:00:00.000Z"
 

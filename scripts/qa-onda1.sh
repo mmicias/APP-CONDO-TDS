@@ -186,19 +186,11 @@ checklist_zelador_code=$(curl -s -o /tmp/qa_o1_checklist_zelador.json -w "%{http
 check_code "Rotinas zeladoria listar (zelador)" "$checklist_zelador_code" "200"
 
 CHECKLIST_ID=""
-if [ -f /tmp/qa_o1_checklist_zelador.json ]; then
-  CHECKLIST_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_zelador.json','utf8'));const item=(j.items||[])[0]||{};process.stdout.write(item.id||'')")
-fi
-if [ -n "$CHECKLIST_ID" ]; then
-  ok "Rotinas zeladoria com item disponível"
-else
-  ko "Rotinas zeladoria sem item disponível"
-fi
-
+ROTINA_TITULO="Rotina Onda1 $ts"
 rotina_create_code=$(curl -s -o /tmp/qa_o1_rotina_create.json -w "%{http_code}" -X POST "$API/zeladoria/rotinas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"diaSemana":1,"categoria":"ZELADORIA","titulo":"Rotina Onda1","descricao":"Validacao do fluxo de rotinas","ativa":true}')
+  -d "{\"diaSemana\":1,\"categoria\":\"ZELADORIA\",\"titulo\":\"$ROTINA_TITULO\",\"descricao\":\"Validacao do fluxo de rotinas\",\"ativa\":true}")
 check_code "Rotina zeladoria criar" "$rotina_create_code" "201"
 
 checklist_zelador_code=$(curl -s -o /tmp/qa_o1_checklist_zelador.json -w "%{http_code}" "$API/zeladoria/checklist/semana" \
@@ -206,7 +198,12 @@ checklist_zelador_code=$(curl -s -o /tmp/qa_o1_checklist_zelador.json -w "%{http
 check_code "Rotinas zeladoria recarregar apos criacao" "$checklist_zelador_code" "200"
 
 if [ -f /tmp/qa_o1_checklist_zelador.json ]; then
-  CHECKLIST_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_zelador.json','utf8'));const item=(j.items||[])[0]||{};process.stdout.write(item.id||'')")
+  CHECKLIST_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_checklist_zelador.json','utf8'));const title=process.argv[1];const item=(j.items||[]).find((x)=>x.titulo===title)||{};process.stdout.write(item.id||'')" "$ROTINA_TITULO")
+fi
+if [ -n "$CHECKLIST_ID" ]; then
+  ok "Rotinas zeladoria com item disponível"
+else
+  ko "Rotinas zeladoria sem item disponível"
 fi
 
 checklist_toggle_blocked_code=$(curl -s -o /tmp/qa_o1_checklist_toggle_blocked.json -w "%{http_code}" -X PATCH "$API/zeladoria/checklist/items/$CHECKLIST_ID/toggle" \

@@ -136,16 +136,17 @@ code=$(curl -s -o /tmp/qa_reg_morador_aviso_prof.json -w "%{http_code}" "$API/mo
 check_code "Administrador lista avisos do morador" "$code" "200"
 
 # Regressao 2: rotinas zeladoria
+ROTINA_TITULO="Rotina regressao checklist $ts"
 code=$(curl -s -o /tmp/qa_reg_rotina_create.json -w "%{http_code}" -X POST "$API/zeladoria/rotinas" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"diaSemana":1,"categoria":"ZELADORIA","titulo":"Rotina regressao checklist","descricao":"Validar rotina semanal","ativa":true}')
+  -d "{\"diaSemana\":1,\"categoria\":\"ZELADORIA\",\"titulo\":\"$ROTINA_TITULO\",\"descricao\":\"Validar rotina semanal\",\"ativa\":true}")
 check_code "Admin cria rotina da zeladoria" "$code" "201"
 
 code=$(curl -s -o /tmp/qa_reg_checklist_zelador.json -w "%{http_code}" "$API/zeladoria/checklist/semana" \
   -H "Authorization: Bearer $Z_TOKEN")
 check_code "Zelador lista rotinas zeladoria" "$code" "200"
 
-CHECKLIST_ITEM_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_zelador.json','utf8'));const item=(j.items||[])[0]||{};process.stdout.write(item.id||'')")
+CHECKLIST_ITEM_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_zelador.json','utf8'));const title=process.argv[1];const item=(j.items||[]).find((x)=>x.titulo===title)||{};process.stdout.write(item.id||'')" "$ROTINA_TITULO")
 CHECKLIST_WEEK_START=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_zelador.json','utf8'));process.stdout.write(j.weekStartAt||'')")
 CHECKLIST_BEFORE_DONE=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_zelador.json','utf8'));const item=(j.items||[]).find((x)=>x.id==='${CHECKLIST_ITEM_ID}')||{};process.stdout.write(item.concluida?'1':'0')")
 if [ -z "$CHECKLIST_ITEM_ID" ]; then
@@ -176,7 +177,7 @@ check_code "Zelador conclui rotina com foto" "$code" "200"
 code=$(curl -s -o /tmp/qa_reg_checklist_admin.json -w "%{http_code}" "$API/zeladoria/checklist/semana?weekStart=$CHECKLIST_WEEK_START" \
   -H "Authorization: Bearer $ADMIN_TOKEN")
 check_code "Admin lista rotinas apos conclusao" "$code" "200"
-checklist_after=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_admin.json','utf8'));const item=(j.items||[]).find((x)=>x.id==='${CHECKLIST_ITEM_ID}')||{};const before='${CHECKLIST_BEFORE_DONE}'==='1';const after=!!item.concluida;const hasOwner=String(item.concluidaPorNome||'').length>0;const hasEvidencias=Array.isArray(item.anexosConclusao)&&item.anexosConclusao.length>0;const ok=(before!==after)&&(!after||hasOwner)&&hasEvidencias;process.stdout.write(ok?'1':'0');")
+checklist_after=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_checklist_admin.json','utf8'));const item=(j.items||[]).find((x)=>x.id==='${CHECKLIST_ITEM_ID}')||{};const after=!!item.concluida;const hasOwner=String(item.concluidaPorNome||'').length>0;const hasEvidencias=Array.isArray(item.anexosConclusao)&&item.anexosConclusao.length>0;const ok=after&&hasOwner&&hasEvidencias;process.stdout.write(ok?'1':'0');")
 if [ "$checklist_after" = "1" ]; then
   ok "Conclusao e foto da rotina refletidas para administracao"
 else
