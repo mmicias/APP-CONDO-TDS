@@ -193,6 +193,12 @@ rotina_create_code=$(curl -s -o /tmp/qa_o1_rotina_create.json -w "%{http_code}" 
   -d "{\"diaSemana\":1,\"categoria\":\"ZELADORIA\",\"titulo\":\"$ROTINA_TITULO\",\"descricao\":\"Validacao do fluxo de rotinas\",\"ativa\":true}")
 check_code "Rotina zeladoria criar" "$rotina_create_code" "201"
 
+rotina_create_prof_code=$(curl -s -o /tmp/qa_o1_rotina_create_prof.json -w "%{http_code}" -X POST "$API/zeladoria/rotinas" \
+  -H "Authorization: Bearer $PROF_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d "{\"diaSemana\":1,\"categoria\":\"ZELADORIA\",\"titulo\":\"Rotina indevida $ts\",\"descricao\":\"Nao deveria criar\",\"ativa\":true}")
+check_code "Rotina zeladoria criar por administrativo bloqueado" "$rotina_create_prof_code" "403"
+
 checklist_zelador_code=$(curl -s -o /tmp/qa_o1_checklist_zelador.json -w "%{http_code}" "$API/zeladoria/checklist/semana" \
   -H "Authorization: Bearer $Z_TOKEN")
 check_code "Rotinas zeladoria recarregar apos criacao" "$checklist_zelador_code" "200"

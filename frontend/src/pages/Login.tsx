@@ -69,9 +69,9 @@ const allPortalOptions: Array<{
   },
   {
     role: 'SINDICO_PROFISSIONAL',
-    label: 'Módulo Administrador',
-    visibility: 'Perfil ADMINISTRADOR',
-    helper: 'Gestão operacional de vários condomínios com troca de contexto por carteira vinculada.',
+    label: 'Módulo Administrativo',
+    visibility: 'Perfil ADMINISTRATIVO',
+    helper: 'Apoio administrativo à síndica com visão da carteira, comunicação e acompanhamento operacional.',
   },
   {
     role: 'SUPER_ADMIN',
@@ -894,10 +894,10 @@ export const AdministrativeLoginPage = () => (
   <LoginPageLayout
     portalOptions={administrativePortalOptions}
     headline="Login Administrativo"
-    subtitle="Acesse a gestão consolidada com os perfis de Administrador e Plataforma."
+    subtitle="Acesse a gestão consolidada com os perfis Administrativo e Plataforma."
     heroTitle="Portal Administrativo da Plataforma"
-    heroDescription="Acesso segmentado para Administrador e Plataforma com visão consolidada, governança e gestão multi-condomínio."
-    selectionHint="Seleção obrigatória para Administrador. O portal da plataforma ignora essa seleção e opera com escopo global."
+    heroDescription="Acesso segmentado para Administrativo e Plataforma com visão consolidada, governança e gestão multi-condomínio."
+    selectionHint="Seleção obrigatória para Administrativo. O portal da plataforma ignora essa seleção e opera com escopo global."
     crossLinks={[
       { to: '/', label: 'Login morador' },
       { to: '/operacional/login', label: 'Login operacional' },

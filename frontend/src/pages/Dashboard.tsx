@@ -305,7 +305,7 @@ export const Dashboard = () => {
             <p className="text-slate-500 text-sm font-medium mt-1">
               Bem-vindo ao painel de{' '}
               {user?.role === 'SINDICO_PROFISSIONAL'
-                ? 'Administrador'
+                ? 'Administrativo'
                 : user?.role === 'ADMIN'
                   ? 'Administração'
                   : 'Morador'}

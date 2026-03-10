@@ -308,6 +308,11 @@ check_code "Zeladoria list (zelador)" "$zel_list_code" "200"
 zel_list_prof_code=$(curl -s -o /tmp/qa_zel_list_prof.json -w "%{http_code}" "$API/zeladoria/tarefas?page=1&limit=10" -H "Authorization: Bearer $PROF_TOKEN")
 check_code "Zeladoria list (administrador)" "$zel_list_prof_code" "200"
 
+zel_create_by_prof_code=$(curl -s -o /tmp/qa_zel_create_prof.json -w "%{http_code}" -X POST "$API/zeladoria/tarefas" \
+  -H "Authorization: Bearer $PROF_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"titulo":"Tarefa indevida profissional","descricao":"Nao deveria criar","local":"Hall"}')
+check_code "Zeladoria create por administrativo bloqueado" "$zel_create_by_prof_code" "403"
+
 zel_list_morador_code=$(curl -s -o /tmp/qa_zel_list_morador.json -w "%{http_code}" "$API/zeladoria/tarefas?page=1&limit=10" -H "Authorization: Bearer $M_TOKEN")
 if [ "$zel_list_morador_code" = "403" ] || [ "$zel_list_morador_code" = "401" ]; then
   ok "Zeladoria list morador bloqueado (HTTP $zel_list_morador_code)"
@@ -344,6 +349,11 @@ zel_finish_admin_code=$(curl -s -o /tmp/qa_zel_finish_admin.json -w "%{http_code
   -d '{"observacaoFinal":"Admin não deve finalizar"}')
 check_code "Zeladoria finalizar por admin bloqueado" "$zel_finish_admin_code" "403"
 
+zel_finish_prof_code=$(curl -s -o /tmp/qa_zel_finish_prof.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/finalizar" \
+  -H "Authorization: Bearer $PROF_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"observacaoFinal":"Administrativo não deve finalizar"}')
+check_code "Zeladoria finalizar por administrativo bloqueado" "$zel_finish_prof_code" "403"
+
 zel_finish_code=$(curl -s -o /tmp/qa_zel_finish.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/finalizar" \
   -H "Authorization: Bearer $Z_TOKEN" \
   -F "anexosDepois=@/tmp/qa_pixel.png;type=image/png")
@@ -355,6 +365,11 @@ if [ "$zel_after_count" -ge 1 ]; then
 else
   ko "Zeladoria anexos depois nao persistidos ao concluir"
 fi
+
+zel_avaliar_prof_code=$(curl -s -o /tmp/qa_zel_avaliar_prof.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/avaliar" \
+  -H "Authorization: Bearer $PROF_TOKEN" -H "Content-Type: application/json" \
+  -d '{"nota":"BOM","comentario":"Nao deveria avaliar"}')
+check_code "Zeladoria avaliar por administrativo bloqueado" "$zel_avaliar_prof_code" "403"
 
 zel_avaliar_code=$(curl -s -o /tmp/qa_zel_avaliar.json -w "%{http_code}" -X PATCH "$API/zeladoria/tarefas/$ZEL_ID/avaliar" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \

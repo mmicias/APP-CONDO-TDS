@@ -119,7 +119,7 @@ export class ZeladoriaController {
 
   @Post('tarefas')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN')
   create(@Body() dto: CreateTarefaDto, @Request() req: any) {
     return this.zeladoriaService.create(dto, req.user.tenantId);
   }
@@ -154,14 +154,14 @@ export class ZeladoriaController {
 
   @Post('rotinas')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN')
   criarRotina(@Body() dto: CreateRotinaDto, @Request() req: any) {
     return this.zeladoriaService.criarRotina(dto, req.user.tenantId);
   }
 
   @Patch('rotinas/:id')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN')
   atualizarRotina(@Param('id') rotinaId: string, @Body() dto: UpdateRotinaDto, @Request() req: any) {
     return this.zeladoriaService.atualizarRotina(rotinaId, dto, req.user.tenantId);
   }
@@ -197,7 +197,7 @@ export class ZeladoriaController {
 
   @Patch('tarefas/:id')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN')
   update(@Param('id') tarefaId: string, @Body() dto: UpdateTarefaDto, @Request() req: any) {
     return this.zeladoriaService.update(tarefaId, dto, req.user.tenantId);
   }
@@ -251,7 +251,7 @@ export class ZeladoriaController {
 
   @Patch('tarefas/:id/avaliar')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN')
   avaliar(@Param('id') tarefaId: string, @Body() dto: AvaliarTarefaDto, @Request() req: any) {
     return this.zeladoriaService.avaliar(tarefaId, dto, req.user.tenantId);
   }

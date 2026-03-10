@@ -152,6 +152,7 @@ check_contains_in_file "$CENTRAL_FILE" "Pagina Central de Solicitações declara
 check_contains_in_file "$CENTRAL_FILE" "Central separa usuarios de operacao" "Cadastro e manutenção de usuários"
 check_contains_in_file "$CENTRAL_FILE" "Card de ocorrencias na central" "title: 'Ocorrências'"
 check_contains_in_file "$CENTRAL_FILE" "Card de tarefas para zeladoria na central" "title: 'Tarefas para Zeladoria'"
+check_contains_in_file "$CENTRAL_FILE" "Central administrativa acompanha tarefas da zeladoria" "Acompanhe as tarefas distribuídas pela síndica"
 check_contains_in_file "$CENTRAL_FILE" "Card de solicitacoes zelador na central" "title: 'Solicitações do Zelador'"
 check_contains_in_file "$CENTRAL_FILE" "Card de ouvidoria na central" "title: 'Ouvidoria e Sugestões'"
 check_contains_in_file "$CENTRAL_FILE" "Card de reposicao de estoque na central" "title: 'Reposição de Estoque'"
@@ -177,6 +178,7 @@ check_contains_in_file "$DASHBOARD_FILE" "Dashboard profissional lista ultima co
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma lista sindicas profissionais" "api.get('/users/platform/profissionais')"
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma cria sindica profissional" "api.post('/users/platform/profissionais', payload)"
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma atualiza sindica profissional" 'api.patch(`/users/platform/profissionais/${editingProfissionalId}`'
+check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma usa nomenclatura administrativo" "Novo administrativo"
 check_contains_in_file "$FEATURES_FILE" "Feature flag do modulo de cameras declarada" "FEATURE_CAMERA_MODULE"
 check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras declarada" "Câmeras do Condomínio"
 check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras usa servico dedicado" "CamerasService.listar"

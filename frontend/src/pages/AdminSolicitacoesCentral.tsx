@@ -31,6 +31,7 @@ type CentralCard = {
 export const AdminSolicitacoesCentral = () => {
   const { user } = useAuth();
   const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const isOperationalAuthority = user?.role === 'ADMIN';
   const [loading, setLoading] = useState(true);
   const [cards, setCards] = useState<CentralCard[]>([]);
 
@@ -72,11 +73,13 @@ export const AdminSolicitacoesCentral = () => {
           {
             id: 'tarefas-zeladoria',
             title: 'Tarefas para Zeladoria',
-            subtitle: 'Abra, acompanhe e priorize tarefas operacionais enviadas pela síndica para execução do zelador.',
+            subtitle: isOperationalAuthority
+              ? 'Abra, acompanhe e priorize tarefas operacionais enviadas pela síndica para execução do zelador.'
+              : 'Acompanhe as tarefas distribuídas pela síndica e a execução operacional da zeladoria.',
             pendingLabel: 'Tarefas abertas',
             pendingCount: tarefasZeladoria.length,
             route: '/zeladoria',
-            actionLabel: 'Criar e acompanhar',
+            actionLabel: isOperationalAuthority ? 'Criar e acompanhar' : 'Acompanhar execução',
             icon: ClipboardList,
             accentClass: 'bg-blue-50 border-blue-200 text-blue-700',
           },
