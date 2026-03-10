@@ -23,9 +23,8 @@ export function getLoginRouteForRole(role: unknown): string {
   const normalizedRole = normalizeRole(role);
 
   if (normalizedRole === 'MORADOR') return '/';
-  if (normalizedRole === 'SUPER_ADMIN' || normalizedRole === 'SINDICO_PROFISSIONAL') {
-    return '/administrativo/login';
-  }
+  if (normalizedRole === 'SUPER_ADMIN') return '/plataforma/login';
+  if (normalizedRole === 'SINDICO_PROFISSIONAL') return '/administrativo/login';
   return '/operacional/login';
 }
 

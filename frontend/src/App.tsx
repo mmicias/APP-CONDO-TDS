@@ -4,8 +4,9 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppRole, getHomeRouteForRole } from './utils/access';
 import { FEATURE_CAMERA_MODULE, FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE } from './utils/features';
 
-const LoginPage = lazy(() => import('./pages/Login').then((module) => ({ default: module.LoginPage })));
 const MoradorLoginPage = lazy(() => import('./pages/Login').then((module) => ({ default: module.MoradorLoginPage })));
+const LoginPage = lazy(() => import('./pages/Login').then((module) => ({ default: module.LoginPage })));
+const PlatformLoginPage = lazy(() => import('./pages/Login').then((module) => ({ default: module.PlatformLoginPage })));
 const RegisterPage = lazy(() => import('./pages/Register').then((module) => ({ default: module.RegisterPage })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
 const Ocorrencias = lazy(() => import('./pages/Ocorrencias').then((module) => ({ default: module.Ocorrencias })));
@@ -110,6 +111,15 @@ const AdministrativeLoginEntry = () => {
   return <LoginPage portalGroup="ADMINISTRATIVE" />;
 };
 
+const PlatformLoginEntry = () => {
+  const { signed, user, loading } = useAuth();
+  if (loading) return null;
+  if (signed) {
+    return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
+  }
+  return <PlatformLoginPage />;
+};
+
 const RoleHomeRedirect = () => {
   const { signed, user, loading } = useAuth();
   if (loading) return null;
@@ -144,6 +154,8 @@ export default function App() {
             <Route path="/operacional/login/" element={<OperationalLoginEntry />} />
             <Route path="/administrativo/login" element={<AdministrativeLoginEntry />} />
             <Route path="/administrativo/login/" element={<AdministrativeLoginEntry />} />
+            <Route path="/plataforma/login" element={<PlatformLoginEntry />} />
+            <Route path="/plataforma/login/" element={<PlatformLoginEntry />} />
             <Route path="/morador/login" element={<LoginEntry />} />
             <Route path="/morador/login/" element={<LoginEntry />} />
             <Route path="/register" element={<RegisterEntry />} />
@@ -184,7 +196,7 @@ export default function App() {
             <Route
               path="/plataforma/condominios"
               element={
-                <PrivateRoute roles={['SUPER_ADMIN']} loginPath="/administrativo/login">
+                <PrivateRoute roles={['SUPER_ADMIN']} loginPath="/plataforma/login">
                   <PlatformCondominios />
                 </PrivateRoute>
               }
