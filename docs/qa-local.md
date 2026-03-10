@@ -1,122 +1,105 @@
-# QA Local (Automatizado)
+# QA Local
 
-Script único para validar funcionalidades principais do projeto localmente.
+## Objetivo
 
-## Pré-requisitos
+Validar a solução completa antes de publicar em `staging` ou `prod`.
 
-- `docker compose` rodando backend, frontend e banco
-- usuário admin válido no banco (padrão atual: `admin@condo.com` / `admin123`)
+O `qa-predeploy` atual já cobre mais do que um MVP. Ele valida contratos e fluxos principais dos módulos operacionais e administrativos.
 
-Para isolar QA de desenvolvimento, use o ambiente de teste:
+## Execução recomendada
+
+Ambiente de teste isolado:
 
 ```bash
 cp .env.test.example .env.test
 make test-up
 make test-migrate
 make test-seed
-```
-
-## Execução
-
-```bash
-./scripts/qa-local.sh
-```
-
-Para validação completa pré-deploy (base + CRUD + OTP + Onda1):
-
-```bash
 make qa-predeploy
 ```
 
-Para ambientes onde o host não acessa `localhost:3001`/`localhost:5173` (ex.: sandbox isolado), execute a bateria dentro da rede Docker:
+Ambiente dentro da rede Docker:
 
 ```bash
 make qa-predeploy-docker
 ```
 
-## Variáveis opcionais
+## Cobertura atual
 
-```bash
-API_URL=http://localhost:3001 \
-FRONT_URL=http://localhost:5173 \
-ADMIN_EMAIL=admin@condo.com \
-ADMIN_PASSWORD=admin123 \
-./scripts/qa-local.sh
-```
+- QA funcional base
+- QA CRUD expandido
+- QA regressão
+- QA segurança
+- QA OTP
+- QA Onda1
+- QA UI login e tema
+- QA módulo de lazer
+- QA módulo de câmeras
 
-## Cobertura
+Resultado de referência recente:
 
-- Auth (login/register/profile)
-- Users (permissão por role)
-- Comunicados
-- Ocorrências (inclui upload)
-- Ouvidoria Moradores (`/ouvidoria/moradores`)
-- Solicitações do Zelador (`/ouvidoria/solicitacoes-zelador`)
-- Anúncios (inclui upload)
-- Zeladoria (inclui SSE)
-- Morador/Avisos (inclui upload antes/depois + SSE)
-- Áreas
-- Transparência
-- Frontend (rotas principais, incluindo dashboard admin e solicitações do zelador)
+- `Resumo QA pre-deploy: PASS=12 FAIL=0`
 
-## Regressão
+## Scripts principais
 
-Script dedicado para validar fluxos críticos recentes:
-- atendimento de ocorrências (observação + atendente)
-- checklist semanal do zelador refletindo para admin
-- segregação de solicitações do zelador em ouvidoria
-- SSE de ocorrências/zeladoria
-- textos-chave no dashboard do morador
+- `scripts/qa-local.sh`
+- `scripts/qa-crud-expandido.sh`
+- `scripts/qa-regression.sh`
+- `scripts/qa-security.sh`
+- `scripts/qa-otp-login.sh`
+- `scripts/qa-onda1.sh`
+- `scripts/qa-ui-login.sh`
+- `scripts/qa-ui-admin-dashboard.sh`
+- `scripts/qa-lazer-module.sh`
+- `scripts/qa-camera-module.sh`
 
-```bash
-./scripts/qa-regression.sh
-```
+## O que o QA já valida hoje
 
-## Segurança
+### Auth e onboarding
 
-Script dedicado para validar hardening:
-- bloqueio sem token (`401`)
-- RBAC por perfil (`403`)
-- bloqueio de upload inválido
-- rejeição de token SSE/JWT inválido
-- varredura de padrões de segredo hardcoded
+- três entradas de login
+- seleção de condomínio
+- morador, síndico, zelador, administrador e plataforma
 
-```bash
-./scripts/qa-security.sh
-```
+### Operação
 
-## Fluxo OTP Morador (telefone)
+- ocorrências
+- ouvidoria
+- comunicados
+- anúncios
+- avisos do morador
+- zeladoria
+- rotinas zeladoria
+- estoque
+- serviços agendados
+- WhatsApp grupo
+- lazer
 
-Script dedicado para validar o fluxo de login OTP (registro -> request -> verify):
+### Plataforma e multitenancy
 
-```bash
-OTP_PROVIDER=mock \
-OTP_DEV_EXPOSE_CODE=true \
-ENABLE_MORADOR_PHONE_OTP=true \
-./scripts/qa-otp-login.sh
-```
+- condomínio ativo
+- administrador profissional
+- plataforma
+- segregação por `tenantId`
 
-Variável opcional:
+### Funcionalidades especiais
 
-```bash
-API_BASE=http://localhost:3001 ./scripts/qa-otp-login.sh
-```
+- SSE
+- OTP por telefone
+- câmeras
+- lembretes de lazer
+- regras de UI do login
 
-O script também valida o cooldown de reenvio (espera `HTTP 429` no segundo request imediato).
-Para desabilitar essa verificação em cenários específicos:
+## Recomendação operacional
 
-```bash
-CHECK_COOLDOWN=false ./scripts/qa-otp-login.sh
-```
+Para `staging`:
 
-## Onda 1 (portais + serviços + WhatsApp)
+1. `CI QA`
+2. deploy da API, se houve mudança de backend
+3. deploy do frontend, se houve mudança web
+4. rodada manual curta dos fluxos mais sensíveis
 
-Script dedicado para validar:
-- login por portal (ADMIN, ZELADOR, MORADOR)
-- fluxo de zeladoria (`receber -> iniciar -> finalizar`)
-- serviços agendados (`criar -> listar -> fechar`)
-- solicitação de grupo de WhatsApp (`morador solicita`, `admin aprova`)
+Para `prod`:
 
-```bash
-./scripts/qa-onda1.sh
-```
+- não depender de CloudShell como caminho principal
+- usar GitHub Actions + checklist manual de go-live

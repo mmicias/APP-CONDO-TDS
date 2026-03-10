@@ -1,68 +1,223 @@
-# Arquitetura do Projeto
+# Arquitetura da Solução
 
-Este documento consolida a arquitetura funcional e tecnica do `app-condo-darly`.
+Este documento consolida a arquitetura funcional e técnica do `app-condo-darly` no estado atual do projeto.
 
-## Visao Geral
+## Status do produto
 
-- Frontend: React + Vite
-- Backend: NestJS + Prisma
+O produto deixou de ser um MVP simples. Hoje ele já se comporta como uma plataforma condominial modular com:
+
+- múltiplos perfis de acesso
+- multi-condomínio com isolamento por `tenantId`
+- operações web e mobile
+- deploy separado de API e frontend
+- trilha de QA pré-deploy
+- base preparada para evolução em módulos
+
+## Stack principal
+
+- Frontend web: React + Vite + TypeScript
+- Shell mobile: Capacitor
+- Backend: NestJS + TypeScript
+- ORM: Prisma
 - Banco: PostgreSQL
-- Realtime: SSE (Server-Sent Events) para Zeladoria e Morador/Avisos
-- Uploads locais (dev): pasta `uploads/` e rotas estaticas no backend
+- Realtime: SSE
+- Infra principal:
+  - API: ECS/Fargate
+  - Frontend web: AWS Amplify
+  - materiais estáticos: S3 + CloudFront
 
-## Modulos Backend (Resumo)
+## Perfis de acesso
 
-- `auth`: login, cadastro, reset de senha, perfil
-- `users`: gestao de usuarios (admin)
-- `comunicados`: mural interno
-- `ocorrencias`: abertura e tratamento de ocorrencias com anexo
-- `ouvidoria`: sugestoes/reclamacoes com resposta administrativa
-- `anuncios`: classificados/anuncios com imagem
-- `zeladoria`: tarefas operacionais com status e stream SSE
-- `morador`: avisos de obra/vazamento com status, fotos antes/depois e stream SSE
-- `cameras` (planejado): catalogo, autorizacao e visualizacao de streams via gateway local
-- `areas`: cadastro de areas comuns
-- `transparencia`: publicacoes de transparencia
+- `MORADOR`
+- `ZELADOR`
+- `ADMIN` (síndico local)
+- `SINDICO_PROFISSIONAL` (módulo administrador)
+- `SUPER_ADMIN` (plataforma)
 
-## Modelo de Seguranca
+## Login e separação de entradas
 
-- Autenticacao JWT (`Authorization: Bearer <token>`)
-- Controle por perfil com `RolesGuard`
-- Perfis: `ADMIN` e `MORADOR`
+O sistema agora opera com três entradas distintas:
 
-## Fluxos Criticos
+- `Tela 1`
+  - `/`
+  - `/morador/login`
+  - login exclusivo do morador
+- `Tela 2`
+  - `/operacional/login`
+  - login operacional para `ADMIN` e `ZELADOR`
+- `Tela 3`
+  - `/administrativo/login`
+  - login administrativo para `SINDICO_PROFISSIONAL` e `SUPER_ADMIN`
 
-- Morador cria aviso com fotos antes/depois
-- API valida token e DTO
-- Persistencia em `MoradorAviso` e `MoradorAvisoFoto`
-- Evento de atualizacao via `MoradorGateway` (SSE)
-- Notificacao assina ponto de extensao para push em lote
+Essa separação reduz confusão operacional e melhora a segurança por contexto.
 
-## Modulo de Cameras (Planejado)
+## Multi-condomínio
 
-Desenho arquitetural recomendado:
-- camera cabeada -> DVR/NVR -> gateway local -> API cloud -> frontend web/app
+O isolamento de dados é baseado em `tenantId`.
 
-Premissas:
-- video e gravacoes permanecem no datacenter local
-- AWS nao armazena o video principal
-- o backend cloud faz catalogo, autorizacao, auditoria e emissao de token efemero
-- o frontend nao consome RTSP diretamente; a entrega deve ocorrer via `HLS` ou `WebRTC`
+Hoje a solução já possui:
 
-Isolamento:
-- cada camera pertence a um `tenantId`
-- `MORADOR` acessa apenas cameras principais
-- `ADMIN` e `SINDICO_PROFISSIONAL` acessam o conjunto administrativo do condominio ativo
+- catálogo de condomínios
+- resolução preferencial de condomínio no onboarding/login
+- condomínio ativo por sessão
+- vínculo de administrador profissional com múltiplos condomínios
+- troca de condomínio sem logout para `SINDICO_PROFISSIONAL`
+
+## Módulos backend
+
+Módulos ativos no backend:
+
+- `auth`
+- `users`
+- `condominios`
+- `comunicados`
+- `ocorrencias`
+- `ouvidoria`
+- `anuncios`
+- `zeladoria`
+- `morador`
+- `lazer`
+- `cameras`
+- `estoque`
+- `servicos-agendados`
+- `whatsapp-grupo`
+- `areas`
+- `tranparencia`
+- `telefones-uteis`
+
+## Módulos funcionais da solução
+
+### 1. Morador
+
+- login dedicado
+- ocorrências
+- ouvidoria e sugestões
+- avisos do morador
+- anúncios/publicidade
+- mural de comunicados
+- telefones úteis e informações da cidade
+- status da piscina
+- reservas de churrasqueira e salão
+- câmeras principais do condomínio
+
+### 2. Zelador
+
+- dashboard operacional
+- tarefas administrativas
+- rotinas zeladoria
+- conclusão de rotina com evidência por câmera
+- solicitações da administração
+- acompanhamento de agendamentos
+- estoque
+
+### 3. Síndico local
+
+- dashboard administrativo
+- gestão de usuários do condomínio
+- comunicados
+- anúncios
+- central de solicitações
+- criação de rotinas
+- acompanhamento da zeladoria
+- gestão do condomínio atual
+- status da piscina e reservas
+
+### 4. Módulo Administrador
+
+- carteira de condomínios
+- troca de condomínio ativo
+- dashboard consolidado
+- métricas de zeladoria
+- visão administrativa com escopo por condomínio ativo
+
+### 5. Plataforma
+
+- gestão central de condomínios
+- gestão de administradores profissionais
+- escopo global da plataforma
+
+## Realtime e notificações
+
+A solução usa SSE e notificações persistidas para fluxos operacionais.
+
+Cobertura atual:
+
+- ocorrências
+- zeladoria
+- ouvidoria
+- avisos do morador
+- lembretes do módulo de lazer
+
+Os eventos respeitam `tenantId` e perfil de destinatário.
+
+## Módulo de câmeras
+
+O módulo já está modelado e implementado em primeira fase, mas ainda deve ser considerado em ativação controlada.
+
+Escopo já pronto:
+
+- catálogo de câmeras por condomínio
+- RBAC por perfil
+- auditoria de acesso
+- emissão de token temporário de stream
+- UI de listagem e abertura de transmissão
+- integração planejada com gateway local
+
+Diretriz arquitetural:
+
+- DVR/NVR e vídeo principal ficam no ambiente local
+- AWS fica com catálogo, autorização, auditoria e emissão de acesso
+- o frontend não consome RTSP diretamente
+- o stream deve passar por gateway local com HLS ou WebRTC
+
+## Módulo de lazer
+
+Escopo já ativo:
+
+- status de piscina
+- agenda de churrasqueira e salão
+- bloqueio de conflito de reserva
+- lembretes em 72h e 24h
+- visibilidade operacional para o zelador
+
+## Segurança
+
+Pontos atuais:
+
+- JWT com guardas por perfil
+- segregação por `tenantId`
+- validação e sanitização em backend e frontend
+- separação de workflows por ambiente
+- OIDC para deploy AWS
+- basic auth em subdomínio de apresentações
+
+## Estratégia arquitetural recomendada
+
+A recomendação atual é manter o sistema como **monólito modular**.
+
+Razão:
+
+- a fronteira dos domínios já está bem definida
+- o custo operacional permanece controlado
+- a velocidade de evolução ainda é maior que em microserviços
+- a equipe e o contexto atual se beneficiam mais de coesão do que de fragmentação
+
+O desenho atual já está preparado para futura extração de serviços, se necessário.
 
 ## Ambientes
 
-- Dev local: `docker-compose.dev.yml`
-- Prod EC2: `docker-compose.yml` com dominio unico
-- Prod ECS: ALB + ECS + RDS + subdominio `api` (referencia em `docs/aws-deploy.md`)
+- `dev`
+  - Docker Compose local
+- `staging`
+  - ECS API + Amplify frontend
+- `prod`
+  - previsto em conta AWS separada
 
-## Diagramas
+## Referências complementares
 
-- Arquivo visual principal: `docs/diagrams.html`
-- Para abrir via servidor local:
-  - `make docs-serve`
-  - acessar `http://localhost:8090/diagrams.html`
+- estado atual: `docs/current-status.md`
+- evolução para microserviços: `docs/microservices-evolution.md`
+- deploy AWS: `docs/aws-deploy.md`
+- mobile: `docs/mobile.md`
+- QA local: `docs/qa-local.md`
+- módulo de câmeras: `docs/camera-module-spec.md`
