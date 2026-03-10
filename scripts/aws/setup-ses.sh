@@ -78,9 +78,20 @@ SES_SMTP_SECURE="$MAIL_SECURE"
 
 to_ses_smtp_password() {
   local secret_access_key="$1"
-  local signature_hex
-  signature_hex="$(printf 'SendRawEmail' | openssl dgst -sha256 -mac HMAC -macopt "key:${secret_access_key}" -binary | xxd -p -c 256)"
-  printf '04%s' "$signature_hex" | xxd -r -p | base64 | tr -d '\n'
+  local ksecret_hex
+  local kdate_hex
+  local kregion_hex
+  local kservice_hex
+  local kterminal_hex
+  local kmessage_hex
+
+  ksecret_hex="$(printf 'AWS4%s' "$secret_access_key" | xxd -p -c 256)"
+  kdate_hex="$(printf '11111111' | openssl dgst -sha256 -mac HMAC -macopt "hexkey:${ksecret_hex}" -binary | xxd -p -c 256)"
+  kregion_hex="$(printf '%s' "$AWS_REGION" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:${kdate_hex}" -binary | xxd -p -c 256)"
+  kservice_hex="$(printf 'ses' | openssl dgst -sha256 -mac HMAC -macopt "hexkey:${kregion_hex}" -binary | xxd -p -c 256)"
+  kterminal_hex="$(printf 'aws4_request' | openssl dgst -sha256 -mac HMAC -macopt "hexkey:${kservice_hex}" -binary | xxd -p -c 256)"
+  kmessage_hex="$(printf 'SendRawEmail' | openssl dgst -sha256 -mac HMAC -macopt "hexkey:${kterminal_hex}" -binary | xxd -p -c 256)"
+  printf '04%s' "$kmessage_hex" | xxd -r -p | base64 | tr -d '\n'
 }
 
 upsert_route53_record() {

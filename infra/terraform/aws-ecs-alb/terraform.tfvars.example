@@ -30,7 +30,7 @@ cors_origin  = "https://app.seudominio.com"
 frontend_url = "https://app.seudominio.com"
 
 backend_extra_environment = {
-  MAIL_MODE                        = "smtp"
+  MAIL_MODE                        = "ses"
   MAIL_FROM                        = "no-reply@seudominio.com"
   BODY_SIZE_LIMIT                  = "2mb"
   MAX_ANUNCIO_UPLOAD_SIZE          = "10485760"

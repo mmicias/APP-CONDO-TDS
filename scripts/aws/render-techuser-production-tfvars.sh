@@ -77,7 +77,7 @@ cors_origin  = "https://${APP_DOMAIN}"
 frontend_url = "https://${APP_DOMAIN}"
 
 backend_extra_environment = {
-  MAIL_MODE                   = "smtp"
+  MAIL_MODE                   = "ses"
   MAIL_FROM                   = "no-reply@techuser.com.br"
   BODY_SIZE_LIMIT             = "2mb"
   MAX_ANUNCIO_UPLOAD_SIZE     = "10485760"
