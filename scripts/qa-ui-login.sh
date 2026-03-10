@@ -167,6 +167,9 @@ check_contains "$PLATFORM_FILE" "Pagina da plataforma declarada" "Gestão Centra
 check_contains "$PLATFORM_FILE" "Pagina da plataforma lista endpoint admin" "api.get('/condominios/admin')"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma cria condominio" "api.post('/condominios/admin', payload)"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma atualiza condominio" 'api.patch(`/condominios/admin/${editingId}`'
+check_contains "$PLATFORM_FILE" "Pagina da plataforma atualiza status do condominio" 'api.patch(`/condominios/admin/${item.id}/status`'
+check_contains "$PLATFORM_FILE" "Pagina da plataforma permite inativar condominio" "Inativar condomínio"
+check_contains "$PLATFORM_FILE" "Pagina da plataforma permite reativar condominio" "Reativar condomínio"
 check_not_contains "$LOGIN_FILE" "Texto antigo de otimização removido" "Interface otimizada para web e app mobile, sem quebra de campos."
 check_not_contains "$LOGIN_FILE" "Texto antigo de separação removido" "Separação de acesso por perfil com validação no backend."
 

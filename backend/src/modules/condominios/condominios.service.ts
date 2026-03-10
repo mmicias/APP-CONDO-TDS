@@ -230,6 +230,46 @@ export class CondominiosService {
     }
   }
 
+  async setStatus(id: string, ativo: boolean) {
+    const existing = await this.prisma.condominio.findUnique({
+      where: { id },
+      select: { id: true, ativo: true, nome: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Condomínio não encontrado.');
+    }
+
+    if (existing.ativo === ativo) {
+      return this.prisma.condominio.findUniqueOrThrow({
+        where: { id },
+        select: {
+          id: true,
+          slug: true,
+          nome: true,
+          dominio: true,
+          ativo: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    }
+
+    return this.prisma.condominio.update({
+      where: { id },
+      data: { ativo },
+      select: {
+        id: true,
+        slug: true,
+        nome: true,
+        dominio: true,
+        ativo: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
   private normalizeRequiredText(value: string, label: string): string {
     const normalized = (value || '').trim();
     if (!normalized) {

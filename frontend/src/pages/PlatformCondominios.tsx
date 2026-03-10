@@ -79,6 +79,7 @@ export const PlatformCondominios = () => {
   const [profissionais, setProfissionais] = useState<ProfissionalRecord[]>([]);
   const [savingProfissional, setSavingProfissional] = useState(false);
   const [editingProfissionalId, setEditingProfissionalId] = useState<string | null>(null);
+  const [togglingCondominioId, setTogglingCondominioId] = useState<string | null>(null);
   const [profissionalForm, setProfissionalForm] = useState<ProfissionalFormState>(emptyProfissionalForm);
   const [profissionalFieldErrors, setProfissionalFieldErrors] = useState<
     Partial<Record<Exclude<keyof ProfissionalFormState, 'tenantIds'>, string>>
@@ -267,6 +268,30 @@ export const PlatformCondominios = () => {
     }
   };
 
+  const toggleCondominioStatus = async (item: CondominioRecord) => {
+    const nextStatus = !item.ativo;
+    const actionLabel = nextStatus ? 'reativar' : 'inativar';
+
+    if (!window.confirm(`Deseja ${actionLabel} o condomínio ${item.nome}?`)) {
+      return;
+    }
+
+    try {
+      setTogglingCondominioId(item.id);
+      await api.patch(`/condominios/admin/${item.id}/status`, {
+        ativo: nextStatus,
+      });
+      await loadCondominios();
+      alert(nextStatus ? 'Condomínio reativado com sucesso.' : 'Condomínio inativado com sucesso.');
+    } catch (error: any) {
+      const backendMessage = error?.response?.data?.message;
+      const message = Array.isArray(backendMessage) ? backendMessage[0] : backendMessage;
+      alert(message || 'Não foi possível atualizar o status do condomínio.');
+    } finally {
+      setTogglingCondominioId(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
       <nav className="sticky top-0 z-20 border-b bg-white px-6 py-4 shadow-sm">
@@ -297,7 +322,7 @@ export const PlatformCondominios = () => {
             <div>
               <h2 className="text-xl font-black tracking-tight text-slate-800">{title}</h2>
               <p className="mt-1 text-sm text-slate-500">
-                Cadastre e mantenha tenants isolados da plataforma sem misturar dados entre condomínios.
+                Cadastre, ajuste e mantenha cada condomínio isolado na plataforma.
               </p>
             </div>
             <button
@@ -419,7 +444,7 @@ export const PlatformCondominios = () => {
             <div>
               <h2 className="text-xl font-black tracking-tight text-slate-800">Condomínios cadastrados</h2>
               <p className="mt-1 text-sm text-slate-500">
-                {user?.nome} está operando com escopo global da plataforma.
+                {user?.nome} está operando com visão global e controle de status dos condomínios.
               </p>
             </div>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black uppercase tracking-wide text-slate-500">
@@ -436,7 +461,7 @@ export const PlatformCondominios = () => {
                   key={item.id}
                   className="rounded-2xl border border-slate-200 bg-slate-50 p-4 transition-all hover:border-blue-300"
                 >
-                  <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-sm font-black text-slate-800">{item.nome}</h3>
@@ -453,14 +478,32 @@ export const PlatformCondominios = () => {
                       <p className="mt-1 text-xs text-slate-500">Domínio: {item.dominio || 'Não configurado'}</p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => startEdit(item)}
-                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition-all hover:bg-slate-100"
-                    >
-                      <Save size={14} />
-                      Editar
-                    </button>
+                    <div className="flex flex-col gap-2 sm:flex-row lg:flex-col lg:items-end">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(item)}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition-all hover:bg-slate-100"
+                      >
+                        <Save size={14} />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={togglingCondominioId === item.id}
+                        onClick={() => toggleCondominioStatus(item)}
+                        className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition-all disabled:opacity-70 ${
+                          item.ativo
+                            ? 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                            : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        }`}
+                      >
+                        {togglingCondominioId === item.id
+                          ? 'Atualizando...'
+                          : item.ativo
+                            ? 'Inativar condomínio'
+                            : 'Reativar condomínio'}
+                      </button>
+                    </div>
                   </div>
                 </article>
               ))}

@@ -6,6 +6,7 @@ import { Roles } from '../auth/roles.decorator';
 import { UpdateCondominioDto } from './dto/update-condominio.dto';
 import { CreateCondominioDto } from './dto/create-condominio.dto';
 import { AdminUpdateCondominioDto } from './dto/admin-update-condominio.dto';
+import { SetCondominioStatusDto } from './dto/set-condominio-status.dto';
 
 @Controller('condominios')
 export class CondominiosController {
@@ -56,5 +57,12 @@ export class CondominiosController {
   @Roles('SUPER_ADMIN')
   updateById(@Param('id') id: string, @Body() data: AdminUpdateCondominioDto) {
     return this.condominiosService.updateById(id, data);
+  }
+
+  @Patch('admin/:id/status')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  setStatus(@Param('id') id: string, @Body() data: SetCondominioStatusDto) {
+    return this.condominiosService.setStatus(id, data.ativo);
   }
 }

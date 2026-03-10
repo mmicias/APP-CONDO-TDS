@@ -179,6 +179,9 @@ check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma lista sindicas pro
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma cria sindica profissional" "api.post('/users/platform/profissionais', payload)"
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma atualiza sindica profissional" 'api.patch(`/users/platform/profissionais/${editingProfissionalId}`'
 check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma usa nomenclatura administrativo" "Novo administrativo"
+check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma controla status do condominio" 'api.patch(`/condominios/admin/${item.id}/status`'
+check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma exibe acao de inativacao" "Inativar condomínio"
+check_contains_in_file "$PLATFORM_FILE" "Pagina da plataforma exibe acao de reativacao" "Reativar condomínio"
 check_contains_in_file "$FEATURES_FILE" "Feature flag do modulo de cameras declarada" "FEATURE_CAMERA_MODULE"
 check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras declarada" "Câmeras do Condomínio"
 check_contains_in_file "$CAMERAS_FILE" "Pagina de cameras usa servico dedicado" "CamerasService.listar"
