@@ -287,40 +287,44 @@ export const LazerCondominio = () => {
             <div className="text-center py-12 text-slate-400">Carregando agenda do espaço...</div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)] gap-5">
-              <div className="rounded-3xl border border-slate-100 bg-slate-50 p-4">
-                <div className="grid grid-cols-7 gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 mb-3">
-                  {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((label) => (
-                    <div key={label} className="text-center">{label}</div>
-                  ))}
-                </div>
-                <div className="grid grid-cols-7 gap-2">
-                  {Array.from({ length: monthData.firstDayIndex }).map((_, index) => (
-                    <div key={`empty-${index}`} className="h-20 rounded-2xl bg-transparent" />
-                  ))}
-                  {monthData.days.map((day) => {
-                    const reservations = reservationsByDay.get(day.key) || [];
-                    const hasReservations = reservations.length > 0;
-                    const isSelected = selectedDate === day.key;
-                    const isPast = new Date(`${day.key}T23:59:59`).getTime() < Date.now();
+              <div className="rounded-3xl border border-slate-100 bg-slate-50 p-3 sm:p-4 overflow-hidden">
+                <div className="overflow-x-auto pb-2">
+                  <div className="min-w-[560px]">
+                    <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 mb-3">
+                      {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((label) => (
+                        <div key={label} className="text-center">{label}</div>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                      {Array.from({ length: monthData.firstDayIndex }).map((_, index) => (
+                        <div key={`empty-${index}`} className="h-[74px] sm:h-20 rounded-2xl bg-transparent" />
+                      ))}
+                      {monthData.days.map((day) => {
+                        const reservations = reservationsByDay.get(day.key) || [];
+                        const hasReservations = reservations.length > 0;
+                        const isSelected = selectedDate === day.key;
+                        const isPast = new Date(`${day.key}T23:59:59`).getTime() < Date.now();
 
-                    return (
-                      <button
-                        key={day.key}
-                        type="button"
-                        onClick={() => setSelectedDate(day.key)}
-                        className={`h-20 rounded-2xl border p-2 text-left transition ${isSelected ? 'border-slate-900 ring-2 ring-slate-900/10' : 'border-slate-200'} ${isPast ? 'bg-slate-100 text-slate-400' : hasReservations ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800 hover:bg-green-100'}`}
-                      >
-                        <div className="text-sm font-black">{day.date.getDate()}</div>
-                        <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em]">
-                          {isPast ? 'Encerrado' : hasReservations ? 'Agendado' : 'Livre'}
-                        </div>
-                      </button>
-                    );
-                  })}
+                        return (
+                          <button
+                            key={day.key}
+                            type="button"
+                            onClick={() => setSelectedDate(day.key)}
+                            className={`h-[74px] sm:h-20 rounded-2xl border px-2 py-2 text-left transition flex flex-col justify-between ${isSelected ? 'border-slate-900 ring-2 ring-slate-900/10' : 'border-slate-200'} ${isPast ? 'bg-slate-100 text-slate-400' : hasReservations ? 'bg-red-50 text-red-800 hover:bg-red-100' : 'bg-green-50 text-green-800 hover:bg-green-100'}`}
+                          >
+                            <div className="text-sm sm:text-base font-black leading-none">{day.date.getDate()}</div>
+                            <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.12em] leading-tight">
+                              {isPast ? 'Encerrado' : hasReservations ? 'Agendado' : 'Livre'}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-4 min-w-0">
                 <div className="rounded-3xl border border-slate-100 bg-slate-50 p-4">
                   <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">{SPACE_OPTIONS.find((item) => item.value === selectedSpace)?.label}</p>
                   <h3 className="text-lg font-black text-slate-800 mt-2">
