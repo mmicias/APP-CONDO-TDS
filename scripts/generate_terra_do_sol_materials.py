@@ -56,6 +56,19 @@ def shell(title: str, subtitle: str, body: str, nav_html: str = "") -> str:
     return base.html_shell(title, subtitle, body, nav_html=nav_html)
 
 
+class TerraProposalPDFWriter(base.PDFWriter):
+    def title(self, title: str, subtitle: str) -> None:
+        self.ensure(180)
+        self.rect(self.margin_x, self.height - 250, self.width - self.margin_x * 2, 160, fill=(0.95, 0.97, 1.0), stroke=(0.8, 0.87, 0.96))
+        self.rect(self.margin_x + 24, self.height - 158, 34, 34, fill=(0.06, 0.30, 0.51), stroke=(0.06, 0.30, 0.51))
+        self.text(self.margin_x + 33, self.height - 146, "A", font="F2", size=16, color=(1, 1, 1))
+        self.text(self.margin_x + 70, self.height - 140, title, font="F2", size=22, color=(0.05, 0.18, 0.35))
+        for idx, line in enumerate(base.wrap(subtitle, width=62)):
+            self.text(self.margin_x + 24, self.height - 176 - idx * 18, line, size=12, color=(0.20, 0.25, 0.33))
+        self.text(self.margin_x + 24, self.height - 222, f"Data de consolidação: {REPORT_DATE.strftime('%d/%m/%Y')}", size=11, color=(0.35, 0.35, 0.35))
+        self.y = self.height - 290
+
+
 MORADOR_SHOTS = [
     ("morador-dashboard.png", "Dashboard do morador", "Centraliza avisos, atalhos, contatos e visão geral do condomínio."),
     ("morador-ocorrencias.png", "Central de ocorrências", "Registro e acompanhamento estruturado de problemas e atendimentos."),
@@ -388,16 +401,19 @@ def build_terra_offer_html() -> str:
       </article>
     </section>
     """
-    return shell(
+    html = shell(
         f"Proposta de licença | {CONDO_NAME}",
         f"Proposta comercial simples para o {CONDO_NAME}, baseada em {brl(LICENSE_PER_UNIT)} por unidade e bonificação de implantação condicionada à aprovação em assembleia.",
         body,
         nav_html='<div class="topnav"><a href="central-terra-do-sol-techuser.html">Voltar para a tela principal</a></div>',
     )
+    html = html.replace(f'<div class="pill">Investidor: {base.INVESTOR_NAME}</div>\n', "")
+    html = html.replace('        <div class="pill">Preparado para investidor</div>\n', "")
+    return html
 
 
 def build_terra_offer_pdf() -> bytes:
-    pdf = base.PDFWriter()
+    pdf = TerraProposalPDFWriter()
     pdf.new_page()
     pdf.title(
         f"Proposta de licença | {CONDO_NAME}",
