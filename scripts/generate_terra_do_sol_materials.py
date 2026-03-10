@@ -20,8 +20,6 @@ CONDO_NAME = "Condomínio Terra do Sol"
 CLIENT_NAME = "Darly Leal"
 UNITS = 329
 LICENSE_PER_UNIT = 6.50
-MONTHLY_LICENSE = UNITS * LICENSE_PER_UNIT
-YEARLY_LICENSE = MONTHLY_LICENSE * 12
 STANDARD_IMPLANT_BRL = 3900.0
 ASSEMBLY_BONUS_BRL = STANDARD_IMPLANT_BRL
 ASSEMBLY_IMPLANT_BRL = 0.0
@@ -33,7 +31,6 @@ TWILIO_MONTHLY_USD = 4.20
 TWILIO_MONTHLY_BRL = round(TWILIO_MONTHLY_USD * FX_USD_BRL, 2)
 DOMAIN_MONTHLY_BRL = round(40.0 / 12.0, 2)
 TOTAL_OPERATIONAL_BRL = round(AWS_MONTHLY_BRL + TWILIO_MONTHLY_BRL + DOMAIN_MONTHLY_BRL, 2)
-GROSS_MARGIN_BRL = round(MONTHLY_LICENSE - TOTAL_OPERATIONAL_BRL, 2)
 
 SCREENSHOTS_DIR = ROOT / "docs" / "apresentacoes" / "assets" / "screenshots"
 
@@ -90,20 +87,20 @@ Data de consolidação: {REPORT_DATE.strftime('%d/%m/%Y')}
 - mensageria externa de referência: Twilio/WhatsApp para alertas críticos e notificações selecionadas
 - câmbio de trabalho: {brl(FX_USD_BRL)}
 
-## Projeção mensal
+## Estrutura técnica de custo
 
 | Bloco | Referência | Valor |
 | --- | --- | ---: |
 | AWS | infraestrutura principal do app | {usd(AWS_MONTHLY_USD)} / {brl(AWS_MONTHLY_BRL)} |
 | Twilio/WhatsApp | ~500 mensagens críticas/mês | {usd(TWILIO_MONTHLY_USD)} / {brl(TWILIO_MONTHLY_BRL)} |
 | Domínio | rateio mensal equivalente | {brl(DOMAIN_MONTHLY_BRL)} |
-| **Custo operacional estimado** |  | **{brl(TOTAL_OPERATIONAL_BRL)} / mês** |
+| **Custo operacional estimado** |  | **{brl(TOTAL_OPERATIONAL_BRL)}** |
 
 ## Leitura prática
 
-- licença sugerida: {brl(LICENSE_PER_UNIT)} por unidade/mês
-- receita mensal estimada para {UNITS} unidades: {brl(MONTHLY_LICENSE)}
-- margem bruta técnica estimada antes de suporte, comercial, impostos e evolução: {brl(GROSS_MARGIN_BRL)} / mês
+- licença sugerida: {brl(LICENSE_PER_UNIT)} por unidade
+- esta leitura serve para apoiar a formação de preço, não como composição obrigatória de repasse
+- a consolidação final pode ser feita pela administração conforme a política comercial adotada
 
 ## Observações
 
@@ -128,7 +125,7 @@ def build_terra_cost_html() -> str:
     <section class="grid">
       <article class="card">
         <h2>Custo operacional previsto para {CONDO_NAME}</h2>
-        <p>Estimativa técnica de operação mensal considerando {UNITS} unidades, a arquitetura atual na AWS e uma camada enxuta de mensageria externa para alertas de alto valor operacional.</p>
+        <p>Estimativa técnica de operação da solução considerando {UNITS} unidades, a arquitetura atual na AWS e uma camada enxuta de mensageria externa para alertas de alto valor operacional.</p>
       </article>
       <article class="card half">
         <h2>Premissas de operação</h2>
@@ -141,7 +138,7 @@ def build_terra_cost_html() -> str:
         </ul>
       </article>
       <article class="card half">
-        <h2>Resumo financeiro mensal</h2>
+        <h2>Estrutura técnica de custo</h2>
         <div class="kpis">
           <div class="kpi"><div class="label">AWS</div><div class="value">{brl(AWS_MONTHLY_BRL)}</div></div>
           <div class="kpi"><div class="label">Twilio/WhatsApp</div><div class="value">{brl(TWILIO_MONTHLY_BRL)}</div></div>
@@ -156,22 +153,22 @@ def build_terra_cost_html() -> str:
           <tbody>
             <tr><td>Unidades</td><td>{UNITS}</td></tr>
             <tr><td>Licença sugerida por unidade</td><td>{brl(LICENSE_PER_UNIT)}</td></tr>
-            <tr><td>Receita mensal potencial</td><td>{brl(MONTHLY_LICENSE)}</td></tr>
-            <tr><td>Margem bruta técnica estimada</td><td>{brl(GROSS_MARGIN_BRL)} / mês</td></tr>
+            <tr><td>Licença sugerida por unidade</td><td>{brl(LICENSE_PER_UNIT)}</td></tr>
+            <tr><td>Uso recomendado</td><td>Base para formação de preço comercial</td></tr>
           </tbody>
         </table>
       </article>
       <article class="card">
         <div class="callout">
           <strong>Leitura pragmática</strong>
-          <p>O custo técnico estimado da operação do Terra do Sol fica muito abaixo da mensalidade proposta por unidade. Isso preserva espaço para suporte, implantação, atendimento, impostos e evolução contínua do produto.</p>
+          <p>O custo técnico estimado da operação do Terra do Sol funciona como base de precificação e apoio comercial. A consolidação final pode ser ajustada pela administração conforme a estratégia de negociação adotada.</p>
         </div>
       </article>
     </section>
     """
     return shell(
         f"Custo Operacional | {CONDO_NAME}",
-        f"Estimativa técnica de operação mensal para {UNITS} unidades, usando a arquitetura atual do App Condo Darly em AWS e mensageria externa de referência.",
+        f"Estimativa técnica de operação para {UNITS} unidades, usando a arquitetura atual do App Condo Darly em AWS e mensageria externa de referência.",
         body,
         nav_html='<div class="topnav"><a href="central-terra-do-sol-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -182,7 +179,7 @@ def build_terra_cost_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         f"Custo Operacional | {CONDO_NAME}",
-        f"Estimativa técnica de operação mensal para {UNITS} unidades na arquitetura atual do App Condo Darly.",
+        f"Estimativa técnica de operação para {UNITS} unidades na arquitetura atual do App Condo Darly.",
     )
     pdf.section("Premissas")
     for line in [
@@ -193,7 +190,7 @@ def build_terra_cost_pdf() -> bytes:
         f"câmbio de trabalho: {brl(FX_USD_BRL)}",
     ]:
         pdf.paragraph(line, bullet="•")
-    pdf.section("Resumo mensal")
+    pdf.section("Estrutura técnica")
     pdf.key_value_grid(
         [
             ("AWS", f"{usd(AWS_MONTHLY_USD)} / {brl(AWS_MONTHLY_BRL)}"),
@@ -207,8 +204,8 @@ def build_terra_cost_pdf() -> bytes:
         [
             ("Unidades", str(UNITS)),
             ("Licença sugerida por unidade", brl(LICENSE_PER_UNIT)),
-            ("Receita mensal potencial", brl(MONTHLY_LICENSE)),
-            ("Margem bruta técnica", brl(GROSS_MARGIN_BRL)),
+            ("Licença sugerida por unidade", brl(LICENSE_PER_UNIT)),
+            ("Uso recomendado", "Base para formação de preço comercial"),
         ]
     )
     return pdf.build()
@@ -329,13 +326,13 @@ Data de consolidação: {REPORT_DATE.strftime('%d/%m/%Y')}
 
 - licença de uso da solução
 - cobrança por unidade
-- valor de referência: {brl(LICENSE_PER_UNIT)} por unidade/mês
+- valor de referência: {brl(LICENSE_PER_UNIT)} por unidade
 
 ## Cálculo da proposta
 
 - unidades do condomínio: {UNITS}
-- valor mensal projetado: {brl(MONTHLY_LICENSE)}
-- valor anual projetado: {brl(YEARLY_LICENSE)}
+- modelo de cobrança: licença por unidade
+- consolidação final: sob critério da administração
 
 ## Implantação
 
@@ -360,8 +357,8 @@ def build_terra_offer_html() -> str:
         <div class="kpis">
           <div class="kpi"><div class="label">Unidades</div><div class="value">{UNITS}</div></div>
           <div class="kpi"><div class="label">Valor por unidade</div><div class="value">{brl(LICENSE_PER_UNIT)}</div></div>
-          <div class="kpi"><div class="label">Mensalidade</div><div class="value">{brl(MONTHLY_LICENSE)}</div></div>
-          <div class="kpi"><div class="label">Anual</div><div class="value">{brl(YEARLY_LICENSE)}</div></div>
+          <div class="kpi"><div class="label">Implantação</div><div class="value">{brl(ASSEMBLY_IMPLANT_BRL)}</div></div>
+          <div class="kpi"><div class="label">Modelo</div><div class="value">Por unidade</div></div>
         </div>
       </article>
       <article class="card half">
@@ -376,8 +373,8 @@ def build_terra_offer_html() -> str:
         <table>
           <thead><tr><th>Item</th><th>Valor</th></tr></thead>
           <tbody>
-            <tr><td>Licença por unidade</td><td>{brl(LICENSE_PER_UNIT)} / mês</td></tr>
-            <tr><td>Mensalidade total projetada</td><td>{brl(MONTHLY_LICENSE)}</td></tr>
+            <tr><td>Licença por unidade</td><td>{brl(LICENSE_PER_UNIT)}</td></tr>
+            <tr><td>Modelo de cobrança</td><td>Licença por unidade</td></tr>
             <tr><td>Implantação em condição padrão</td><td>{brl(STANDARD_IMPLANT_BRL)}</td></tr>
             <tr><td>Implantação na condição bonificada</td><td>{brl(ASSEMBLY_IMPLANT_BRL)}</td></tr>
           </tbody>
@@ -386,14 +383,14 @@ def build_terra_offer_html() -> str:
       <article class="card">
         <div class="callout">
           <strong>Estratégia comercial</strong>
-          <p>O modelo por unidade deixa a proposta mais previsível e mais fácil de ser defendida em assembleia. A bonificação de implantação funciona como incentivo claro para aprovação sem reduzir o valor mensal recorrente.</p>
+          <p>O modelo por unidade deixa a proposta mais previsível e mais fácil de ser defendida em assembleia. A bonificação de implantação funciona como incentivo claro para aprovação, deixando a consolidação final sob critério da administração.</p>
         </div>
       </article>
     </section>
     """
     return shell(
         f"Proposta de licença | {CONDO_NAME}",
-        f"Proposta comercial simples para o {CONDO_NAME}, baseada em {brl(LICENSE_PER_UNIT)} por unidade/mês e bonificação de implantação condicionada à aprovação em assembleia.",
+        f"Proposta comercial simples para o {CONDO_NAME}, baseada em {brl(LICENSE_PER_UNIT)} por unidade e bonificação de implantação condicionada à aprovação em assembleia.",
         body,
         nav_html='<div class="topnav"><a href="central-terra-do-sol-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -411,8 +408,7 @@ def build_terra_offer_pdf() -> bytes:
         [
             ("Unidades", str(UNITS)),
             ("Valor por unidade", brl(LICENSE_PER_UNIT)),
-            ("Mensalidade projetada", brl(MONTHLY_LICENSE)),
-            ("Valor anual projetado", brl(YEARLY_LICENSE)),
+            ("Modelo", "Licença por unidade"),
         ]
     )
     pdf.section("Implantação")
@@ -425,7 +421,7 @@ def build_terra_offer_pdf() -> bytes:
     )
     pdf.section("Mensagem comercial")
     pdf.paragraph(
-        "A proposta foi construída para facilitar a leitura do valor por unidade e reduzir atrito em assembleia, preservando o valor recorrente da solução."
+        "A proposta foi construída para facilitar a leitura do valor por unidade e reduzir atrito em assembleia, deixando a consolidação final sob critério da administração."
     )
     return pdf.build()
 

@@ -6,13 +6,13 @@ Data de consolidação: 09/03/2026
 
 - licença de uso da solução
 - cobrança por unidade
-- valor de referência: R$ 6,50 por unidade/mês
+- valor de referência: R$ 6,50 por unidade
 
 ## Cálculo da proposta
 
 - unidades do condomínio: 329
-- valor mensal projetado: R$ 2.138,50
-- valor anual projetado: R$ 25.662,00
+- modelo de cobrança: licença por unidade
+- consolidação final: sob critério da administração
 
 ## Implantação
 

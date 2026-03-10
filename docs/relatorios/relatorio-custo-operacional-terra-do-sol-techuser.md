@@ -10,20 +10,20 @@ Data de consolidação: 09/03/2026
 - mensageria externa de referência: Twilio/WhatsApp para alertas críticos e notificações selecionadas
 - câmbio de trabalho: R$ 5,24
 
-## Projeção mensal
+## Estrutura técnica de custo
 
 | Bloco | Referência | Valor |
 | --- | --- | ---: |
 | AWS | infraestrutura principal do app | US$ 119.57 / R$ 626,55 |
 | Twilio/WhatsApp | ~500 mensagens críticas/mês | US$ 4.20 / R$ 22,01 |
 | Domínio | rateio mensal equivalente | R$ 3,33 |
-| **Custo operacional estimado** |  | **R$ 651,89 / mês** |
+| **Custo operacional estimado** |  | **R$ 651,89** |
 
 ## Leitura prática
 
-- licença sugerida: R$ 6,50 por unidade/mês
-- receita mensal estimada para 329 unidades: R$ 2.138,50
-- margem bruta técnica estimada antes de suporte, comercial, impostos e evolução: R$ 1.486,61 / mês
+- licença sugerida: R$ 6,50 por unidade
+- esta leitura serve para apoiar a formação de preço, não como composição obrigatória de repasse
+- a consolidação final pode ser feita pela administração conforme a política comercial adotada
 
 ## Observações
 
