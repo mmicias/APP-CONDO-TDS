@@ -14,6 +14,7 @@ python3 scripts/generate_investor_cost_report.py >/dev/null
 python3 scripts/generate_client_value_presentation.py >/dev/null
 python3 scripts/generate_resident_value_presentation.py >/dev/null
 python3 scripts/generate_commercial_pricing_proposals.py >/dev/null
+python3 scripts/generate_terra_do_sol_materials.py >/dev/null
 
 SYNC_ARGS=(
   s3 sync
@@ -38,6 +39,7 @@ Entrada sugerida propostas comerciais: s3://${BUCKET_NAME}/${PREFIX}/central-pro
 Entrada sugerida cliente: s3://${BUCKET_NAME}/${PREFIX}/central-cliente-techuser.html
 Entrada sugerida morador: s3://${BUCKET_NAME}/${PREFIX}/central-morador-techuser.html
 Entrada sugerida investidor: s3://${BUCKET_NAME}/${PREFIX}/index.html
+Entrada sugerida Terra do Sol: s3://${BUCKET_NAME}/${PREFIX}/central-terra-do-sol-techuser.html
 
 Próximo passo recomendado:
 1. Invalidar o CloudFront, se houver distribuição
