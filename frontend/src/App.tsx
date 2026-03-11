@@ -45,6 +45,9 @@ const ZeladorEstoque = lazy(() =>
 const AdminCondominio = lazy(() =>
   import('./pages/AdminCondominio').then((module) => ({ default: module.AdminCondominio })),
 );
+const AdminTelefonesUteis = lazy(() =>
+  import('./pages/AdminTelefonesUteis').then((module) => ({ default: module.AdminTelefonesUteis })),
+);
 const PlatformCondominios = lazy(() =>
   import('./pages/PlatformCondominios').then((module) => ({ default: module.PlatformCondominios })),
 );
@@ -222,6 +225,14 @@ export default function App() {
               element={
                 <PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']} loginPath="/operacional/login">
                   <AdminCondominio />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/telefones-uteis"
+              element={
+                <PrivateRoute roles={['ADMIN', 'SINDICO_PROFISSIONAL']} loginPath="/operacional/login">
+                  <AdminTelefonesUteis />
                 </PrivateRoute>
               }
             />

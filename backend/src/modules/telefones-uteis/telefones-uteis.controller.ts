@@ -19,19 +19,19 @@ export class TelefonesUteisController {
   }
 
   @Post()
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   create(@Body() dto: CreateTelefoneUtilDto, @Req() req: any) {
     return this.service.create(dto, req.user.tenantId);
   }
 
   @Patch(':id')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   update(@Param('id') id: string, @Body() dto: UpdateTelefoneUtilDto, @Req() req: any) {
     return this.service.update(id, dto, req.user.tenantId);
   }
 
   @Delete(':id')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   remove(@Param('id') id: string, @Req() req: any) {
     return this.service.remove(id, req.user.tenantId);
   }

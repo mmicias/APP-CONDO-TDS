@@ -1,4 +1,5 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, Get, UseGuards, Req } from '@nestjs/common';
+import { Body, Controller, Post, HttpCode, HttpStatus, Get, UseGuards, Req, Res } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { LoginDto } from './dto/login.dto';
@@ -8,16 +9,23 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { RequestLoginOtpDto } from './dto/request-login-otp.dto';
 import { VerifyLoginOtpDto } from './dto/verify-login-otp.dto';
 import { SwitchTenantDto } from './dto/switch-tenant.dto';
+import { Response } from 'express';
+import { clearAuthCookie, setAuthCookie } from './auth-cookie';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private configService: ConfigService,
+  ) {}
 
   @HttpCode(HttpStatus.OK)
   @Post('login')
-  async signIn(@Body() loginDto: LoginDto) {
+  async signIn(@Body() loginDto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const identifier = loginDto.email ?? loginDto.matricula ?? '';
-    return this.authService.signIn(identifier, loginDto.password, loginDto.portal, loginDto.tenantId);
+    const session = await this.authService.signIn(identifier, loginDto.password, loginDto.portal, loginDto.tenantId);
+    setAuthCookie(res, session.access_token, this.configService);
+    return session;
   }
 
   @HttpCode(HttpStatus.OK)
@@ -37,8 +45,10 @@ export class AuthController {
 
   @HttpCode(HttpStatus.OK)
   @Post('login/otp/verify')
-  async verifyLoginOtp(@Body() dto: VerifyLoginOtpDto) {
-    return this.authService.verifyLoginOtp(dto.challengeId, dto.code, dto.portal);
+  async verifyLoginOtp(@Body() dto: VerifyLoginOtpDto, @Res({ passthrough: true }) res: Response) {
+    const session = await this.authService.verifyLoginOtp(dto.challengeId, dto.code, dto.portal);
+    setAuthCookie(res, session.access_token, this.configService);
+    return session;
   }
 
   @Post('register')
@@ -59,7 +69,24 @@ export class AuthController {
   @UseGuards(AuthGuard)
   @Get('profile')
   getProfile(@Req() req: any) {
-    return req.user;
+    return this.authService.getSessionUser(req.user.sub, req.user.tenantId);
+  }
+
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('session')
+  restoreSession(@Req() req: any, @Res({ passthrough: true }) res: Response) {
+    if (req.authToken) {
+      setAuthCookie(res, req.authToken, this.configService);
+    }
+    return this.authService.getSessionUser(req.user.sub, req.user.tenantId);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('logout')
+  logout(@Res({ passthrough: true }) res: Response) {
+    clearAuthCookie(res, this.configService);
+    return { success: true };
   }
 
   @UseGuards(AuthGuard)
@@ -77,7 +104,9 @@ export class AuthController {
   @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('switch-tenant')
-  switchTenant(@Body() dto: SwitchTenantDto, @Req() req: any) {
-    return this.authService.switchTenant(req.user.sub, req.user.role, dto.tenantId);
+  async switchTenant(@Body() dto: SwitchTenantDto, @Req() req: any, @Res({ passthrough: true }) res: Response) {
+    const session = await this.authService.switchTenant(req.user.sub, req.user.role, dto.tenantId);
+    setAuthCookie(res, session.access_token, this.configService);
+    return session;
   }
 }

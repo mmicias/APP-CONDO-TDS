@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
+import { extractAuthTokenFromCookie } from './auth-cookie';
 
 type JwtAuthPayload = {
   sub: string;
@@ -19,7 +20,7 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    const token = this.extractTokenFromHeader(request);
+    const token = this.extractTokenFromRequest(request);
 
     if (!token) throw new UnauthorizedException('Token não encontrado');
 
@@ -38,14 +39,19 @@ export class AuthGuard implements CanActivate {
         role: String(payload.role).toUpperCase(),
         tenantId: String(payload.tenantId),
       };
+      request['authToken'] = token;
       return true;
     } catch {
       throw new UnauthorizedException('Token inválido');
     }
   }
 
-  private extractTokenFromHeader(request: Request): string | undefined {
+  private extractTokenFromRequest(request: Request): string | undefined {
     const [type, token] = request.headers.authorization?.split(' ') ?? [];
-    return type === 'Bearer' ? token : undefined;
+    if (type === 'Bearer' && token) {
+      return token;
+    }
+
+    return extractAuthTokenFromCookie(request, this.configService);
   }
 }

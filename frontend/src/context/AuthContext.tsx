@@ -47,35 +47,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storagedUser = readStorage(STORAGE_KEYS.user);
-    const storagedToken = readStorage(STORAGE_KEYS.token);
+    const bootstrapSession = async () => {
+      const storagedUser = readStorage(STORAGE_KEYS.user);
+      const storagedToken = readStorage(STORAGE_KEYS.token);
 
-    if (storagedUser && storagedToken) {
-      const parsedUser = JSON.parse(storagedUser);
-      const normalizedUser = normalizeUser(parsedUser);
+      try {
+        if (storagedUser) {
+          const parsedUser = JSON.parse(storagedUser);
+          const normalizedStoredUser = normalizeUser(parsedUser);
 
-      if (!FEATURE_MORADOR_MODULE && normalizedUser.role === 'MORADOR') {
+          if (!FEATURE_MORADOR_MODULE && normalizedStoredUser.role === 'MORADOR') {
+            removeStorage(STORAGE_KEYS.token);
+            removeStorage(STORAGE_KEYS.user);
+            setLoading(false);
+            return;
+          }
+        }
+
+        const sessionResponse = await api.post(
+          '/auth/session',
+          undefined,
+          storagedToken
+            ? {
+                headers: {
+                  Authorization: `Bearer ${storagedToken}`,
+                },
+              }
+            : undefined,
+        );
+
+        persistSession(sessionResponse.data);
+      } catch {
         removeStorage(STORAGE_KEYS.token);
         removeStorage(STORAGE_KEYS.user);
-      } else {
-        setUser(normalizedUser);
-        api.defaults.headers.Authorization = `Bearer ${storagedToken}`;
+        setUser(null);
+      } finally {
+        setLoading(false);
       }
-    }
+    };
 
-    setLoading(false);
+    void bootstrapSession();
   }, []);
 
-  const persistSession = (accessToken: string, userData: any): User => {
-    if (!accessToken || !userData) {
+  const persistSession = (userData: any): User => {
+    if (!userData) {
       throw new Error('Resposta de autenticação inválida');
     }
 
     const userToSave = normalizeUser(userData);
 
-    writeStorage(STORAGE_KEYS.token, accessToken);
+    removeStorage(STORAGE_KEYS.token);
     writeStorage(STORAGE_KEYS.user, JSON.stringify(userToSave));
-    api.defaults.headers.Authorization = `Bearer ${accessToken}`;
 
     setUser(userToSave);
     if (userToSave.tenantId) {
@@ -92,14 +114,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         : { email: identifier, password, portal, tenantId: resolvedTenantId || undefined };
 
     const response = await api.post('/auth/login', payload);
-    const { access_token, user: userData } = response.data;
-    return persistSession(access_token, userData);
+    return persistSession(response.data?.user);
   }
 
   async function switchTenant(tenantId: string): Promise<User> {
     const response = await api.post('/auth/switch-tenant', { tenantId });
-    const { access_token, user: userData } = response.data;
-    return persistSession(access_token, userData);
+    return persistSession(response.data?.user);
   }
 
   async function requestLoginOtp(
@@ -134,17 +154,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       portal,
     });
 
-    const { access_token, user: userData } = response.data;
-    return persistSession(access_token, userData);
+    return persistSession(response.data?.user);
   }
 
   function logout() {
     const loginPath = getLoginRouteForRole(user?.role);
-    removeStorage(STORAGE_KEYS.token);
-    removeStorage(STORAGE_KEYS.user);
-    delete api.defaults.headers.Authorization;
-    setUser(null);
-    window.location.href = loginPath;
+    void api.post('/auth/logout').catch(() => undefined).finally(() => {
+      removeStorage(STORAGE_KEYS.token);
+      removeStorage(STORAGE_KEYS.user);
+      setUser(null);
+      window.location.href = loginPath;
+    });
   }
 
   return (

@@ -89,6 +89,24 @@ export class AuthService {
     };
   }
 
+  async getSessionUser(userId: string, tenantId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, nome: true, role: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Usuário não encontrado.');
+    }
+
+    return {
+      id: user.id,
+      nome: user.nome,
+      role: user.role,
+      tenantId,
+    };
+  }
+
   async requestLoginOtp(
     phone: string,
     channel?: OtpChannel,

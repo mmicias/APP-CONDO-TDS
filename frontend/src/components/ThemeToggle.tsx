@@ -1,5 +1,5 @@
 import React from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
 type ThemeToggleProps = {
@@ -7,36 +7,45 @@ type ThemeToggleProps = {
 };
 
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
-  const { resolvedTheme, setTheme } = useTheme();
-  const isDark = resolvedTheme === 'dark';
+  const { theme, resolvedTheme, setTheme } = useTheme();
+
+  const options = [
+    { value: 'light' as const, label: 'Claro', icon: Sun },
+    { value: 'dark' as const, label: 'Escuro', icon: Moon },
+    { value: 'system' as const, label: 'Sistema', icon: Monitor },
+  ];
 
   return (
-    <button
-      type="button"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      aria-pressed={isDark}
-      aria-label={isDark ? 'Desativar modo noturno' : 'Ativar modo noturno'}
-      className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-bold shadow-sm transition-colors ${
-        isDark
-          ? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
-          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-      } ${className}`}
-      title={isDark ? 'Modo noturno ligado' : 'Modo noturno desligado'}
+    <div
+      className={`inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 text-xs font-bold text-slate-700 shadow-sm ${className}`}
+      role="group"
+      aria-label="Seletor de tema"
     >
-      <span
-        className={`relative h-5 w-9 rounded-full transition-colors ${
-          isDark ? 'bg-blue-500' : 'bg-slate-300'
-        } overflow-hidden`}
-      >
-        <span
-          className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-            isDark ? 'translate-x-4' : 'translate-x-0.5'
-          }`}
-        />
+      {options.map((option) => {
+        const Icon = option.icon;
+        const isSelected = theme === option.value;
+
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => setTheme(option.value)}
+            aria-pressed={isSelected}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors ${
+              isSelected
+                ? 'bg-slate-900 text-slate-50'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+            title={`Ativar tema ${option.label.toLowerCase()}`}
+          >
+            <Icon size={14} />
+            <span>{option.label}</span>
+          </button>
+        );
+      })}
+      <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-slate-500">
+        {resolvedTheme}
       </span>
-      <span className="inline-flex items-center">
-        {isDark ? <Moon size={14} /> : <Sun size={14} />}
-      </span>
-    </button>
+    </div>
   );
 };

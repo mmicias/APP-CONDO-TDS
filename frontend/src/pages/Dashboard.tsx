@@ -29,52 +29,16 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { WeatherClockWidget } from '../components/WeatherClockWidget';
-import { FEATURE_CAMERA_MODULE, FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
+import {
+  FEATURE_CAMERA_MODULE,
+  FEATURE_ESTOQUE_MODULE,
+  FEATURE_THEME_TOGGLE,
+  FEATURE_WEATHER_WIDGET,
+} from '../utils/features';
 import { listarCondominiosAcessiveis, setSelectedTenantId } from '../services/condominios';
 import { isAdminLikeRole } from '../utils/access';
-
-const DISK_DENUNCIAS = [
-  { label: 'Disque Denúncia (SP)', phone: '181' },
-  { label: 'Conselho Tutelar - Suzano/SP', phone: '(11) 4743-3313' },
-  { label: 'Crimes Ambientais (CETESB)', phone: '0800 500 1350' },
-  { label: 'Maus-tratos Animais (IBAMA)', phone: '0800 61 8080' },
-];
-
-const CONTATOS_EMERGENCIA = [
-  { label: 'Polícia Militar', phone: '190' },
-  { label: 'Bombeiros', phone: '193' },
-  { label: 'SAMU', phone: '192' },
-  { label: 'Defesa Civil', phone: '199' },
-  { label: 'Violência contra a Mulher', phone: '180' },
-];
-
-const WHATSAPP_ADMINISTRACAO = '5511914781794';
-const WHATSAPP_SINDICA = '5511948847697';
-const WHATSAPP_PORTARIA = '5511942081533';
-const WHATSAPP_ZELADOR = '5511910454913';
-const WHATSAPP_GRUPO_MORADORES =
-  (import.meta.env.VITE_WHATSAPP_GRUPO_MORADORES as string | undefined)?.trim() ||
-  `https://wa.me/${WHATSAPP_ADMINISTRACAO}`;
-const WHATSAPP_CASA_PLAN =
-  (import.meta.env.VITE_WHATSAPP_CASA_PLAN as string | undefined)?.trim() ||
-  `https://wa.me/${WHATSAPP_ADMINISTRACAO}`;
-
-const CANAIS_CONTATO_WHATSAPP = [
-  { label: 'Administração', value: WHATSAPP_ADMINISTRACAO },
-  { label: 'Síndica', value: WHATSAPP_SINDICA },
-  { label: 'Portaria', value: WHATSAPP_PORTARIA },
-  { label: 'Zelador', value: WHATSAPP_ZELADOR },
-  { label: 'Terra Do Sol Moradores', value: WHATSAPP_GRUPO_MORADORES },
-  { label: 'Casa Plan', value: WHATSAPP_CASA_PLAN },
-];
-
-const LINKS_UTEIS = [
-  { label: 'Prefeitura de Suzano', url: 'https://www.suzano.sp.gov.br/' },
-  { label: 'Escolas Estaduais', url: 'https://desuzano.educacao.sp.gov.br/estaduais/' },
-  { label: 'Escolas Municipais', url: 'https://sme.suzano.sp.gov.br/' },
-  { label: 'Portal Sabesp', url: 'https://agenciavirtual.sabesp.com.br/' },
-  { label: 'Portal EDP Bandeirantes', url: 'https://www.edponline.com.br/' },
-];
+import { TelefoneUtil, TelefonesUteisService } from '../services/telefonesUteis';
+import { buildPortalConfig, getPortalConfigFallback, PortalConfig } from '../utils/portalConfig';
 
 interface Comunicado {
   id: string;
@@ -167,6 +131,7 @@ export const Dashboard = () => {
   const [accessibleTenants, setAccessibleTenants] = useState<Array<{ id: string; nome: string }>>([]);
   const [switchingTenant, setSwitchingTenant] = useState(false);
   const [professionalDashboard, setProfessionalDashboard] = useState<ProfessionalDashboardData | null>(null);
+  const [portalConfig, setPortalConfig] = useState<PortalConfig>(() => getPortalConfigFallback());
 
   const loadDashboardData = async () => {
     try {
@@ -253,6 +218,31 @@ export const Dashboard = () => {
 
     void loadAccessibleTenants();
   }, [isAdminScope, user?.id, user?.tenantId]);
+
+  useEffect(() => {
+    const loadPortalConfig = async () => {
+      if (!user) {
+        setPortalConfig(getPortalConfigFallback());
+        return;
+      }
+
+      try {
+        const response = await TelefonesUteisService.listar();
+        const items = Array.isArray(response.data) ? (response.data as TelefoneUtil[]) : [];
+        setPortalConfig(buildPortalConfig(items));
+      } catch (error) {
+        console.error('Erro ao carregar configuração pública do condomínio:', error);
+        setPortalConfig(getPortalConfigFallback());
+      }
+    };
+
+    void loadPortalConfig();
+  }, [user?.id, user?.tenantId]);
+
+  const hasPublicUtilityContent =
+    portalConfig.reportPhones.length > 0 ||
+    portalConfig.emergencyPhones.length > 0 ||
+    portalConfig.usefulLinks.length > 0;
 
   const handleSwitchTenant = async (nextTenantId: string) => {
     if (!nextTenantId || nextTenantId === user?.tenantId) return;
@@ -385,7 +375,7 @@ export const Dashboard = () => {
           </section>
         )}
 
-        <WeatherClockWidget className="mb-8" />
+        {FEATURE_WEATHER_WIDGET && <WeatherClockWidget className="mb-8" />}
 
         {isProfessionalDashboard && professionalDashboard && (
           <section className="mb-8 rounded-[2.5rem] border border-fuchsia-100 bg-white p-6 shadow-sm">
@@ -696,6 +686,13 @@ export const Dashboard = () => {
                       </div>
                       <span className="text-[10px] font-bold text-slate-500 uppercase">Condomínio</span>
                     </Link>
+
+                    <Link to="/admin/telefones-uteis" className="flex flex-col items-center gap-2 group">
+                      <div className="w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-700 shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition-all">
+                        <Phone size={20} />
+                      </div>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Contatos e Links</span>
+                    </Link>
                   </>
                 ) : (
                   <>
@@ -721,17 +718,21 @@ export const Dashboard = () => {
                       </div>
                       <span className="text-[10px] font-bold text-slate-500 uppercase">Piscina e Reservas</span>
                     </Link>
-                    <a
-                      href="https://cliente.llzgarantidora.com.br/"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex flex-col items-center gap-2 group"
-                    >
-                      <div className="w-12 h-12 bg-white border border-slate-200 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:border-blue-500 group-hover:shadow-md transition-all">
-                        <FileText size={20} />
-                      </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">2ª Via Boleto</span>
-                    </a>
+                    {portalConfig.billingLink && (
+                      <a
+                        href={portalConfig.billingLink.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex flex-col items-center gap-2 group"
+                      >
+                        <div className="w-12 h-12 bg-white border border-slate-200 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:border-blue-500 group-hover:shadow-md transition-all">
+                          <FileText size={20} />
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase">
+                          {portalConfig.billingLink.label}
+                        </span>
+                      </a>
+                    )}
                   </>
                 )}
               </div>
@@ -739,18 +740,18 @@ export const Dashboard = () => {
           </section>
         </div>
 
-        {user?.role === 'MORADOR' && (
+        {user?.role === 'MORADOR' && portalConfig.whatsappChannels.length > 0 && (
           <section className="mt-8">
             <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 px-2">
               <Phone size={14} className="text-blue-600" /> Canais de Contato
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {CANAIS_CONTATO_WHATSAPP.map((canal) => (
+              {portalConfig.whatsappChannels.map((canal) => (
                 <a
                   key={canal.label}
                   href={resolveWhatsappHref(canal.value)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
                 >
                   <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
@@ -759,6 +760,7 @@ export const Dashboard = () => {
                   <div className="flex flex-col">
                     <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
                     <span className="text-xs font-bold text-slate-700">{canal.label}</span>
+                    {canal.subtitle && <span className="text-[11px] text-slate-500">{canal.subtitle}</span>}
                   </div>
                 </a>
               ))}
@@ -766,14 +768,14 @@ export const Dashboard = () => {
           </section>
         )}
 
-        {user?.role === 'MORADOR' && (
+        {user?.role === 'MORADOR' && hasPublicUtilityContent && (
           <section className="mt-8 rounded-3xl border border-slate-200 bg-slate-100/70 p-4 md:p-5">
             <div className="mb-4">
               <h3 className="text-[11px] font-black text-slate-700 uppercase tracking-[0.2em] flex items-center gap-2">
                 <ShieldCheck size={14} className="text-red-600" /> Utilidade Pública
               </h3>
               <p className="text-[11px] text-slate-500 mt-1">
-                Para disk denúncias, contatos de emergência e acesso aos órgãos públicos da cidade.
+                Dados públicos configuráveis por condomínio para contatos, emergências e links de serviço.
               </p>
             </div>
 
@@ -781,15 +783,18 @@ export const Dashboard = () => {
               <article className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
                 <h4 className="text-sm font-black text-slate-800 mb-3">Disk Denúncias</h4>
                 <div className="space-y-2">
-                  {DISK_DENUNCIAS.map((item) => (
+                  {portalConfig.reportPhones.length === 0 && (
+                    <p className="text-xs text-slate-500">Nenhum contato público configurado.</p>
+                  )}
+                  {portalConfig.reportPhones.map((item) => (
                     <a
                       key={item.label}
-                      href={`tel:${onlyDigits(item.phone)}`}
+                      href={`tel:${onlyDigits(item.value)}`}
                       className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 hover:bg-amber-100 transition-all"
                     >
                       <div>
                         <p className="text-xs font-bold text-slate-700">{item.label}</p>
-                        <p className="text-[11px] text-slate-500">{item.phone}</p>
+                        <p className="text-[11px] text-slate-500">{item.subtitle || item.value}</p>
                       </div>
                       <AlertCircle size={16} className="text-amber-600" />
                     </a>
@@ -800,15 +805,20 @@ export const Dashboard = () => {
               <article className="bg-red-50 border border-red-200 rounded-3xl p-3 shadow-sm">
                 <h4 className="text-xs font-black text-red-700 mb-2">Contatos de Emergência</h4>
                 <div className="space-y-1.5">
-                  {CONTATOS_EMERGENCIA.map((item) => (
+                  {portalConfig.emergencyPhones.length === 0 && (
+                    <p className="rounded-md bg-white px-2 py-2 text-[11px] text-slate-500">
+                      Nenhum contato de emergência configurado.
+                    </p>
+                  )}
+                  {portalConfig.emergencyPhones.map((item) => (
                     <a
                       key={item.label}
-                      href={`tel:${onlyDigits(item.phone)}`}
+                      href={`tel:${onlyDigits(item.value)}`}
                       className="flex items-center justify-between gap-1.5 rounded-md border border-red-200 bg-white px-2 py-1.5 hover:bg-red-50 transition-all"
                     >
                       <div>
                         <p className="text-[10px] font-bold text-slate-700 leading-tight">{item.label}</p>
-                        <p className="text-[9px] text-slate-500 leading-tight">{item.phone}</p>
+                        <p className="text-[9px] text-slate-500 leading-tight">{item.subtitle || item.value}</p>
                       </div>
                       <span className="text-[9px] font-black text-red-600 uppercase border border-red-200 rounded px-1.5 py-0.5">
                         Ligar
@@ -821,18 +831,24 @@ export const Dashboard = () => {
               <article className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
                 <h4 className="text-sm font-black text-slate-800 mb-2">Links Úteis</h4>
                 <p className="text-[11px] text-slate-500 mb-3">
-                  Prefeitura, educação e serviços públicos da cidade.
+                  Serviços e referências públicas configuradas para o condomínio ativo.
                 </p>
                 <div className="space-y-2">
-                  {LINKS_UTEIS.map((item) => (
+                  {portalConfig.usefulLinks.length === 0 && (
+                    <p className="text-xs text-slate-500">Nenhum link útil configurado.</p>
+                  )}
+                  {portalConfig.usefulLinks.map((item) => (
                     <a
                       key={item.label}
                       href={item.url}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 hover:bg-blue-100 transition-all"
                     >
-                      <span className="text-xs font-bold text-slate-700">{item.label}</span>
+                      <span className="text-xs font-bold text-slate-700">
+                        {item.label}
+                        {item.subtitle ? ` · ${item.subtitle}` : ''}
+                      </span>
                       <ArrowRight size={14} className="text-blue-600" />
                     </a>
                   ))}

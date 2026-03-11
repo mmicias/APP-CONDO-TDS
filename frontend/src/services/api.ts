@@ -1,4 +1,4 @@
-import axios, { InternalAxiosRequestConfig } from 'axios';
+import axios from 'axios';
 
 import { getLoginRouteForRole } from '../utils/access';
 import { readStorage, removeStorage, STORAGE_KEYS } from '../utils/storage';
@@ -6,6 +6,8 @@ import { readStorage, removeStorage, STORAGE_KEYS } from '../utils/storage';
 function isAuthenticationRequest(url: string) {
   return (
     url.includes('/auth/login') ||
+    url.includes('/auth/session') ||
+    url.includes('/auth/logout') ||
     url.includes('/auth/login/otp/request') ||
     url.includes('/auth/login/otp/verify')
   );
@@ -40,21 +42,11 @@ function resolveApiBaseUrl() {
 
 const api = axios.create({
   baseURL: resolveApiBaseUrl(),
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
-
-api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = readStorage(STORAGE_KEYS.token);
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
 
 api.interceptors.response.use(
   (response) => response,

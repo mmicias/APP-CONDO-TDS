@@ -22,7 +22,6 @@ function applyDocumentTheme(theme: ResolvedTheme) {
   if (typeof document === 'undefined') return;
 
   const root = document.documentElement;
-  root.classList.toggle('theme-dark', theme === 'dark');
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
 }
