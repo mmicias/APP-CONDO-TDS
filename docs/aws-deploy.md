@@ -105,6 +105,43 @@ Proteção:
 
 - CloudFront + basic auth
 
+## Suspender staging fora do horário
+
+Scripts operacionais:
+
+- `scripts/aws/stop-staging.sh`
+- `scripts/aws/start-staging.sh`
+
+Uso recomendado:
+
+```bash
+bash scripts/aws/stop-staging.sh
+```
+
+Para religar:
+
+```bash
+bash scripts/aws/start-staging.sh
+```
+
+O que esses scripts fazem:
+
+- escalam os serviços ECS de `staging` para `0`
+- salvam o `desired_count` atual no SSM
+- param a instância RDS de `staging` quando aplicável
+
+O que continua gerando custo:
+
+- ALB
+- NAT Gateway
+- IP público
+- recursos de rede e monitoramento
+
+Observação:
+
+- o RDS parado reinicia automaticamente após alguns dias, conforme regra do serviço
+- isso é um mecanismo de economia parcial, não desligamento completo da stack
+
 ## Módulo de câmeras
 
 O módulo de câmeras deve ser tratado como arquitetura híbrida:
