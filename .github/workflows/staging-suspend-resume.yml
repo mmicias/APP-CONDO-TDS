@@ -1,9 +1,6 @@
 name: Staging | Suspend and Resume
 
 on:
-  schedule:
-    - cron: "0 11 * * 1-5"
-    - cron: "0 0 * * 2-6"
   workflow_dispatch:
     inputs:
       action:
@@ -44,6 +41,7 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       PROJECT_NAME: ${{ vars.PROJECT_NAME }}
       RDS_INSTANCE_ID: ${{ vars.RDS_INSTANCE_ID }}
+      MANAGE_ECS_FRONTEND: ${{ vars.MANAGE_ECS_FRONTEND || 'false' }}
 
     steps:
       - name: Checkout
@@ -55,28 +53,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          ACTION=""
-          STOP_RDS="true"
-          WAIT_FLAG="true"
-
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            ACTION="${{ github.event.inputs.action }}"
-            STOP_RDS="${{ github.event.inputs.stop_rds }}"
-            WAIT_FLAG="${{ github.event.inputs.wait_for_ready }}"
-          else
-            case "${{ github.event.schedule }}" in
-              "0 11 * * 1-5")
-                ACTION="start"
-                ;;
-              "0 0 * * 2-6")
-                ACTION="stop"
-                ;;
-              *)
-                echo "Cron não mapeado: ${{ github.event.schedule }}"
-                exit 1
-                ;;
-            esac
-          fi
+          ACTION="${{ github.event.inputs.action }}"
+          STOP_RDS="${{ github.event.inputs.stop_rds }}"
+          WAIT_FLAG="${{ github.event.inputs.wait_for_ready }}"
 
           echo "action=${ACTION}" >> "$GITHUB_OUTPUT"
           echo "stop_rds=${STOP_RDS}" >> "$GITHUB_OUTPUT"
@@ -127,10 +106,7 @@ jobs:
             echo "- AWS_REGION: ${AWS_REGION}"
             echo "- PROJECT_NAME: ${PROJECT_NAME}"
             echo "- RDS_INSTANCE_ID: ${RDS_INSTANCE_ID:-<default>}"
+            echo "- MANAGE_ECS_FRONTEND: ${MANAGE_ECS_FRONTEND}"
             echo "- stop_rds/start_rds: ${{ steps.mode.outputs.stop_rds }}"
             echo "- wait_for_ready: ${{ steps.mode.outputs.wait_flag }}"
-            echo
-            echo "Agenda padrão:"
-            echo "- start: 11:00 UTC (08:00 America/Sao_Paulo) em dias úteis"
-            echo "- stop: 00:00 UTC (21:00 America/Sao_Paulo do dia anterior) em dias úteis"
           } >> "$GITHUB_STEP_SUMMARY"
