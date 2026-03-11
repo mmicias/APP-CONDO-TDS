@@ -20,7 +20,7 @@ require_cmd() {
   }
 }
 
-for cmd in aws jq; do
+for cmd in aws; do
   require_cmd "$cmd"
 done
 
