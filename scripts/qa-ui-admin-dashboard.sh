@@ -10,6 +10,8 @@ PLATFORM_FILE="${PLATFORM_FILE:-frontend/src/pages/PlatformCondominios.tsx}"
 CAMERAS_FILE="${CAMERAS_FILE:-frontend/src/pages/Cameras.tsx}"
 FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
 LAZER_FILE="${LAZER_FILE:-frontend/src/pages/LazerCondominio.tsx}"
+TELEFONES_FILE="${TELEFONES_FILE:-frontend/src/pages/AdminTelefonesUteis.tsx}"
+PORTAL_CONFIG_FILE="${PORTAL_CONFIG_FILE:-frontend/src/utils/portalConfig.ts}"
 
 PASS=0
 FAIL=0
@@ -127,6 +129,16 @@ if [ ! -f "$FEATURES_FILE" ]; then
   exit 1
 fi
 
+if [ ! -f "$TELEFONES_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $TELEFONES_FILE"
+  exit 1
+fi
+
+if [ ! -f "$PORTAL_CONFIG_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $PORTAL_CONFIG_FILE"
+  exit 1
+fi
+
 echo "== QA UI Dashboard Admin =="
 echo "Arquivo: $DASHBOARD_FILE"
 
@@ -138,16 +150,14 @@ check_contains "Card topo Lista de Moradores" "Lista de Moradores"
 check_contains "Card topo Tarefas de Zeladores" "Tarefas de Zeladores"
 check_contains "Atalho Criar Usuarios vai para rota propria" "to=\"/admin/usuarios\""
 check_contains "Atalho Central de Solicitações vai para rota propria" "to=\"/admin/solicitacoes\""
-check_contains "Bloco Canais de Contato presente" "Canais de Contato"
-check_contains "Contato WhatsApp Administração" "Administração"
-check_contains "Contato WhatsApp Sindica" "Síndica"
-check_contains "Contato WhatsApp Portaria" "Portaria"
-check_contains "Contato WhatsApp Zelador" "Zelador"
-check_contains "Contato WhatsApp Terra Do Sol Moradores" "Terra Do Sol Moradores"
-check_contains "Contato WhatsApp Casa Plan" "Casa Plan"
-check_contains "Bloco Utilidade Pública presente" "Utilidade Pública"
-check_contains "Contato 180 presente" "Violência contra a Mulher"
-check_contains "Links Úteis presente" "Links Úteis"
+check_contains "Dashboard carrega telefones uteis por tenant" "TelefonesUteisService.listar()"
+check_contains "Dashboard compoe portal config" "buildPortalConfig(items)"
+check_contains "Dashboard usa fallback do portal" "getPortalConfigFallback()"
+check_contains "Atalho Contatos e Links presente no dashboard" "to=\"/admin/telefones-uteis\""
+check_contains "Atalho Contatos e Links rotulado no dashboard" "Contatos e Links"
+check_not_contains "Dashboard sem grupo Terra Do Sol hardcoded" "Terra Do Sol Moradores"
+check_not_contains "Dashboard sem grupo Casa Plan hardcoded" "Casa Plan"
+check_not_contains "Dashboard sem utilidade publica local hardcoded" "Violência contra a Mulher"
 check_contains_in_file "$CENTRAL_FILE" "Pagina Central de Solicitações declarada" "Central de Solicitações"
 check_contains_in_file "$CENTRAL_FILE" "Central separa usuarios de operacao" "Cadastro e manutenção de usuários"
 check_contains_in_file "$CENTRAL_FILE" "Card de ocorrencias na central" "title: 'Ocorrências'"
@@ -193,10 +203,17 @@ check_contains_in_file "$DASHBOARD_FILE" "Dashboard admin rota para cameras" "to
 check_contains_in_file "$DASHBOARD_FILE" "Dashboard morador mostra cameras principais" "Câmeras Principais"
 check_not_contains "Modal Criar Usuarios e Status removido" "Criar Usuários e Status"
 check_contains "Widget clima/hora importado no dashboard" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
-check_contains "Widget clima/hora renderizado no dashboard" "<WeatherClockWidget className=\"mb-8\" />"
+check_contains "Dashboard controla widget clima por feature flag" "FEATURE_WEATHER_WIDGET && <WeatherClockWidget className=\"mb-8\" />"
 check_contains_in_file "$CONDOMINIO_FILE" "Pagina de configuracoes do condominio declarada" "Configurações do Condomínio"
 check_contains_in_file "$CONDOMINIO_FILE" "Admin condominio carrega endpoint current" "api.get('/condominios/current')"
 check_contains_in_file "$CONDOMINIO_FILE" "Admin condominio atualiza endpoint current" "api.patch('/condominios/current', payload)"
+check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos e links declarada" "Contatos e Links do Portal"
+check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos lista endpoint tenant-aware" "TelefonesUteisService.listar()"
+check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos cria item" "TelefonesUteisService.criar"
+check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos atualiza item" "TelefonesUteisService.atualizar"
+check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos remove item" "TelefonesUteisService.remover"
+check_contains_in_file "$PORTAL_CONFIG_FILE" "Portal config aceita aliases de categorias" "CATEGORY_ALIASES"
+check_contains_in_file "$PORTAL_CONFIG_FILE" "Portal config separa contatos de emergencia" "EMERGENCY_PHONE"
 check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe bloco de clima atual" "Clima agora"
 check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe previsao de 3 dias" "mt-4 grid grid-cols-3 gap-2"
 check_not_contains_in_file "$WEATHER_WIDGET_FILE" "Layout antigo em dois paineis removido" "xl:grid-cols-[1.1fr_1fr]"

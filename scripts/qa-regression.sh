@@ -5,6 +5,10 @@ API="${API_URL:-http://localhost:3001}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@condo.com}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin123}"
 DASHBOARD_FILE="${DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
+APP_FILE="${APP_FILE:-frontend/src/App.tsx}"
+PORTAL_CONFIG_FILE="${PORTAL_CONFIG_FILE:-frontend/src/utils/portalConfig.ts}"
+AUTH_CONTEXT_FILE="${AUTH_CONTEXT_FILE:-frontend/src/context/AuthContext.tsx}"
+THEME_CONTEXT_FILE="${THEME_CONTEXT_FILE:-frontend/src/context/ThemeContext.tsx}"
 PROF_EMAIL="${PROF_EMAIL:-sindica@condo.com}"
 PROF_PASSWORD="${PROF_PASSWORD:-Sindica@123}"
 PROF_TENANT_ID="${PROF_TENANT_ID:-tenant-default}"
@@ -18,6 +22,22 @@ check_code(){
   local name="$1"; local got="$2"; local exp="$3"
   if [ "$got" = "$exp" ]; then ok "$name (HTTP $got)"; else ko "$name (HTTP $got, esperado $exp)"; fi
 }
+check_contains_file() {
+  local file="$1"; local name="$2"; local pattern="$3"
+  if grep -Fq -- "$pattern" "$file"; then
+    ok "$name"
+  else
+    ko "$name (padrao nao encontrado: $pattern)"
+  fi
+}
+check_not_contains_file() {
+  local file="$1"; local name="$2"; local pattern="$3"
+  if grep -Fq -- "$pattern" "$file"; then
+    ko "$name (padrao deveria estar ausente: $pattern)"
+  else
+    ok "$name"
+  fi
+}
 
 base64 -d > /tmp/qa_reg_pixel.png <<'B64'
 iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WnN6P8AAAAASUVORK5CYII=
@@ -27,6 +47,7 @@ code=$(curl -s -o /tmp/qa_reg_health.json -w "%{http_code}" "$API/health")
 check_code "API health" "$code" "200"
 
 code=$(curl -s -o /tmp/qa_reg_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" \
+  -c /tmp/qa_reg_admin.cookies \
   -H 'Content-Type: application/json' \
   -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\",\"portal\":\"ADMIN\"}")
 check_code "Admin login" "$code" "200"
@@ -80,6 +101,19 @@ M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/t
 if [ -z "$M_TOKEN" ]; then
   ko "Token morador ausente"
 fi
+
+code=$(curl -s -o /tmp/qa_reg_session_admin.json -w "%{http_code}" -X POST "$API/auth/session" \
+  -b /tmp/qa_reg_admin.cookies)
+check_code "Sessao admin restaurada via cookie" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_reg_logout_admin.json -w "%{http_code}" -X POST "$API/auth/logout" \
+  -b /tmp/qa_reg_admin.cookies \
+  -c /tmp/qa_reg_admin.cookies)
+check_code "Logout admin via cookie" "$code" "200"
+
+code=$(curl -s -o /tmp/qa_reg_session_after_logout.json -w "%{http_code}" -X POST "$API/auth/session" \
+  -b /tmp/qa_reg_admin.cookies)
+check_code "Sessao admin invalidada apos logout" "$code" "401"
 
 # Regressao 1: fluxo ocorrencias com atendimento
 code=$(curl -s -o /tmp/qa_reg_occ_create.json -w "%{http_code}" -X POST "$API/ocorrencias" \
@@ -254,25 +288,21 @@ check_code "SSE ouvidoria para administrador" "$ouv_sse_prof" "200"
 mor_sse_prof=$(curl -s --max-time 2 -o /tmp/qa_reg_mor_sse_prof.txt -w "%{http_code}" "$API/morador/avisos/stream?token=$PROF_SSE_TOKEN" || true)
 check_code "SSE avisos do morador para administrador" "$mor_sse_prof" "200"
 
-# Regressao 5: textos e opcoes do dashboard morador
-if [ -f "$DASHBOARD_FILE" ]; then
-  for pattern in \
-    "Canais de Contato" \
-    "Terra Do Sol Moradores" \
-    "Casa Plan" \
-    "Utilidade Pública" \
-    "Violência contra a Mulher" \
-    "Conselho Tutelar - Suzano/SP" \
-    "Links Úteis"; do
-    if grep -Fq "$pattern" "$DASHBOARD_FILE"; then
-      ok "Dashboard contém: $pattern"
-    else
-      ko "Dashboard não contém: $pattern"
-    fi
-  done
-else
-  ko "Arquivo de dashboard não encontrado: $DASHBOARD_FILE"
-fi
+# Regressao 5: dashboard tenant-aware + sessao moderna
+check_contains_file "$DASHBOARD_FILE" "Dashboard usa TelefonesUteisService tenant-aware" "TelefonesUteisService.listar()"
+check_contains_file "$DASHBOARD_FILE" "Dashboard monta portal config dinamico" "buildPortalConfig(items)"
+check_contains_file "$DASHBOARD_FILE" "Dashboard usa fallback do portal por ambiente" "getPortalConfigFallback()"
+check_contains_file "$DASHBOARD_FILE" "Dashboard expoe atalho de contatos e links" "Contatos e Links"
+check_contains_file "$APP_FILE" "App declara rota de telefones uteis" "path=\"/admin/telefones-uteis\""
+check_contains_file "$PORTAL_CONFIG_FILE" "Portal config cobre categoria de boleto" "BILLING_LINK"
+check_contains_file "$PORTAL_CONFIG_FILE" "Portal config aceita alias de WhatsApp" "CONTATO_WHATSAPP"
+check_contains_file "$AUTH_CONTEXT_FILE" "AuthContext usa endpoint auth/session" "'/auth/session'"
+check_contains_file "$AUTH_CONTEXT_FILE" "AuthContext usa endpoint auth/logout" "api.post('/auth/logout')"
+check_contains_file "$THEME_CONTEXT_FILE" "ThemeContext usa data-theme" "root.setAttribute('data-theme', theme);"
+check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao vaza marca local antiga do grupo" "Terra Do Sol Moradores"
+check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao vaza grupo Casa Plan" "Casa Plan"
+check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao fixa contato de violencia contra mulher" "Violência contra a Mulher"
+check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao fixa conselho tutelar local" "Conselho Tutelar - Suzano/SP"
 
 echo ""
 echo "Resumo regressao: PASS=$PASS FAIL=$FAIL"

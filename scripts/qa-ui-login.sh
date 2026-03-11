@@ -184,18 +184,25 @@ check_contains "$ZELADOR_DASHBOARD_FILE" "Container vertical para sair + tema (d
 check_not_contains "$APP_FILE" "Sem toggle de tema flutuante global no App" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
 check_contains "$MAIN_FILE" "ThemeProvider aplicado no bootstrap" "<ThemeProvider>"
 
-check_contains "$THEME_TOGGLE_FILE" "Tema compacto com switch liga/desliga" "setTheme(isDark ? 'light' : 'dark')"
-check_contains "$THEME_TOGGLE_FILE" "Switch com estado acessivel" "aria-pressed={isDark}"
-check_contains "$THEME_TOGGLE_FILE" "Icone Lua no modo noturno" "{isDark ? <Moon size={14} /> : <Sun size={14} />}"
-check_not_contains "$THEME_TOGGLE_FILE" "Sem texto Ligado/Desligado no toggle" "{isDark ? 'Ligado' : 'Desligado'}"
+check_contains "$THEME_TOGGLE_FILE" "Theme toggle expoe modo sistema" "label: 'Sistema'"
+check_contains "$THEME_TOGGLE_FILE" "Theme toggle usa icone de monitor" "Monitor"
+check_contains "$THEME_TOGGLE_FILE" "Theme toggle cria grupo acessivel" "role=\"group\""
+check_contains "$THEME_TOGGLE_FILE" "Theme toggle seleciona tema explicitamente" "setTheme(option.value)"
+check_contains "$THEME_TOGGLE_FILE" "Theme toggle exibe tema resolvido" "{resolvedTheme}"
+check_not_contains "$THEME_TOGGLE_FILE" "Toggle antigo binario removido" "setTheme(isDark ? 'light' : 'dark')"
 
 check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard admin integra widget de clima/hora" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
-check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard admin renderiza widget de clima/hora" "<WeatherClockWidget className=\"mb-8\" />"
+check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard admin renderiza widget de clima por feature flag" "FEATURE_WEATHER_WIDGET && <WeatherClockWidget className=\"mb-8\" />"
 check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador integra widget de clima/hora" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
-check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador renderiza widget de clima/hora" "<WeatherClockWidget className=\"mb-8\" />"
+check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador renderiza widget de clima por feature flag" "FEATURE_WEATHER_WIDGET && <WeatherClockWidget className=\"mb-8\" />"
 check_contains "$WEATHER_WIDGET_FILE" "Widget unificado exibe clima atual" "Clima agora"
 check_contains "$WEATHER_WIDGET_FILE" "Widget unificado exibe previsao em grade" "mt-4 grid grid-cols-3 gap-2"
 check_not_contains "$WEATHER_WIDGET_FILE" "Widget nao usa mais layout antigo em dois paineis" "xl:grid-cols-[1.1fr_1fr]"
+check_contains "$FEATURES_FILE" "Feature flag do widget de clima declarada" "FEATURE_WEATHER_WIDGET"
+check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard admin importa feature flag do clima" "FEATURE_WEATHER_WIDGET"
+check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador importa feature flag do clima" "FEATURE_WEATHER_WIDGET"
+check_contains "frontend/src/context/ThemeContext.tsx" "ThemeContext aplica atributo data-theme" "root.setAttribute('data-theme', theme);"
+check_not_contains "frontend/src/context/ThemeContext.tsx" "ThemeContext nao usa mais classe theme-dark" "classList.toggle('theme-dark'"
 check_pattern_only_in_pages \
   "ThemeToggle usado apenas nos dashboards principais" \
   "ThemeToggle" \

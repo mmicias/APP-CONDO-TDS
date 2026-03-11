@@ -3,7 +3,7 @@ import { AlertCircle, Bell, CalendarDays, ClipboardList, LogOut, PackagePlus, Wr
 import { useAuth } from '../context/AuthContext';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { WeatherClockWidget } from '../components/WeatherClockWidget';
-import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE } from '../utils/features';
+import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE, FEATURE_WEATHER_WIDGET } from '../utils/features';
 
 export const ZeladorDashboard = () => {
   const { user, logout } = useAuth();
@@ -39,7 +39,7 @@ export const ZeladorDashboard = () => {
           </p>
         </header>
 
-        <WeatherClockWidget className="mb-8" />
+        {FEATURE_WEATHER_WIDGET && <WeatherClockWidget className="mb-8" />}
 
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <button

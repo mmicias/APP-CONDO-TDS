@@ -28,6 +28,14 @@ check_code_in_set() {
     ko "$name (HTTP $got, esperado um de: $allowed_csv)"
   fi
 }
+check_contains_file() {
+  local file="$1"; local name="$2"; local pattern="$3"
+  if grep -Fqi -- "$pattern" "$file"; then
+    ok "$name"
+  else
+    ko "$name (padrao nao encontrado: $pattern)"
+  fi
+}
 curl_front_code() {
   local output_file="$1"
   local url="$2"
@@ -55,9 +63,13 @@ check_code_in_set "Frontend root" "$front_code" "$FRONT_EXPECTED_CODES"
 
 # Auth admin
 admin_login_code=$(curl -s -o /tmp/qa_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" \
+  -D /tmp/qa_admin_login.headers \
+  -c /tmp/qa_admin.cookies \
   -H 'Content-Type: application/json' \
   -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\",\"portal\":\"ADMIN\"}")
 check_code "Admin login" "$admin_login_code" "200"
+check_contains_file /tmp/qa_admin_login.headers "Admin login retorna cookie de sessao" "Set-Cookie:"
+check_contains_file /tmp/qa_admin_login.headers "Cookie de sessao retorna HttpOnly" "HttpOnly"
 
 ADMIN_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_admin_login.json','utf8'));process.stdout.write(j.access_token||'')")
 if [ -z "$ADMIN_TOKEN" ]; then
@@ -107,17 +119,60 @@ morador_reg_code=$(curl -s -o /tmp/qa_morador_reg.json -w "%{http_code}" -X POST
 check_code "Morador register" "$morador_reg_code" "201"
 
 morador_login_code=$(curl -s -o /tmp/qa_morador_login.json -w "%{http_code}" -X POST "$API/auth/login" \
+  -D /tmp/qa_morador_login.headers \
+  -c /tmp/qa_morador.cookies \
   -H 'Content-Type: application/json' \
   -d "{\"email\":\"$M_EMAIL\",\"password\":\"12345678\",\"portal\":\"MORADOR\"}")
 check_code "Morador login" "$morador_login_code" "200"
+check_contains_file /tmp/qa_morador_login.headers "Morador login retorna cookie de sessao" "Set-Cookie:"
 
 M_TOKEN=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_morador_login.json','utf8'));process.stdout.write(j.access_token||'')")
 if [ -z "$M_TOKEN" ]; then
   ko "Morador token vazio"
 fi
 
+session_cookie_code=$(curl -s -o /tmp/qa_session_cookie.json -w "%{http_code}" -X POST "$API/auth/session" \
+  -b /tmp/qa_morador.cookies)
+check_code "Auth session via cookie" "$session_cookie_code" "200"
+session_cookie_role=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_session_cookie.json','utf8'));process.stdout.write(String(j.role||''))")
+if [ "$session_cookie_role" = "MORADOR" ]; then
+  ok "Auth session retorna perfil do morador"
+else
+  ko "Auth session nao retornou perfil esperado"
+fi
+
 profile_code=$(curl -s -o /tmp/qa_profile.json -w "%{http_code}" "$API/auth/profile" -H "Authorization: Bearer $M_TOKEN")
 check_code "Auth profile morador" "$profile_code" "200"
+
+logout_cookie_code=$(curl -s -o /tmp/qa_logout.json -w "%{http_code}" -X POST "$API/auth/logout" \
+  -b /tmp/qa_morador.cookies \
+  -c /tmp/qa_morador.cookies)
+check_code "Auth logout via cookie" "$logout_cookie_code" "200"
+
+session_after_logout_code=$(curl -s -o /tmp/qa_session_after_logout.json -w "%{http_code}" -X POST "$API/auth/session" \
+  -b /tmp/qa_morador.cookies)
+check_code "Auth session bloqueada apos logout" "$session_after_logout_code" "401"
+
+# Telefones uteis / portal tenant-aware
+tel_create_code=$(curl -s -o /tmp/qa_tel_create.json -w "%{http_code}" -X POST "$API/telefones-uteis" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"categoria":"CONTATO_WHATSAPP","nome":"Administracao QA","profissao":"Atendimento","contato":"5511999999999"}')
+check_code "Telefones uteis create" "$tel_create_code" "201"
+TEL_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_tel_create.json','utf8'));process.stdout.write(j.id||'')")
+
+tel_list_code=$(curl -s -o /tmp/qa_tel_list.json -w "%{http_code}" "$API/telefones-uteis" -H "Authorization: Bearer $M_TOKEN")
+check_code "Telefones uteis list morador" "$tel_list_code" "200"
+tel_list_check=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_tel_list.json','utf8'));const id='$TEL_ID';const item=(Array.isArray(list)?list:[]).find((x)=>x.id===id);process.stdout.write(item&&item.nome==='Administracao QA'?'1':'0');")
+if [ "$tel_list_check" = "1" ]; then
+  ok "Telefones uteis retornam item criado"
+else
+  ko "Telefones uteis nao retornaram item criado"
+fi
+
+tel_patch_code=$(curl -s -o /tmp/qa_tel_patch.json -w "%{http_code}" -X PATCH "$API/telefones-uteis/$TEL_ID" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"nome":"Administracao QA Atualizada","profissao":"Atendimento 24h"}')
+check_code "Telefones uteis update" "$tel_patch_code" "200"
 
 # Users
 users_admin_code=$(curl -s -o /tmp/qa_users_admin.json -w "%{http_code}" "$API/users" -H "Authorization: Bearer $ADMIN_TOKEN")
@@ -458,12 +513,15 @@ front_admin_sol_zel_route=$(curl_front_code /tmp/qa_front_admin_sol_zel.html "$F
 check_code_in_set "Frontend route /admin/solicitacoes-zelador" "$front_admin_sol_zel_route" "$FRONT_EXPECTED_CODES"
 front_zelador_sol_route=$(curl_front_code /tmp/qa_front_zelador_sol.html "$FRONT/zelador/solicitacoes")
 check_code_in_set "Frontend route /zelador/solicitacoes" "$front_zelador_sol_route" "$FRONT_EXPECTED_CODES"
+front_admin_tel_route=$(curl_front_code /tmp/qa_front_admin_telefones.html "$FRONT/admin/telefones-uteis")
+check_code_in_set "Frontend route /admin/telefones-uteis" "$front_admin_tel_route" "$FRONT_EXPECTED_CODES"
 
 # cleanup (best effort)
 [ -n "${COM_ID:-}" ] && curl -s -o /tmp/qa_com_del.json -w "%{http_code}" -X DELETE "$API/comunicados/$COM_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 [ -n "${AUTO_COM_ID:-}" ] && curl -s -o /tmp/qa_auto_com_del.json -w "%{http_code}" -X DELETE "$API/comunicados/$AUTO_COM_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 [ -n "${AN_ID:-}" ] && curl -s -o /tmp/qa_an_del.json -w "%{http_code}" -X DELETE "$API/anuncios/$AN_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 [ -n "${AREA_ID:-}" ] && curl -s -o /tmp/qa_area_del.json -w "%{http_code}" -X DELETE "$API/areas/$AREA_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
+[ -n "${TEL_ID:-}" ] && curl -s -o /tmp/qa_tel_del.json -w "%{http_code}" -X DELETE "$API/telefones-uteis/$TEL_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 
 echo ""
 echo "Resumo QA: PASS=$PASS FAIL=$FAIL"
