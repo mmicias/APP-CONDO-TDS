@@ -418,7 +418,7 @@ const PortalLoginCard = ({
         onClick={onActivate}
         aria-expanded={active}
         aria-controls={panelId}
-        className={`w-full text-left p-4 sm:p-5 transition-colors ${active ? 'bg-amber-50/80' : 'hover:bg-amber-50/40'}`}
+        className={`w-full text-left p-4 sm:p-5 transition-colors ${active ? 'login-portal-trigger-active bg-amber-50/80' : 'hover:bg-amber-50/40'}`}
       >
         <div className="flex items-start justify-between gap-3 mb-1">
           <div className="flex items-center gap-2 min-w-0">
@@ -434,7 +434,7 @@ const PortalLoginCard = ({
           </div>
           <span
             className={`text-[10px] sm:text-[11px] font-semibold rounded-full px-2 py-1 border shrink-0 ${
-              active ? 'text-amber-900 bg-amber-100 border-amber-300' : 'text-slate-600 bg-slate-100 border-slate-200'
+              active ? 'login-portal-badge-active text-amber-900 bg-amber-100 border-amber-300' : 'text-slate-600 bg-slate-100 border-slate-200'
             }`}
           >
             {visibility}

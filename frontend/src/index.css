@@ -262,6 +262,50 @@ textarea::placeholder {
   background-color: rgba(134, 25, 143, 0.3);
 }
 
+[data-theme='dark'] .login-portal-trigger-active {
+  background-color: rgba(120, 53, 15, 0.22);
+}
+
+[data-theme='dark'] .login-portal-badge-active {
+  background-color: rgba(180, 83, 9, 0.2);
+  border-color: rgba(251, 191, 36, 0.36);
+  color: #fde68a;
+}
+
+[data-theme='dark'] .dashboard-top-action.bg-sky-100 {
+  background-color: rgba(3, 105, 161, 0.26);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #e0f2fe;
+}
+
+[data-theme='dark'] .dashboard-top-action.bg-sky-100:hover,
+[data-theme='dark'] .dashboard-top-action.bg-sky-100:active {
+  background-color: rgba(2, 132, 199, 0.36);
+  color: #f8fafc;
+}
+
+[data-theme='dark'] .dashboard-top-action.bg-amber-100 {
+  background-color: rgba(146, 64, 14, 0.24);
+  border-color: rgba(245, 158, 11, 0.34);
+  color: #fde68a;
+}
+
+[data-theme='dark'] .dashboard-top-action.bg-amber-100:hover,
+[data-theme='dark'] .dashboard-top-action.bg-amber-100:active {
+  background-color: rgba(180, 83, 9, 0.34);
+  color: #fff7ed;
+}
+
+[data-theme='dark'] .app-logout-button {
+  color: #fecaca;
+}
+
+[data-theme='dark'] .app-logout-button:hover,
+[data-theme='dark'] .app-logout-button:active {
+  background-color: rgba(127, 29, 29, 0.28);
+  color: #fff1f2;
+}
+
 [data-theme='dark'] .dashboard-icon-chip {
   border-color: var(--app-border);
   background-color: rgba(15, 23, 42, 0.92);
