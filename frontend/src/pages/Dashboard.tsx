@@ -17,6 +17,7 @@ import {
   LifeBuoy,
   LogOut,
   Megaphone,
+  Phone,
   PackageOpen,
   Settings,
   Users,
