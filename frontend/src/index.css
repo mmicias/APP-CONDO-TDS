@@ -262,6 +262,66 @@ textarea::placeholder {
   background-color: rgba(134, 25, 143, 0.3);
 }
 
+[data-theme='dark'] .dashboard-icon-chip {
+  border-color: var(--app-border);
+  background-color: rgba(15, 23, 42, 0.92);
+  color: var(--app-text-soft);
+}
+
+[data-theme='dark'] .dashboard-icon-chip.text-blue-600 {
+  background-color: rgba(37, 99, 235, 0.18);
+  border-color: rgba(96, 165, 250, 0.32);
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .dashboard-icon-chip.text-green-600,
+[data-theme='dark'] .dashboard-icon-chip.text-emerald-600,
+[data-theme='dark'] .dashboard-icon-chip.text-emerald-700 {
+  background-color: rgba(5, 150, 105, 0.18);
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #6ee7b7;
+}
+
+[data-theme='dark'] .dashboard-icon-chip.text-orange-600,
+[data-theme='dark'] .dashboard-icon-chip.text-amber-600 {
+  background-color: rgba(234, 88, 12, 0.18);
+  border-color: rgba(251, 146, 60, 0.3);
+  color: #fdba74;
+}
+
+[data-theme='dark'] .dashboard-icon-chip.text-cyan-600,
+[data-theme='dark'] .dashboard-icon-chip.text-cyan-700 {
+  background-color: rgba(8, 145, 178, 0.18);
+  border-color: rgba(103, 232, 249, 0.3);
+  color: #67e8f9;
+}
+
+[data-theme='dark'] .dashboard-icon-chip.text-violet-600,
+[data-theme='dark'] .dashboard-icon-chip.text-indigo-600 {
+  background-color: rgba(99, 102, 241, 0.18);
+  border-color: rgba(165, 180, 252, 0.3);
+  color: #c4b5fd;
+}
+
+[data-theme='dark'] .dashboard-icon-chip.text-teal-600 {
+  background-color: rgba(13, 148, 136, 0.18);
+  border-color: rgba(94, 234, 212, 0.3);
+  color: #5eead4;
+}
+
+[data-theme='dark'] .dashboard-icon-chip.text-slate-700 {
+  background-color: rgba(30, 41, 59, 0.88);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .group:hover .dashboard-icon-chip,
+[data-theme='dark'] .group:active .dashboard-icon-chip,
+[data-theme='dark'] .dashboard-icon-chip:hover,
+[data-theme='dark'] .dashboard-icon-chip:active {
+  color: #f8fafc;
+}
+
 [data-theme='dark'] input,
 [data-theme='dark'] select,
 [data-theme='dark'] textarea {

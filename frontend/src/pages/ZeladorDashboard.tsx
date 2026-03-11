@@ -46,7 +46,7 @@ export const ZeladorDashboard = () => {
             onClick={() => navigate('/zeladoria?view=minhas')}
             className="text-left bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
           >
-            <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4">
+            <div className="dashboard-icon-chip w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4">
               <ClipboardList size={22} />
             </div>
             <h2 className="text-lg font-black text-slate-800">Rotinas Zeladoria</h2>
@@ -59,7 +59,7 @@ export const ZeladorDashboard = () => {
             to="/zeladoria?view=solicitacoes"
             className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
           >
-            <div className="w-12 h-12 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-center text-amber-600 mb-4">
+            <div className="dashboard-icon-chip w-12 h-12 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-center text-amber-600 mb-4">
               <Bell size={22} />
             </div>
             <h2 className="text-lg font-black text-slate-800">Solicitações da Administração</h2>
@@ -73,7 +73,7 @@ export const ZeladorDashboard = () => {
               to="/zelador/estoque"
               className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
             >
-              <div className="w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4">
+              <div className="dashboard-icon-chip w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4">
                 <PackagePlus size={22} />
               </div>
               <h2 className="text-lg font-black text-slate-800">Estoque e Reabastecimento</h2>
@@ -86,7 +86,7 @@ export const ZeladorDashboard = () => {
               to="/zelador/solicitacoes"
               className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
             >
-              <div className="w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4">
+              <div className="dashboard-icon-chip w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4">
                 <PackagePlus size={22} />
               </div>
               <h2 className="text-lg font-black text-slate-800">Solicitacoes Zelador</h2>
@@ -100,7 +100,7 @@ export const ZeladorDashboard = () => {
             to="/ocorrencias"
             className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
           >
-            <div className="w-12 h-12 bg-orange-50 border border-orange-100 rounded-2xl flex items-center justify-center text-orange-600 mb-4">
+            <div className="dashboard-icon-chip w-12 h-12 bg-orange-50 border border-orange-100 rounded-2xl flex items-center justify-center text-orange-600 mb-4">
               <AlertCircle size={22} />
             </div>
             <h2 className="text-lg font-black text-slate-800">Central de Ocorrências</h2>
@@ -113,7 +113,7 @@ export const ZeladorDashboard = () => {
             to="/lazer"
             className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all"
           >
-            <div className="w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-600 mb-4">
+            <div className="dashboard-icon-chip w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-600 mb-4">
               <CalendarDays size={22} />
             </div>
             <h2 className="text-lg font-black text-slate-800">Agendamentos do Condomínio</h2>
