@@ -51,7 +51,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: UI contract checks (login + tema)
         run: ./scripts/qa-ui-login.sh
@@ -137,14 +137,14 @@ jobs:
 
       - name: Upload failure logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: docker-compose-logs
           path: artifacts/docker-compose.log
 
       - name: Upload QA predeploy log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: qa-predeploy-log
           path: artifacts/qa-predeploy.log

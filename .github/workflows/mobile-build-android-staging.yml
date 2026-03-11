@@ -47,7 +47,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Validate branch
         shell: bash
@@ -67,7 +67,7 @@ jobs:
           : "${CAPACITOR_APP_NAME:?Defina vars.MOBILE_STAGING_APP_NAME ou use o fallback padrao}"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -185,7 +185,7 @@ jobs:
           sha256sum artifacts/android/* > artifacts/android/SHA256SUMS.txt
 
       - name: Upload Android artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: condo-tds-android-staging
           path: artifacts/android

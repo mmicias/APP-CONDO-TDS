@@ -45,7 +45,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Resolve scheduled action
         id: mode
@@ -70,7 +70,7 @@ jobs:
           : "${{ secrets.AWS_ROLE_TO_ASSUME }}:?Defina secrets.AWS_ROLE_TO_ASSUME no environment staging}"
 
       - name: Configure AWS Credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
