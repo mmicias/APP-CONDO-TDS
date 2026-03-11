@@ -269,7 +269,19 @@ textarea::placeholder {
   border-color: var(--app-border);
   color: var(--app-text);
   -webkit-text-fill-color: var(--app-text);
-  box-shadow: none;
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
+}
+
+[data-theme='dark'] .ring-slate-100,
+[data-theme='dark'] .ring-slate-200,
+[data-theme='dark'] .ring-slate-300 {
+  --tw-ring-color: var(--app-border);
+}
+
+[data-theme='dark'] .focus\:ring-blue-500:focus,
+[data-theme='dark'] .focus\:ring-blue-600:focus,
+[data-theme='dark'] .focus\:ring-sky-500:focus {
+  --tw-ring-color: #60a5fa;
 }
 
 [data-theme='dark'] select option {
