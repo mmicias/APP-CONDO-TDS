@@ -112,6 +112,10 @@ Scripts operacionais:
 - `scripts/aws/stop-staging.sh`
 - `scripts/aws/start-staging.sh`
 
+Workflow GitHub Actions:
+
+- `Staging | Suspend and Resume`
+
 Uso recomendado:
 
 ```bash
@@ -123,6 +127,16 @@ Para religar:
 ```bash
 bash scripts/aws/start-staging.sh
 ```
+
+Também pode ser executado pelo GitHub Actions:
+
+- manualmente com `workflow_dispatch`
+- automaticamente em dias úteis
+
+Agenda padrão do workflow:
+
+- `11:00 UTC` -> liga `staging` (`08:00` em `America/Sao_Paulo`)
+- `00:00 UTC` -> desliga `staging` (`21:00` do dia anterior em `America/Sao_Paulo`)
 
 O que esses scripts fazem:
 

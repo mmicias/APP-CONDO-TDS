@@ -1,0 +1,134 @@
+name: Staging | Suspend and Resume
+
+on:
+  schedule:
+    - cron: "0 11 * * 1-5"
+    - cron: "0 0 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Ação operacional no staging"
+        type: choice
+        required: true
+        default: stop
+        options:
+          - stop
+          - start
+      stop_rds:
+        description: "Parar RDS junto com o ECS"
+        type: boolean
+        required: true
+        default: true
+      wait_for_ready:
+        description: "Aguardar estabilização do ambiente"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: staging-suspend-resume
+  cancel-in-progress: false
+
+jobs:
+  operate:
+    name: Operate staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      PROJECT_NAME: ${{ vars.PROJECT_NAME }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve scheduled action
+        id: mode
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ACTION=""
+          STOP_RDS="true"
+          WAIT_FLAG="true"
+
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            ACTION="${{ github.event.inputs.action }}"
+            STOP_RDS="${{ github.event.inputs.stop_rds }}"
+            WAIT_FLAG="${{ github.event.inputs.wait_for_ready }}"
+          else
+            case "${{ github.event.schedule }}" in
+              "0 11 * * 1-5")
+                ACTION="start"
+                ;;
+              "0 0 * * 2-6")
+                ACTION="stop"
+                ;;
+              *)
+                echo "Cron não mapeado: ${{ github.event.schedule }}"
+                exit 1
+                ;;
+            esac
+          fi
+
+          echo "action=${ACTION}" >> "$GITHUB_OUTPUT"
+          echo "stop_rds=${STOP_RDS}" >> "$GITHUB_OUTPUT"
+          echo "wait_flag=${WAIT_FLAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate required vars/secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${AWS_REGION:?Defina vars.AWS_REGION no environment staging}"
+          : "${PROJECT_NAME:?Defina vars.PROJECT_NAME no environment staging}"
+          : "${{ secrets.AWS_ROLE_TO_ASSUME }}:?Defina secrets.AWS_ROLE_TO_ASSUME no environment staging}"
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Suspend staging
+        if: steps.mode.outputs.action == 'stop'
+        shell: bash
+        env:
+          STOP_RDS: ${{ steps.mode.outputs.stop_rds }}
+          WAIT_ECS: ${{ steps.mode.outputs.wait_flag }}
+        run: |
+          set -euo pipefail
+          bash scripts/aws/stop-staging.sh
+
+      - name: Resume staging
+        if: steps.mode.outputs.action == 'start'
+        shell: bash
+        env:
+          START_RDS: ${{ steps.mode.outputs.stop_rds }}
+          WAIT_RDS: ${{ steps.mode.outputs.wait_flag }}
+          WAIT_ECS: ${{ steps.mode.outputs.wait_flag }}
+        run: |
+          set -euo pipefail
+          bash scripts/aws/start-staging.sh
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "## Operação concluída"
+            echo "- Ambiente: staging"
+            echo "- Ação: ${{ steps.mode.outputs.action }}"
+            echo "- AWS_REGION: ${AWS_REGION}"
+            echo "- PROJECT_NAME: ${PROJECT_NAME}"
+            echo "- stop_rds/start_rds: ${{ steps.mode.outputs.stop_rds }}"
+            echo "- wait_for_ready: ${{ steps.mode.outputs.wait_flag }}"
+            echo
+            echo "Agenda padrão:"
+            echo "- start: 11:00 UTC (08:00 America/Sao_Paulo) em dias úteis"
+            echo "- stop: 00:00 UTC (21:00 America/Sao_Paulo do dia anterior) em dias úteis"
+          } >> "$GITHUB_STEP_SUMMARY"
