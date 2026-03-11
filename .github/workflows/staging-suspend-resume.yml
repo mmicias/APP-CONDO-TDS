@@ -43,6 +43,7 @@ jobs:
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       PROJECT_NAME: ${{ vars.PROJECT_NAME }}
+      RDS_INSTANCE_ID: ${{ vars.RDS_INSTANCE_ID }}
 
     steps:
       - name: Checkout
@@ -125,6 +126,7 @@ jobs:
             echo "- Ação: ${{ steps.mode.outputs.action }}"
             echo "- AWS_REGION: ${AWS_REGION}"
             echo "- PROJECT_NAME: ${PROJECT_NAME}"
+            echo "- RDS_INSTANCE_ID: ${RDS_INSTANCE_ID:-<default>}"
             echo "- stop_rds/start_rds: ${{ steps.mode.outputs.stop_rds }}"
             echo "- wait_for_ready: ${{ steps.mode.outputs.wait_flag }}"
             echo
