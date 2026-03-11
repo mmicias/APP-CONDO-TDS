@@ -62,8 +62,15 @@ Configurar no ambiente `staging` do GitHub:
 - `secrets.AWS_ROLE_TO_ASSUME` (OIDC role ARN)
 
 Executar `workflow_dispatch` com:
-- `target_env=staging`
 - `enable_morador_module=false` (Onda 1)
+
+Para operar suspensão/retomada do ambiente `staging`, usar o workflow:
+- `.github/workflows/staging-suspend-resume.yml`
+
+Inputs do `workflow_dispatch`:
+- `action=start` ou `action=stop`
+- `stop_rds=true` para parar/iniciar o RDS junto com a operação
+- `wait_for_ready=true` para aguardar estabilização do ambiente
 
 ## 5. Criterio de saida da fase
 

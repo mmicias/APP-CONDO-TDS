@@ -29,8 +29,8 @@ jobs:
       ANDROID_API_LEVEL: "36"
       ANDROID_BUILD_TOOLS: "36.0.0"
       INCLUDE_UNSIGNED_RELEASE: ${{ inputs.include_unsigned_release }}
-      CAPACITOR_APP_ID: ${{ vars.MOBILE_STAGING_APP_ID || 'br.com.condodarly.app.staging' }}
-      CAPACITOR_APP_NAME: ${{ vars.MOBILE_STAGING_APP_NAME || 'Condo Darly Staging' }}
+      CAPACITOR_APP_ID: ${{ vars.MOBILE_STAGING_APP_ID || 'br.com.condotds.app.staging' }}
+      CAPACITOR_APP_NAME: ${{ vars.MOBILE_STAGING_APP_NAME || 'Condo TDS Staging' }}
       VITE_API_URL: ${{ vars.API_URL }}
       VITE_ENABLE_MORADOR_PORTAL: ${{ vars.VITE_ENABLE_MORADOR_PORTAL }}
       VITE_ENABLE_MORADOR_MODULE: ${{ vars.VITE_ENABLE_MORADOR_MODULE }}
@@ -167,19 +167,19 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/android
           cp frontend/android/app/build/outputs/apk/debug/app-debug.apk \
-            artifacts/android/app-condo-darly-staging-debug.apk
+            artifacts/android/condo-tds-staging-debug.apk
 
           if [ -f frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
             cp frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk \
-              artifacts/android/app-condo-darly-staging-release-unsigned.apk
+              artifacts/android/condo-tds-staging-release-unsigned.apk
           elif [ -f frontend/android/app/build/outputs/apk/release/app-release.apk ]; then
             cp frontend/android/app/build/outputs/apk/release/app-release.apk \
-              artifacts/android/app-condo-darly-staging-release.apk
+              artifacts/android/condo-tds-staging-release.apk
           fi
 
           if [ -f frontend/android/app/build/outputs/bundle/release/app-release.aab ]; then
             cp frontend/android/app/build/outputs/bundle/release/app-release.aab \
-              artifacts/android/app-condo-darly-staging-release.aab
+              artifacts/android/condo-tds-staging-release.aab
           fi
 
           sha256sum artifacts/android/* > artifacts/android/SHA256SUMS.txt
@@ -187,7 +187,7 @@ jobs:
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: app-condo-darly-android-staging
+          name: condo-tds-android-staging
           path: artifacts/android
           if-no-files-found: error
 
@@ -197,7 +197,7 @@ jobs:
           {
             echo "## Build mobile concluido"
             echo "- Ambiente: staging"
-            echo "- Artefato principal: app-condo-darly-staging-debug.apk"
+            echo "- Artefato principal: condo-tds-staging-debug.apk"
             echo "- APK/AAB release nao assinados: ${INCLUDE_UNSIGNED_RELEASE}"
             echo "- App ID: ${CAPACITOR_APP_ID}"
             echo "- App name: ${CAPACITOR_APP_NAME}"

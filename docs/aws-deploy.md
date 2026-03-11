@@ -131,18 +131,25 @@ bash scripts/aws/start-staging.sh
 Também pode ser executado pelo GitHub Actions:
 
 - manualmente com `workflow_dispatch`
-- automaticamente em dias úteis
 
-Agenda padrão do workflow:
+Observação operacional:
 
-- `11:00 UTC` -> liga `staging` (`08:00` em `America/Sao_Paulo`)
-- `00:00 UTC` -> desliga `staging` (`21:00` do dia anterior em `America/Sao_Paulo`)
+- o agendamento automático de suspensão/retomada está desativado
+- a operação de `staging` deve ser feita manualmente via `workflow_dispatch` ou pelos scripts locais
 
 O que esses scripts fazem:
 
-- escalam os serviços ECS de `staging` para `0`
+- escalam o backend ECS de `staging` para `0`
 - salvam o `desired_count` atual no SSM
 - param a instância RDS de `staging` quando aplicável
+
+Observação importante:
+
+- o frontend principal atual roda no Amplify
+- o serviço `frontend-svc` no ECS é legado e não faz parte do fluxo normal
+- por padrão, o workflow de suspensão/retomada não gerencia mais o frontend ECS
+- se algum dia esse serviço precisar voltar ao fluxo, use:
+  - `MANAGE_ECS_FRONTEND=true` no environment `staging`
 
 O que continua gerando custo:
 

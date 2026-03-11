@@ -7,6 +7,7 @@ ENVIRONMENT="${ENVIRONMENT:-staging}"
 ECS_CLUSTER="${ECS_CLUSTER:-${PROJECT_NAME}-${ENVIRONMENT}-cluster}"
 ECS_SERVICE_BACKEND="${ECS_SERVICE_BACKEND:-${PROJECT_NAME}-${ENVIRONMENT}-backend-svc}"
 ECS_SERVICE_FRONTEND="${ECS_SERVICE_FRONTEND:-${PROJECT_NAME}-${ENVIRONMENT}-frontend-svc}"
+MANAGE_ECS_FRONTEND="${MANAGE_ECS_FRONTEND:-false}"
 RDS_INSTANCE_ID="${RDS_INSTANCE_ID:-${PROJECT_NAME}-${ENVIRONMENT}-postgres}"
 STOP_RDS="${STOP_RDS:-true}"
 WAIT_ECS="${WAIT_ECS:-true}"
@@ -49,17 +50,18 @@ echo "AWS_REGION=$AWS_REGION"
 echo "ECS_CLUSTER=$ECS_CLUSTER"
 echo "ECS_SERVICE_BACKEND=$ECS_SERVICE_BACKEND"
 echo "ECS_SERVICE_FRONTEND=$ECS_SERVICE_FRONTEND"
+echo "MANAGE_ECS_FRONTEND=$MANAGE_ECS_FRONTEND"
 echo "RDS_INSTANCE_ID=$RDS_INSTANCE_ID"
 echo
 
 backend_desired="$(get_desired_count "$ECS_SERVICE_BACKEND")"
-frontend_desired="$(get_desired_count "$ECS_SERVICE_FRONTEND")"
-
 echo "[INFO] desired atual backend: $backend_desired"
-echo "[INFO] desired atual frontend: $frontend_desired"
-
 save_ssm_value "backend_desired_count" "$backend_desired"
-save_ssm_value "frontend_desired_count" "$frontend_desired"
+if [ "$MANAGE_ECS_FRONTEND" = "true" ]; then
+  frontend_desired="$(get_desired_count "$ECS_SERVICE_FRONTEND")"
+  echo "[INFO] desired atual frontend: $frontend_desired"
+  save_ssm_value "frontend_desired_count" "$frontend_desired"
+fi
 echo "[OK] desired counts salvos em ${SSM_OPS_PREFIX}/"
 
 aws ecs update-service \
@@ -68,19 +70,28 @@ aws ecs update-service \
   --service "$ECS_SERVICE_BACKEND" \
   --desired-count 0 >/dev/null
 
-aws ecs update-service \
-  --region "$AWS_REGION" \
-  --cluster "$ECS_CLUSTER" \
-  --service "$ECS_SERVICE_FRONTEND" \
-  --desired-count 0 >/dev/null
+if [ "$MANAGE_ECS_FRONTEND" = "true" ]; then
+  aws ecs update-service \
+    --region "$AWS_REGION" \
+    --cluster "$ECS_CLUSTER" \
+    --service "$ECS_SERVICE_FRONTEND" \
+    --desired-count 0 >/dev/null
+fi
 
 echo "[OK] ECS escalado para 0."
 
 if [ "$WAIT_ECS" = "true" ]; then
-  aws ecs wait services-stable \
-    --region "$AWS_REGION" \
-    --cluster "$ECS_CLUSTER" \
-    --services "$ECS_SERVICE_BACKEND" "$ECS_SERVICE_FRONTEND"
+  if [ "$MANAGE_ECS_FRONTEND" = "true" ]; then
+    aws ecs wait services-stable \
+      --region "$AWS_REGION" \
+      --cluster "$ECS_CLUSTER" \
+      --services "$ECS_SERVICE_BACKEND" "$ECS_SERVICE_FRONTEND"
+  else
+    aws ecs wait services-stable \
+      --region "$AWS_REGION" \
+      --cluster "$ECS_CLUSTER" \
+      --services "$ECS_SERVICE_BACKEND"
+  fi
   echo "[OK] ECS estabilizado."
 fi
 
