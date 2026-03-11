@@ -8,7 +8,7 @@ Destinatária: Darly Leal
 
 ### Mensagem principal
 
-O App Condo Darly organiza a operação condominial, melhora a comunicação entre moradores e administração, dá rastreabilidade à zeladoria e cria base para gestão multi-condomínio.
+O App Condo TDS organiza a operação condominial, melhora a comunicação entre moradores e administração, dá rastreabilidade à zeladoria e cria base para gestão multi-condomínio.
 
 ### Valor entregue
 

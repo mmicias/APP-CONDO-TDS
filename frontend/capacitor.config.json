@@ -1,6 +1,6 @@
 {
-  "appId": "br.com.condodarly.app",
-  "appName": "Condo Darly",
+  "appId": "br.com.condotds.app",
+  "appName": "Condo TDS",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {

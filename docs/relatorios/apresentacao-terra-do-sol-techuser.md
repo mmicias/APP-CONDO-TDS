@@ -4,7 +4,7 @@ Data de consolidação: 09/03/2026
 
 ## Objetivo
 
-Apresentar, de forma simples, como o App Condo Darly organiza a rotina do Condomínio Terra do Sol, segmentando as telas por perfil de acesso.
+Apresentar, de forma simples, como o App Condo TDS organiza a rotina do Condomínio Terra do Sol, segmentando as telas por perfil de acesso.
 
 ## Perfis destacados
 

@@ -3,9 +3,7 @@ import api from '../services/api';
 import { AppRole, getLoginRouteForRole, normalizeRole } from '../utils/access';
 import { FEATURE_MORADOR_MODULE } from '../utils/features';
 import { getSelectedTenantId, setSelectedTenantId } from '../services/condominios';
-
-const TOKEN_STORAGE_KEY = '@CondoApp:token';
-const USER_STORAGE_KEY = '@CondoApp:user';
+import { readStorage, removeStorage, STORAGE_KEYS, writeStorage } from '../utils/storage';
 
 export type OtpChannel = 'SMS' | 'WHATSAPP';
 
@@ -49,16 +47,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storagedUser = localStorage.getItem(USER_STORAGE_KEY);
-    const storagedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+    const storagedUser = readStorage(STORAGE_KEYS.user);
+    const storagedToken = readStorage(STORAGE_KEYS.token);
 
     if (storagedUser && storagedToken) {
       const parsedUser = JSON.parse(storagedUser);
       const normalizedUser = normalizeUser(parsedUser);
 
       if (!FEATURE_MORADOR_MODULE && normalizedUser.role === 'MORADOR') {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
-        localStorage.removeItem(USER_STORAGE_KEY);
+        removeStorage(STORAGE_KEYS.token);
+        removeStorage(STORAGE_KEYS.user);
       } else {
         setUser(normalizedUser);
         api.defaults.headers.Authorization = `Bearer ${storagedToken}`;
@@ -75,8 +73,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const userToSave = normalizeUser(userData);
 
-    localStorage.setItem(TOKEN_STORAGE_KEY, accessToken);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userToSave));
+    writeStorage(STORAGE_KEYS.token, accessToken);
+    writeStorage(STORAGE_KEYS.user, JSON.stringify(userToSave));
     api.defaults.headers.Authorization = `Bearer ${accessToken}`;
 
     setUser(userToSave);
@@ -142,8 +140,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   function logout() {
     const loginPath = getLoginRouteForRole(user?.role);
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    localStorage.removeItem(USER_STORAGE_KEY);
+    removeStorage(STORAGE_KEYS.token);
+    removeStorage(STORAGE_KEYS.user);
     delete api.defaults.headers.Authorization;
     setUser(null);
     window.location.href = loginPath;

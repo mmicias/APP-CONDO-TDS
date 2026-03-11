@@ -1,6 +1,6 @@
 # One Pager para Investidor
 
-## TECHUSER TECHNOLOGY | App Condo Darly
+## TECHUSER TECHNOLOGY | App Condo TDS
 
 ### Tese
 

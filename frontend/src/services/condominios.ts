@@ -1,4 +1,5 @@
 import api from './api';
+import { readStorage, STORAGE_KEYS, writeStorage } from '../utils/storage';
 
 export type CondominioPublico = {
   id: string;
@@ -13,7 +14,7 @@ export type CondominioAcessivel = CondominioPublico & {
   updatedAt?: string;
 };
 
-export const SELECTED_TENANT_STORAGE_KEY = '@CondoApp:selectedTenantId';
+export const SELECTED_TENANT_STORAGE_KEY = STORAGE_KEYS.selectedTenantId.current;
 
 export async function listarCondominiosPublicos(): Promise<CondominioPublico[]> {
   const response = await api.get('/condominios/public');
@@ -69,9 +70,9 @@ export function resolvePreferredTenantId(condominios: CondominioPublico[]): stri
 }
 
 export function getSelectedTenantId(): string {
-  return (localStorage.getItem(SELECTED_TENANT_STORAGE_KEY) || '').trim();
+  return (readStorage(STORAGE_KEYS.selectedTenantId) || '').trim();
 }
 
 export function setSelectedTenantId(tenantId: string) {
-  localStorage.setItem(SELECTED_TENANT_STORAGE_KEY, tenantId.trim());
+  writeStorage(STORAGE_KEYS.selectedTenantId, tenantId.trim());
 }

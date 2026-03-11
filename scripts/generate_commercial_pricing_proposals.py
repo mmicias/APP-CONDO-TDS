@@ -15,7 +15,7 @@ import generate_investor_cost_report as base
 OUT_DIR = ROOT / "docs" / "relatorios"
 REPORT_DATE = date(2026, 3, 9)
 
-PRODUCT_NAME = "App Condo Darly"
+PRODUCT_NAME = "App Condo TDS"
 LICENSE_IMPLANT = "R$ 3.900,00 por condomínio"
 LICENSE_UNIT_PRICE = "a partir de R$ 2,97 por unidade/mês"
 LICENSE_BILLING_MODEL = "mensalidade por condomínio, conforme a faixa de unidades"
@@ -198,7 +198,7 @@ def build_license_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         "Proposta Comercial | Licença de Uso",
-        "Modelo SaaS recomendado para contratação do App Condo Darly com operação contínua, suporte funcional e infraestrutura inclusa.",
+        "Modelo SaaS recomendado para contratação do App Condo TDS com operação contínua, suporte funcional e infraestrutura inclusa.",
     )
     pdf.section("Estrutura da proposta")
     pdf.paragraph(f"Escopo base: {TARGET_SCOPE}.")
@@ -239,7 +239,7 @@ def build_sale_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         "Proposta Comercial | Venda da Solução",
-        "Modelo de cessão/venda do App Condo Darly com 12 meses de manutenção corretiva, consultoria operacional e apoio de estabilização.",
+        "Modelo de cessão/venda do App Condo TDS com 12 meses de manutenção corretiva, consultoria operacional e apoio de estabilização.",
     )
     pdf.section("Estrutura da proposta")
     for line in [
@@ -306,7 +306,7 @@ def build_per_condo_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         "Proposta Comercial | Valores por Condomínio",
-        "Leitura de contratação unitária do App Condo Darly por condomínio, com implantação e recorrência organizadas por faixa de unidades.",
+        "Leitura de contratação unitária do App Condo TDS por condomínio, com implantação e recorrência organizadas por faixa de unidades.",
     )
     pdf.section("Estrutura")
     pdf.paragraph(
@@ -389,7 +389,7 @@ def build_license_html() -> str:
     """
     return proposal_shell(
         "Proposta Comercial | Licença de Uso",
-        "Modelo de contratação recomendado para licenciamento recorrente do App Condo Darly, com base em custo operacional previsto e posicionamento premium-operacional no mercado condominial.",
+        "Modelo de contratação recomendado para licenciamento recorrente do App Condo TDS, com base em custo operacional previsto e posicionamento premium-operacional no mercado condominial.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -441,7 +441,7 @@ def build_sale_html() -> str:
     """
     return proposal_shell(
         "Proposta Comercial | Venda da Solução",
-        "Modelo de cessão/venda do App Condo Darly com 12 meses de manutenção e consultoria, calibrado sobre o custo operacional previsto e o estágio atual do produto.",
+        "Modelo de cessão/venda do App Condo TDS com 12 meses de manutenção e consultoria, calibrado sobre o custo operacional previsto e o estágio atual do produto.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -539,7 +539,7 @@ def build_per_condo_html() -> str:
     """
     return proposal_shell(
         "Proposta Comercial | Valores por Condomínio",
-        "Tabela comercial do App Condo Darly organizada por faixa de unidades, para negociação unitária por condomínio com base no custo operacional já previsto.",
+        "Tabela comercial do App Condo TDS organizada por faixa de unidades, para negociação unitária por condomínio com base no custo operacional já previsto.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -550,7 +550,7 @@ def build_index_html() -> str:
     <section class="grid">
       <article class="card">
         <h2>Central de propostas comerciais</h2>
-        <p>Materiais formais de proposta comercial do App Condo Darly, com dois modelos de contratação e um comparativo executivo para facilitar negociação e tomada de decisão.</p>
+        <p>Materiais formais de proposta comercial do App Condo TDS, com dois modelos de contratação e um comparativo executivo para facilitar negociação e tomada de decisão.</p>
       </article>
       <article class="card half">
         <h2>Modelos disponíveis</h2>
@@ -580,7 +580,7 @@ def build_index_html() -> str:
     """
     return proposal_shell(
         "Central de Propostas Comerciais",
-        "Porta de entrada dos materiais comerciais do App Condo Darly, com propostas formais e comparativo de modelos de contratação.",
+        "Porta de entrada dos materiais comerciais do App Condo TDS, com propostas formais e comparativo de modelos de contratação.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )

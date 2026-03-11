@@ -1,6 +1,6 @@
 # Apresentação Executiva ao Cliente
 
-## App Condo Darly
+## App Condo TDS
 
 Data de consolidação: 08/03/2026
 
@@ -9,7 +9,7 @@ Empresa: Leal Gestão Condominial
 
 ## 1. Síntese da proposta
 
-O App Condo Darly foi desenhado para organizar a operação condominial com uma proposta objetiva: **centralizar atendimento, comunicação, execução e governança em uma única plataforma web/app**.
+O App Condo TDS foi desenhado para organizar a operação condominial com uma proposta objetiva: **centralizar atendimento, comunicação, execução e governança em uma única plataforma web/app**.
 
 Na prática, a solução conecta:
 - morador,
@@ -107,7 +107,7 @@ A proposta entrega mais do que um aplicativo. Ela entrega:
 
 ## 8. Recomendação executiva
 
-O App Condo Darly já está em um estágio maduro para demonstrar valor operacional real. O principal argumento comercial para a cliente é que a solução une:
+O App Condo TDS já está em um estágio maduro para demonstrar valor operacional real. O principal argumento comercial para a cliente é que a solução une:
 - comunicação,
 - atendimento,
 - execução,

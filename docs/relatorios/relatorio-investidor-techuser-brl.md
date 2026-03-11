@@ -1,6 +1,6 @@
 # Relatório em BRL
 
-## TECHUSER TECHNOLOGY | App Condo Darly
+## TECHUSER TECHNOLOGY | App Condo TDS
 
 Data de consolidação: 07/03/2026
 

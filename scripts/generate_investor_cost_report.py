@@ -150,7 +150,7 @@ sources = [
 
 markdown = f"""# Relatório de Projeção de Custos
 
-## App Condo Darly
+## App Condo TDS
 
 Data de consolidação: {REPORT_DATE.strftime("%d/%m/%Y")}
 
@@ -331,7 +331,7 @@ O código atual já foi preparado para Twilio. Para orçamento conservador, o me
 
 branded_markdown = f"""# Relatório Executivo para Investidor
 
-## TECHUSER TECHNOLOGY | App Condo Darly
+## TECHUSER TECHNOLOGY | App Condo TDS
 
 Destinatário: {INVESTOR_NAME}
 
@@ -341,7 +341,7 @@ Destinatário: {INVESTOR_NAME}
 
 ## Mensagem principal
 
-O App Condo Darly já possui base técnica e arquitetura compatíveis com uma operação multi-condomínio. Para absorver o crescimento acelerado de **10 condomínios com 300 unidades**, o envelope financeiro recomendado para produção é de **{usd(prod_recommended_total + tooling_lean_total)} por mês**, mantendo o ambiente de homologação ativo e governando o WhatsApp como canal premium.
+O App Condo TDS já possui base técnica e arquitetura compatíveis com uma operação multi-condomínio. Para absorver o crescimento acelerado de **10 condomínios com 300 unidades**, o envelope financeiro recomendado para produção é de **{usd(prod_recommended_total + tooling_lean_total)} por mês**, mantendo o ambiente de homologação ativo e governando o WhatsApp como canal premium.
 
 ## O que está sendo financiado
 
@@ -373,7 +373,7 @@ O App Condo Darly já possui base técnica e arquitetura compatíveis com uma op
 
 brl_markdown = f"""# Relatório em BRL
 
-## TECHUSER TECHNOLOGY | App Condo Darly
+## TECHUSER TECHNOLOGY | App Condo TDS
 
 Data de consolidação: {REPORT_DATE.strftime("%d/%m/%Y")}
 
@@ -413,7 +413,7 @@ Data de consolidação: {REPORT_DATE.strftime("%d/%m/%Y")}
 
 pitch_markdown = f"""# One Pager para Investidor
 
-## TECHUSER TECHNOLOGY | App Condo Darly
+## TECHUSER TECHNOLOGY | App Condo TDS
 
 ### Tese
 
@@ -477,7 +477,7 @@ class PDFWriter:
         self.text(
             self.margin_x,
             self.height - 24,
-            "App Condo Darly  |  Projeção de Custos e Escala",
+            "App Condo TDS  |  Projeção de Custos e Escala",
             font="F2",
             size=13,
             color=(1, 1, 1),
@@ -791,7 +791,7 @@ def build_branded_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         "TECHUSER TECHNOLOGY",
-        "Relatório executivo para investidor com projeção de escala, custos operacionais e envelope financeiro do App Condo Darly para 10 condomínios.",
+        "Relatório executivo para investidor com projeção de escala, custos operacionais e envelope financeiro do App Condo TDS para 10 condomínios.",
     )
     pdf.section("Mensagem principal")
     pdf.paragraph(
@@ -1149,7 +1149,7 @@ def html_shell(title: str, subtitle: str, body: str, nav_html: str = "") -> str:
         <div class="pill">Emitido em {REPORT_DATE.strftime("%d/%m/%Y")}</div>
         <div class="pill">Investidor: {INVESTOR_NAME}</div>
         <div class="pill">Preparado para investidor</div>
-        <div class="pill">Base técnica: App Condo Darly</div>
+        <div class="pill">Base técnica: App Condo TDS</div>
       </div>
     </section>
     {body}
@@ -1165,7 +1165,7 @@ def build_branded_html() -> str:
     <section class="grid">
       <article class="card">
         <h2>Mensagem principal</h2>
-        <p>O App Condo Darly já possui base técnica compatível com uma operação multi-condomínio. Para absorver o crescimento acelerado de <strong>10 condomínios com 300 unidades</strong>, o envelope financeiro recomendado para produção é de <strong>{usd(prod_recommended_total + tooling_lean_total)} por mês</strong>, mantendo <code>staging</code> ativo e governando o WhatsApp como canal premium.</p>
+        <p>O App Condo TDS já possui base técnica compatível com uma operação multi-condomínio. Para absorver o crescimento acelerado de <strong>10 condomínios com 300 unidades</strong>, o envelope financeiro recomendado para produção é de <strong>{usd(prod_recommended_total + tooling_lean_total)} por mês</strong>, mantendo <code>staging</code> ativo e governando o WhatsApp como canal premium.</p>
       </article>
       <article class="card">
         <h2>Indicadores de negócio</h2>
@@ -1408,7 +1408,7 @@ def build_index_html() -> str:
     """
     return html_shell(
         "Central de Materiais do Investidor",
-        f"Índice central para apresentação dos materiais do App Condo Darly preparados para {INVESTOR_NAME}.",
+        f"Índice central para apresentação dos materiais do App Condo TDS preparados para {INVESTOR_NAME}.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )

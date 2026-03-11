@@ -181,7 +181,7 @@ def build_terra_cost_html() -> str:
     """
     return shell(
         f"Custo Operacional | {CONDO_NAME}",
-        f"Estimativa técnica de operação para {UNITS} unidades, usando a arquitetura atual do App Condo Darly em AWS e mensageria externa de referência.",
+        f"Estimativa técnica de operação para {UNITS} unidades, usando a arquitetura atual do App Condo TDS em AWS e mensageria externa de referência.",
         body,
         nav_html='<div class="topnav"><a href="central-terra-do-sol-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -192,7 +192,7 @@ def build_terra_cost_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         f"Custo Operacional | {CONDO_NAME}",
-        f"Estimativa técnica de operação para {UNITS} unidades na arquitetura atual do App Condo Darly.",
+        f"Estimativa técnica de operação para {UNITS} unidades na arquitetura atual do App Condo TDS.",
     )
     pdf.section("Premissas")
     for line in [
@@ -231,7 +231,7 @@ Data de consolidação: {REPORT_DATE.strftime('%d/%m/%Y')}
 
 ## Objetivo
 
-Apresentar, de forma simples, como o App Condo Darly organiza a rotina do {CONDO_NAME}, segmentando as telas por perfil de acesso.
+Apresentar, de forma simples, como o App Condo TDS organiza a rotina do {CONDO_NAME}, segmentando as telas por perfil de acesso.
 
 ## Perfis destacados
 
@@ -270,7 +270,7 @@ def build_terra_presentation_html() -> str:
     <section class="grid">
       <article class="card">
         <h2>Visão geral da solução para o {CONDO_NAME}</h2>
-        <p>O App Condo Darly foi organizado para que cada perfil visualize apenas o que faz sentido na sua rotina. Isso reduz ruído, melhora a comunicação e dá previsibilidade operacional para moradores, síndica e zeladoria.</p>
+        <p>O App Condo TDS foi organizado para que cada perfil visualize apenas o que faz sentido na sua rotina. Isso reduz ruído, melhora a comunicação e dá previsibilidade operacional para moradores, síndica e zeladoria.</p>
       </article>
       <article class="card">
         <h2>Perfil Morador</h2>
@@ -300,7 +300,7 @@ def build_terra_presentation_html() -> str:
     """
     return shell(
         f"Apresentação funcional | {CONDO_NAME}",
-        f"Material de apresentação simples com as telas principais do App Condo Darly, separado por perfis de acesso e focado no valor prático para o {CONDO_NAME}.",
+        f"Material de apresentação simples com as telas principais do App Condo TDS, separado por perfis de acesso e focado no valor prático para o {CONDO_NAME}.",
         body,
         nav_html='<div class="topnav"><a href="central-terra-do-sol-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -311,7 +311,7 @@ def build_terra_presentation_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         f"Apresentação funcional | {CONDO_NAME}",
-        "Resumo executivo das funcionalidades do App Condo Darly por perfil de acesso.",
+        "Resumo executivo das funcionalidades do App Condo TDS por perfil de acesso.",
     )
     pdf.section("Perfis e valor")
     pdf.table(
@@ -325,7 +325,7 @@ def build_terra_presentation_pdf() -> bytes:
     )
     pdf.section("Mensagem central")
     pdf.paragraph(
-        f"O App Condo Darly organiza comunicação, execução e atendimento no {CONDO_NAME}, reduzindo ruído operacional e fortalecendo a percepção de gestão para moradores e administração."
+        f"O App Condo TDS organiza comunicação, execução e atendimento no {CONDO_NAME}, reduzindo ruído operacional e fortalecendo a percepção de gestão para moradores e administração."
     )
     return pdf.build()
 

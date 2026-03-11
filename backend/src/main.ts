@@ -107,7 +107,7 @@ async function bootstrap() {
   const enableSwagger = process.env.ENABLE_SWAGGER === 'true' || process.env.NODE_ENV !== 'production';
   if (enableSwagger) {
     const config = new DocumentBuilder()
-      .setTitle('CondoApp API')
+      .setTitle('Condo TDS API')
       .setDescription('API do sistema de gestão de condomínios')
       .setVersion('1.0')
       .addBearerAuth()

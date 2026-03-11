@@ -1,4 +1,6 @@
-# app-condo-darly
+# Condo TDS
+
+Repositório técnico: `app-condo-darly`
 
 Plataforma de gestão condominial web + mobile, com múltiplos perfis, multi-condomínio, operação administrativa, zeladoria, lazer, comunicação e trilha de expansão modular.
 

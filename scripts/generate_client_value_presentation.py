@@ -50,7 +50,7 @@ def client_shell(title: str, subtitle: str, body: str, nav_html: str = "") -> st
 
 apresentacao_detalhada_md = f"""# Apresentação Executiva ao Cliente
 
-## App Condo Darly
+## App Condo TDS
 
 Data de consolidação: {REPORT_DATE.strftime('%d/%m/%Y')}
 
@@ -59,7 +59,7 @@ Empresa: {CLIENT_COMPANY}
 
 ## 1. Síntese da proposta
 
-O App Condo Darly foi desenhado para organizar a operação condominial com uma proposta objetiva: **centralizar atendimento, comunicação, execução e governança em uma única plataforma web/app**.
+O App Condo TDS foi desenhado para organizar a operação condominial com uma proposta objetiva: **centralizar atendimento, comunicação, execução e governança em uma única plataforma web/app**.
 
 Na prática, a solução conecta:
 - morador,
@@ -157,7 +157,7 @@ A proposta entrega mais do que um aplicativo. Ela entrega:
 
 ## 8. Recomendação executiva
 
-O App Condo Darly já está em um estágio maduro para demonstrar valor operacional real. O principal argumento comercial para a cliente é que a solução une:
+O App Condo TDS já está em um estágio maduro para demonstrar valor operacional real. O principal argumento comercial para a cliente é que a solução une:
 - comunicação,
 - atendimento,
 - execução,
@@ -177,7 +177,7 @@ Destinatária: {CLIENT_NAME}
 
 ### Mensagem principal
 
-O App Condo Darly organiza a operação condominial, melhora a comunicação entre moradores e administração, dá rastreabilidade à zeladoria e cria base para gestão multi-condomínio.
+O App Condo TDS organiza a operação condominial, melhora a comunicação entre moradores e administração, dá rastreabilidade à zeladoria e cria base para gestão multi-condomínio.
 
 ### Valor entregue
 
@@ -200,7 +200,7 @@ O App Condo Darly organiza a operação condominial, melhora a comunicação ent
 
 one_pager_md = f"""# One Pager Cliente
 
-## App Condo Darly
+## App Condo TDS
 
 Data: {REPORT_DATE.strftime('%d/%m/%Y')}
 
@@ -222,7 +222,7 @@ Destinatária: {CLIENT_NAME}
 
 ### Valor da proposta
 
-O App Condo Darly entrega organização operacional, governança, execução com evidência e escala para administração condominial.
+O App Condo TDS entrega organização operacional, governança, execução com evidência e escala para administração condominial.
 """
 
 
@@ -231,11 +231,11 @@ def build_client_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         "Apresentação Executiva ao Cliente",
-        "Proposta de valor do App Condo Darly para administração condominial, com foco em organização operacional, rastreabilidade, execução com evidência e gestão multi-condomínio.",
+        "Proposta de valor do App Condo TDS para administração condominial, com foco em organização operacional, rastreabilidade, execução com evidência e gestão multi-condomínio.",
     )
     pdf.section("Mensagem principal")
     pdf.paragraph(
-        f"O App Condo Darly organiza a operação condominial para {CLIENT_NAME}, conectando moradores, zeladoria, síndico e administração em fluxos claros, rastreáveis e preparados para crescimento."
+        f"O App Condo TDS organiza a operação condominial para {CLIENT_NAME}, conectando moradores, zeladoria, síndico e administração em fluxos claros, rastreáveis e preparados para crescimento."
     )
     pdf.section("Valor entregue")
     for line in [
@@ -278,7 +278,7 @@ def build_client_one_pager_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         "One Pager Cliente",
-        "Resumo executivo da proposta de valor do App Condo Darly para apresentação comercial ao cliente.",
+        "Resumo executivo da proposta de valor do App Condo TDS para apresentação comercial ao cliente.",
     )
     pdf.section("O que resolve")
     for line in [
@@ -299,7 +299,7 @@ def build_client_one_pager_pdf() -> bytes:
     )
     pdf.section("Valor final")
     pdf.paragraph(
-        "O App Condo Darly entrega organização operacional, visibilidade e governança para uma administração condominial mais profissional."
+        "O App Condo TDS entrega organização operacional, visibilidade e governança para uma administração condominial mais profissional."
     )
     return pdf.build()
 
@@ -309,7 +309,7 @@ def build_client_html() -> str:
     <section class="grid">
       <article class="card">
         <h2>Visão da proposta</h2>
-        <p>O App Condo Darly foi desenhado para organizar a operação condominial de ponta a ponta. A proposta conecta morador, zeladoria, síndico, administrador e plataforma em jornadas separadas, porém integradas, com foco em controle, rastreabilidade e resposta mais rápida.</p>
+        <p>O App Condo TDS foi desenhado para organizar a operação condominial de ponta a ponta. A proposta conecta morador, zeladoria, síndico, administrador e plataforma em jornadas separadas, porém integradas, com foco em controle, rastreabilidade e resposta mais rápida.</p>
       </article>
       <article class="card">
         <h2>Valor entregue</h2>
@@ -365,7 +365,7 @@ def build_client_html() -> str:
     """
     return client_shell(
         "Apresentação Executiva ao Cliente",
-        f"Versão institucional preparada para {CLIENT_NAME}, com foco nas vantagens da proposta, no valor entregue e na capacidade do App Condo Darly de organizar e escalar a administração condominial.",
+        f"Versão institucional preparada para {CLIENT_NAME}, com foco nas vantagens da proposta, no valor entregue e na capacidade do App Condo TDS de organizar e escalar a administração condominial.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -405,14 +405,14 @@ def build_client_one_pager_html() -> str:
       <article class="card half">
         <h2>Valor final</h2>
         <div class="callout">
-          <p>O App Condo Darly entrega organização operacional, rastreabilidade, governança e base tecnológica para crescimento da administração condominial.</p>
+          <p>O App Condo TDS entrega organização operacional, rastreabilidade, governança e base tecnológica para crescimento da administração condominial.</p>
         </div>
       </article>
     </section>
     """
     return client_shell(
         "One Pager Cliente",
-        "Resumo executivo da proposta de valor do App Condo Darly para apresentação comercial ao cliente.",
+        "Resumo executivo da proposta de valor do App Condo TDS para apresentação comercial ao cliente.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )
@@ -423,7 +423,7 @@ def build_client_index_html() -> str:
     <section class="grid">
       <article class="card">
         <h2>Central de materiais do cliente</h2>
-        <p>Materiais institucionais preparados para apresentação comercial do App Condo Darly, com foco em proposta de valor, vantagens operacionais e leitura comercial para a cliente final.</p>
+        <p>Materiais institucionais preparados para apresentação comercial do App Condo TDS, com foco em proposta de valor, vantagens operacionais e leitura comercial para a cliente final.</p>
       </article>
       <article class="card half">
         <h2>O que esta apresentação destaca</h2>
@@ -450,7 +450,7 @@ def build_client_index_html() -> str:
     """
     return client_shell(
         "Central de Materiais do Cliente",
-        f"Índice central para apresentação comercial do App Condo Darly a {CLIENT_NAME}.",
+        f"Índice central para apresentação comercial do App Condo TDS a {CLIENT_NAME}.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
     )

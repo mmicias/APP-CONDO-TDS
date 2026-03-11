@@ -1,6 +1,6 @@
 # Proposta Comercial | Venda da Solução com 12 Meses de Manutenção e Consultoria
 
-## App Condo Darly
+## App Condo TDS
 
 Data de consolidação: 09/03/2026
 

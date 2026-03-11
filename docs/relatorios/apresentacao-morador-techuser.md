@@ -1,6 +1,6 @@
 # Apresentação ao Morador
 
-## App Condo Darly
+## App Condo TDS
 
 Data de consolidação: 08/03/2026
 
@@ -8,7 +8,7 @@ Público: Moradores do condomínio
 
 ## 1. O que o aplicativo entrega para o morador
 
-O App Condo Darly foi pensado para organizar a experiência do morador em um único lugar. Em vez de depender de conversas dispersas, grupos desorganizados e falta de histórico, a proposta é centralizar a vida condominial em um ambiente simples, rastreável e acessível pelo celular e pela web.
+O App Condo TDS foi pensado para organizar a experiência do morador em um único lugar. Em vez de depender de conversas dispersas, grupos desorganizados e falta de histórico, a proposta é centralizar a vida condominial em um ambiente simples, rastreável e acessível pelo celular e pela web.
 
 Na prática, o morador passa a ter em um único aplicativo:
 - informações do condomínio,
@@ -86,4 +86,4 @@ Na prática, o morador passa a ter em um único aplicativo:
 
 ## 7. Mensagem final
 
-O App Condo Darly entrega mais do que conveniência. Ele melhora a experiência do morador ao transformar informações dispersas em um ponto único de acesso, comunicação e acompanhamento, fortalecendo a relação entre moradores e administração.
+O App Condo TDS entrega mais do que conveniência. Ele melhora a experiência do morador ao transformar informações dispersas em um ponto único de acesso, comunicação e acompanhamento, fortalecendo a relação entre moradores e administração.

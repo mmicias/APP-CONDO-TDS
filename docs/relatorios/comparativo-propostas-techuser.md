@@ -1,6 +1,6 @@
 # Comparativo Executivo de Propostas
 
-## App Condo Darly
+## App Condo TDS
 
 Data: 09/03/2026
 

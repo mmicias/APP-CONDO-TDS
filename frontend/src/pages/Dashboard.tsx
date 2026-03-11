@@ -283,7 +283,7 @@ export const Dashboard = () => {
           <div className="bg-blue-600 p-2 rounded-lg text-white shadow-lg shadow-blue-100">
             <LayoutDashboard size={20} />
           </div>
-          <span className="font-bold text-slate-800 text-xl tracking-tight">CondoApp - Terra Do Sol</span>
+          <span className="font-bold text-slate-800 text-xl tracking-tight">Condo TDS</span>
         </div>
         <div className="flex flex-col items-end gap-2">
           <button

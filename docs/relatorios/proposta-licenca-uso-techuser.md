@@ -1,6 +1,6 @@
 # Proposta Comercial | Licença de Uso da Solução
 
-## App Condo Darly
+## App Condo TDS
 
 Data de consolidação: 09/03/2026
 
@@ -35,7 +35,7 @@ Escopo base:
 
 ## 3. Justificativa de valor
 
-Com base em referências públicas do mercado condominial, a faixa visível de recorrência gira em torno de R$ 1,30 a R$ 3,78 por unidade/mês. A proposta posiciona o App Condo Darly como solução premium-operacional, acima de aplicativos básicos e coerente com o nível de entrega:
+Com base em referências públicas do mercado condominial, a faixa visível de recorrência gira em torno de R$ 1,30 a R$ 3,78 por unidade/mês. A proposta posiciona o App Condo TDS como solução premium-operacional, acima de aplicativos básicos e coerente com o nível de entrega:
 
 - multi-condomínio;
 - módulos segmentados por perfil;

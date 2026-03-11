@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { readStorage, STORAGE_KEYS, writeStorage } from '../utils/storage';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
@@ -8,8 +9,6 @@ type ThemeContextData = {
   resolvedTheme: ResolvedTheme;
   setTheme: (theme: ThemePreference) => void;
 };
-
-const THEME_STORAGE_KEY = '@CondoApp:theme';
 
 const ThemeContext = createContext<ThemeContextData | undefined>(undefined);
 
@@ -31,7 +30,7 @@ function applyDocumentTheme(theme: ResolvedTheme) {
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemePreference>(() => {
     if (typeof window === 'undefined') return 'system';
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    const stored = readStorage(STORAGE_KEYS.theme);
     return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
   });
 
@@ -41,7 +40,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const nextResolvedTheme = resolveTheme(theme);
     setResolvedTheme(nextResolvedTheme);
     applyDocumentTheme(nextResolvedTheme);
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    writeStorage(STORAGE_KEYS.theme, theme);
   }, [theme]);
 
   useEffect(() => {

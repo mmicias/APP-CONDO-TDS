@@ -1,6 +1,6 @@
 # Proposta Comercial | Valores por Condomínio
 
-## App Condo Darly
+## App Condo TDS
 
 Data de consolidação: 09/03/2026
 

@@ -27,7 +27,7 @@ def resident_shell(title: str, subtitle: str, body: str, nav_html: str = "") -> 
 
 resident_detailed_md = f"""# Apresentação ao Morador
 
-## App Condo Darly
+## App Condo TDS
 
 Data de consolidação: {REPORT_DATE.strftime('%d/%m/%Y')}
 
@@ -35,7 +35,7 @@ Público: {AUDIENCE}
 
 ## 1. O que o aplicativo entrega para o morador
 
-O App Condo Darly foi pensado para organizar a experiência do morador em um único lugar. Em vez de depender de conversas dispersas, grupos desorganizados e falta de histórico, a proposta é centralizar a vida condominial em um ambiente simples, rastreável e acessível pelo celular e pela web.
+O App Condo TDS foi pensado para organizar a experiência do morador em um único lugar. Em vez de depender de conversas dispersas, grupos desorganizados e falta de histórico, a proposta é centralizar a vida condominial em um ambiente simples, rastreável e acessível pelo celular e pela web.
 
 Na prática, o morador passa a ter em um único aplicativo:
 - informações do condomínio,
@@ -113,13 +113,13 @@ Na prática, o morador passa a ter em um único aplicativo:
 
 ## 7. Mensagem final
 
-O App Condo Darly entrega mais do que conveniência. Ele melhora a experiência do morador ao transformar informações dispersas em um ponto único de acesso, comunicação e acompanhamento, fortalecendo a relação entre moradores e administração.
+O App Condo TDS entrega mais do que conveniência. Ele melhora a experiência do morador ao transformar informações dispersas em um ponto único de acesso, comunicação e acompanhamento, fortalecendo a relação entre moradores e administração.
 """
 
 
 resident_summary_md = f"""# One Pager Morador
 
-## App Condo Darly
+## App Condo TDS
 
 Data: {REPORT_DATE.strftime('%d/%m/%Y')}
 
@@ -144,7 +144,7 @@ Público: {AUDIENCE}
 
 ### Mensagem central
 
-O App Condo Darly centraliza a rotina do condomínio e melhora a comunicação entre moradores, administração e operação, com mais organização, visibilidade e praticidade.
+O App Condo TDS centraliza a rotina do condomínio e melhora a comunicação entre moradores, administração e operação, com mais organização, visibilidade e praticidade.
 """
 
 
@@ -153,11 +153,11 @@ def build_resident_pdf() -> bytes:
     pdf.new_page()
     pdf.title(
         "Apresentação ao Morador",
-        "Visão institucional do valor entregue pelo App Condo Darly para o dia a dia do morador, com foco em comunicação, centralização de informações e relacionamento com a administração do condomínio.",
+        "Visão institucional do valor entregue pelo App Condo TDS para o dia a dia do morador, com foco em comunicação, centralização de informações e relacionamento com a administração do condomínio.",
     )
     pdf.section("Mensagem principal")
     pdf.paragraph(
-        "O App Condo Darly concentra em um só lugar as informações, os contatos e os canais de atendimento do condomínio, reduzindo ruído e facilitando a vida do morador."
+        "O App Condo TDS concentra em um só lugar as informações, os contatos e os canais de atendimento do condomínio, reduzindo ruído e facilitando a vida do morador."
     )
     pdf.section("Benefícios percebidos")
     for line in [
@@ -190,7 +190,7 @@ def build_resident_html() -> str:
     <section class=\"grid\">
       <article class=\"card\">
         <h2>Por que centralizar as informações do condomínio</h2>
-        <p>O App Condo Darly organiza em um único lugar os avisos, os contatos, as ocorrências, a ouvidoria, os serviços úteis e as informações do dia a dia condominial. O objetivo é reduzir ruído, facilitar o acesso e melhorar a relação entre morador e administração.</p>
+        <p>O App Condo TDS organiza em um único lugar os avisos, os contatos, as ocorrências, a ouvidoria, os serviços úteis e as informações do dia a dia condominial. O objetivo é reduzir ruído, facilitar o acesso e melhorar a relação entre morador e administração.</p>
       </article>
       <article class=\"card half\">
         <h2>Benefícios diretos para o morador</h2>
@@ -235,14 +235,14 @@ def build_resident_html() -> str:
       <article class=\"card\">
         <div class=\"callout\">
           <strong>Mensagem central</strong>
-          <p>O App Condo Darly transforma a experiência do morador ao centralizar a comunicação e as informações do condomínio em um ambiente único, simples e acessível.</p>
+          <p>O App Condo TDS transforma a experiência do morador ao centralizar a comunicação e as informações do condomínio em um ambiente único, simples e acessível.</p>
         </div>
       </article>
     </section>
     <div class=\"footer\">Material institucional preparado para comunicação com moradores e apresentação do valor percebido da solução.</div>
     """
     return resident_shell(
-        f"{TITLE_PREFIX} | App Condo Darly",
+        f"{TITLE_PREFIX} | App Condo TDS",
         "Benefícios de centralizar informações, comunicação e atendimento em um único aplicativo para o morador.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
@@ -266,7 +266,7 @@ def build_resident_one_pager_html() -> str:
     <div class=\"footer\">Resumo institucional voltado ao público morador.</div>
     """
     return resident_shell(
-        "One-pager | App Condo Darly para Moradores",
+        "One-pager | App Condo TDS para Moradores",
         "Resumo dos benefícios de centralizar a vida condominial em um único ambiente digital.",
         body,
         nav_html='<div class="topnav"><a href="central-apresentacoes-techuser.html">Voltar para a tela principal</a></div>',
@@ -316,7 +316,7 @@ def build_resident_central_html() -> str:
     <section class=\"hero\">
       <div class=\"eyebrow\"><img src=\"{base.logo_data_uri}\" alt=\"TechUser logo\"> <span>TechUser Technology</span></div>
       <h1>Central de Materiais do Morador</h1>
-      <p>Materiais institucionais para apresentar ao morador o valor do App Condo Darly como ponto único de informação, comunicação e relacionamento com o condomínio.</p>
+      <p>Materiais institucionais para apresentar ao morador o valor do App Condo TDS como ponto único de informação, comunicação e relacionamento com o condomínio.</p>
       <div class=\"meta\">
         <div class=\"pill\">Emitido em {REPORT_DATE.strftime('%d/%m/%Y')}</div>
         <div class=\"pill\">Público: {AUDIENCE}</div>
@@ -372,7 +372,7 @@ def main() -> None:
         "Resumo institucional dos principais benefícios de centralizar a comunicação e as informações do condomínio em um único aplicativo.",
     )
     one_pager_pdf.paragraph(
-        "O App Condo Darly reúne avisos, ocorrências, ouvidoria, contatos e informações úteis em um único ambiente digital para simplificar a rotina do morador."
+        "O App Condo TDS reúne avisos, ocorrências, ouvidoria, contatos e informações úteis em um único ambiente digital para simplificar a rotina do morador."
     )
     one_pager_pdf.section("Benefícios principais")
     for line in [

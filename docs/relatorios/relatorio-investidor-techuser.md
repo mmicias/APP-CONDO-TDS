@@ -1,6 +1,6 @@
 # Relatório Executivo para Investidor
 
-## TECHUSER TECHNOLOGY | App Condo Darly
+## TECHUSER TECHNOLOGY | App Condo TDS
 
 Destinatário: Djeidson Pierre
 
@@ -10,7 +10,7 @@ Destinatário: Djeidson Pierre
 
 ## Mensagem principal
 
-O App Condo Darly já possui base técnica e arquitetura compatíveis com uma operação multi-condomínio. Para absorver o crescimento acelerado de **10 condomínios com 300 unidades**, o envelope financeiro recomendado para produção é de **US$ 458.50 por mês**, mantendo o ambiente de homologação ativo e governando o WhatsApp como canal premium.
+O App Condo TDS já possui base técnica e arquitetura compatíveis com uma operação multi-condomínio. Para absorver o crescimento acelerado de **10 condomínios com 300 unidades**, o envelope financeiro recomendado para produção é de **US$ 458.50 por mês**, mantendo o ambiente de homologação ativo e governando o WhatsApp como canal premium.
 
 ## O que está sendo financiado
 

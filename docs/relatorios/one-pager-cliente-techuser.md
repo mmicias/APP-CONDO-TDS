@@ -1,6 +1,6 @@
 # One Pager Cliente
 
-## App Condo Darly
+## App Condo TDS
 
 Data: 08/03/2026
 
@@ -22,4 +22,4 @@ Destinatária: Darly Leal
 
 ### Valor da proposta
 
-O App Condo Darly entrega organização operacional, governança, execução com evidência e escala para administração condominial.
+O App Condo TDS entrega organização operacional, governança, execução com evidência e escala para administração condominial.

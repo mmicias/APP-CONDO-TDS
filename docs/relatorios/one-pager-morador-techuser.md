@@ -1,6 +1,6 @@
 # One Pager Morador
 
-## App Condo Darly
+## App Condo TDS
 
 Data: 08/03/2026
 
@@ -25,4 +25,4 @@ Público: Moradores do condomínio
 
 ### Mensagem central
 
-O App Condo Darly centraliza a rotina do condomínio e melhora a comunicação entre moradores, administração e operação, com mais organização, visibilidade e praticidade.
+O App Condo TDS centraliza a rotina do condomínio e melhora a comunicação entre moradores, administração e operação, com mais organização, visibilidade e praticidade.

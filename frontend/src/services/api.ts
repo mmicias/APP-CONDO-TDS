@@ -1,6 +1,7 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
 
 import { getLoginRouteForRole } from '../utils/access';
+import { readStorage, removeStorage, STORAGE_KEYS } from '../utils/storage';
 
 function isAuthenticationRequest(url: string) {
   return (
@@ -12,7 +13,7 @@ function isAuthenticationRequest(url: string) {
 
 function resolveLoginPathFromStoredUser() {
   try {
-    const rawUser = localStorage.getItem('@CondoApp:user');
+    const rawUser = readStorage(STORAGE_KEYS.user);
     const role = rawUser ? JSON.parse(rawUser)?.role : '';
     return getLoginRouteForRole(role);
   } catch {
@@ -46,7 +47,7 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('@CondoApp:token');
+    const token = readStorage(STORAGE_KEYS.token);
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -61,8 +62,8 @@ api.interceptors.response.use(
     const requestUrl = String(error.config?.url || '');
     if (error.response?.status === 401 && !isAuthenticationRequest(requestUrl)) {
       const loginPath = resolveLoginPathFromStoredUser();
-      localStorage.removeItem('@CondoApp:token');
-      localStorage.removeItem('@CondoApp:user');
+      removeStorage(STORAGE_KEYS.token);
+      removeStorage(STORAGE_KEYS.user);
       if (window.location.pathname !== loginPath) {
         window.location.href = loginPath;
       }
