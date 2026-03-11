@@ -17,11 +17,8 @@ import {
   LifeBuoy,
   LogOut,
   Megaphone,
-  MessageCircle,
-  Phone,
   PackageOpen,
   Settings,
-  ShieldCheck,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -29,6 +26,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { WeatherClockWidget } from '../components/WeatherClockWidget';
+import { PortalSupportPanel } from '../components/PortalSupportPanel';
 import {
   FEATURE_CAMERA_MODULE,
   FEATURE_ESTOQUE_MODULE,
@@ -37,8 +35,7 @@ import {
 } from '../utils/features';
 import { listarCondominiosAcessiveis, setSelectedTenantId } from '../services/condominios';
 import { isAdminLikeRole } from '../utils/access';
-import { TelefoneUtil, TelefonesUteisService } from '../services/telefonesUteis';
-import { buildPortalConfig, getPortalConfigFallback, PortalConfig } from '../utils/portalConfig';
+import { usePortalConfig } from '../hooks/usePortalConfig';
 
 interface Comunicado {
   id: string;
@@ -89,18 +86,6 @@ type ProfessionalDashboardData = {
   condominios: ProfessionalDashboardCondominio[];
 };
 
-function onlyDigits(value: string) {
-  return value.replace(/\D/g, '');
-}
-
-function resolveWhatsappHref(value: string) {
-  const trimmed = value.trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed;
-  }
-  return `https://wa.me/${onlyDigits(trimmed)}`;
-}
-
 function comunicadoTypeClass(tipo: string) {
   if (tipo === 'URGENTE') return 'border-red-500 bg-red-50';
   if (tipo === 'MANUTENCAO') return 'border-amber-500 bg-amber-50';
@@ -131,7 +116,7 @@ export const Dashboard = () => {
   const [accessibleTenants, setAccessibleTenants] = useState<Array<{ id: string; nome: string }>>([]);
   const [switchingTenant, setSwitchingTenant] = useState(false);
   const [professionalDashboard, setProfessionalDashboard] = useState<ProfessionalDashboardData | null>(null);
-  const [portalConfig, setPortalConfig] = useState<PortalConfig>(() => getPortalConfigFallback());
+  const portalConfig = usePortalConfig(user?.id, user?.tenantId);
 
   const loadDashboardData = async () => {
     try {
@@ -218,31 +203,6 @@ export const Dashboard = () => {
 
     void loadAccessibleTenants();
   }, [isAdminScope, user?.id, user?.tenantId]);
-
-  useEffect(() => {
-    const loadPortalConfig = async () => {
-      if (!user) {
-        setPortalConfig(getPortalConfigFallback());
-        return;
-      }
-
-      try {
-        const response = await TelefonesUteisService.listar();
-        const items = Array.isArray(response.data) ? (response.data as TelefoneUtil[]) : [];
-        setPortalConfig(buildPortalConfig(items));
-      } catch (error) {
-        console.error('Erro ao carregar configuração pública do condomínio:', error);
-        setPortalConfig(getPortalConfigFallback());
-      }
-    };
-
-    void loadPortalConfig();
-  }, [user?.id, user?.tenantId]);
-
-  const hasPublicUtilityContent =
-    portalConfig.reportPhones.length > 0 ||
-    portalConfig.emergencyPhones.length > 0 ||
-    portalConfig.usefulLinks.length > 0;
 
   const handleSwitchTenant = async (nextTenantId: string) => {
     if (!nextTenantId || nextTenantId === user?.tenantId) return;
@@ -375,7 +335,7 @@ export const Dashboard = () => {
           </section>
         )}
 
-        {FEATURE_WEATHER_WIDGET && <WeatherClockWidget className="mb-8" />}
+        {FEATURE_WEATHER_WIDGET && user?.role === 'MORADOR' && <WeatherClockWidget className="mb-8" />}
 
         {isProfessionalDashboard && professionalDashboard && (
           <section className="mb-8 rounded-[2.5rem] border border-fuchsia-100 bg-white p-6 shadow-sm">
@@ -740,123 +700,7 @@ export const Dashboard = () => {
           </section>
         </div>
 
-        {user?.role === 'MORADOR' && portalConfig.whatsappChannels.length > 0 && (
-          <section className="mt-8">
-            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 px-2">
-              <Phone size={14} className="text-blue-600" /> Canais de Contato
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {portalConfig.whatsappChannels.map((canal) => (
-                <a
-                  key={canal.label}
-                  href={resolveWhatsappHref(canal.value)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-green-500 transition-all group"
-                >
-                  <div className="bg-green-100 p-2 rounded-xl text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
-                    <MessageCircle size={20} />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-[9px] font-black text-slate-400 uppercase">WhatsApp</span>
-                    <span className="text-xs font-bold text-slate-700">{canal.label}</span>
-                    {canal.subtitle && <span className="text-[11px] text-slate-500">{canal.subtitle}</span>}
-                  </div>
-                </a>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {user?.role === 'MORADOR' && hasPublicUtilityContent && (
-          <section className="mt-8 rounded-3xl border border-slate-200 bg-slate-100/70 p-4 md:p-5">
-            <div className="mb-4">
-              <h3 className="text-[11px] font-black text-slate-700 uppercase tracking-[0.2em] flex items-center gap-2">
-                <ShieldCheck size={14} className="text-red-600" /> Utilidade Pública
-              </h3>
-              <p className="text-[11px] text-slate-500 mt-1">
-                Dados públicos configuráveis por condomínio para contatos, emergências e links de serviço.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              <article className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
-                <h4 className="text-sm font-black text-slate-800 mb-3">Disk Denúncias</h4>
-                <div className="space-y-2">
-                  {portalConfig.reportPhones.length === 0 && (
-                    <p className="text-xs text-slate-500">Nenhum contato público configurado.</p>
-                  )}
-                  {portalConfig.reportPhones.map((item) => (
-                    <a
-                      key={item.label}
-                      href={`tel:${onlyDigits(item.value)}`}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 hover:bg-amber-100 transition-all"
-                    >
-                      <div>
-                        <p className="text-xs font-bold text-slate-700">{item.label}</p>
-                        <p className="text-[11px] text-slate-500">{item.subtitle || item.value}</p>
-                      </div>
-                      <AlertCircle size={16} className="text-amber-600" />
-                    </a>
-                  ))}
-                </div>
-              </article>
-
-              <article className="bg-red-50 border border-red-200 rounded-3xl p-3 shadow-sm">
-                <h4 className="text-xs font-black text-red-700 mb-2">Contatos de Emergência</h4>
-                <div className="space-y-1.5">
-                  {portalConfig.emergencyPhones.length === 0 && (
-                    <p className="rounded-md bg-white px-2 py-2 text-[11px] text-slate-500">
-                      Nenhum contato de emergência configurado.
-                    </p>
-                  )}
-                  {portalConfig.emergencyPhones.map((item) => (
-                    <a
-                      key={item.label}
-                      href={`tel:${onlyDigits(item.value)}`}
-                      className="flex items-center justify-between gap-1.5 rounded-md border border-red-200 bg-white px-2 py-1.5 hover:bg-red-50 transition-all"
-                    >
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-700 leading-tight">{item.label}</p>
-                        <p className="text-[9px] text-slate-500 leading-tight">{item.subtitle || item.value}</p>
-                      </div>
-                      <span className="text-[9px] font-black text-red-600 uppercase border border-red-200 rounded px-1.5 py-0.5">
-                        Ligar
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </article>
-
-              <article className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
-                <h4 className="text-sm font-black text-slate-800 mb-2">Links Úteis</h4>
-                <p className="text-[11px] text-slate-500 mb-3">
-                  Serviços e referências públicas configuradas para o condomínio ativo.
-                </p>
-                <div className="space-y-2">
-                  {portalConfig.usefulLinks.length === 0 && (
-                    <p className="text-xs text-slate-500">Nenhum link útil configurado.</p>
-                  )}
-                  {portalConfig.usefulLinks.map((item) => (
-                    <a
-                      key={item.label}
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 hover:bg-blue-100 transition-all"
-                    >
-                      <span className="text-xs font-bold text-slate-700">
-                        {item.label}
-                        {item.subtitle ? ` · ${item.subtitle}` : ''}
-                      </span>
-                      <ArrowRight size={14} className="text-blue-600" />
-                    </a>
-                  ))}
-                </div>
-              </article>
-            </div>
-          </section>
-        )}
+        {user?.role === 'MORADOR' && <PortalSupportPanel portalConfig={portalConfig} audience="MORADOR" />}
       </main>
     </div>
   );

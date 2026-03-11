@@ -1,13 +1,16 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Bell, CalendarDays, ClipboardList, LogOut, PackagePlus, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { PortalSupportPanel } from '../components/PortalSupportPanel';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { WeatherClockWidget } from '../components/WeatherClockWidget';
 import { FEATURE_ESTOQUE_MODULE, FEATURE_THEME_TOGGLE, FEATURE_WEATHER_WIDGET } from '../utils/features';
+import { usePortalConfig } from '../hooks/usePortalConfig';
 
 export const ZeladorDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const portalConfig = usePortalConfig(user?.id, user?.tenantId);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-10">
@@ -122,6 +125,8 @@ export const ZeladorDashboard = () => {
             </p>
           </Link>
         </section>
+
+        <PortalSupportPanel portalConfig={portalConfig} audience="ZELADOR" />
       </main>
     </div>
   );

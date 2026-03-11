@@ -174,6 +174,9 @@ tel_patch_code=$(curl -s -o /tmp/qa_tel_patch.json -w "%{http_code}" -X PATCH "$
   -d '{"nome":"Administracao QA Atualizada","profissao":"Atendimento 24h"}')
 check_code "Telefones uteis update" "$tel_patch_code" "200"
 
+tel_list_zelador_code=$(curl -s -o /tmp/qa_tel_list_zelador.json -w "%{http_code}" "$API/telefones-uteis" -H "Authorization: Bearer $Z_TOKEN")
+check_code "Telefones uteis list zelador" "$tel_list_zelador_code" "200"
+
 # Users
 users_admin_code=$(curl -s -o /tmp/qa_users_admin.json -w "%{http_code}" "$API/users" -H "Authorization: Bearer $ADMIN_TOKEN")
 check_code "Users list admin" "$users_admin_code" "200"

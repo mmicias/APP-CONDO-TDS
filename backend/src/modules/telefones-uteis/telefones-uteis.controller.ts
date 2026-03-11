@@ -13,7 +13,7 @@ export class TelefonesUteisController {
   constructor(private readonly service: TelefonesUteisService) {}
 
   @Get()
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR', 'ZELADOR')
   findAll(@Req() req: any) {
     return this.service.findAll(req.user.tenantId);
   }

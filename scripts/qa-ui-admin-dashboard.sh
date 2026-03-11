@@ -12,6 +12,8 @@ FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
 LAZER_FILE="${LAZER_FILE:-frontend/src/pages/LazerCondominio.tsx}"
 TELEFONES_FILE="${TELEFONES_FILE:-frontend/src/pages/AdminTelefonesUteis.tsx}"
 PORTAL_CONFIG_FILE="${PORTAL_CONFIG_FILE:-frontend/src/utils/portalConfig.ts}"
+PORTAL_SUPPORT_FILE="${PORTAL_SUPPORT_FILE:-frontend/src/components/PortalSupportPanel.tsx}"
+PORTAL_HOOK_FILE="${PORTAL_HOOK_FILE:-frontend/src/hooks/usePortalConfig.ts}"
 
 PASS=0
 FAIL=0
@@ -139,6 +141,16 @@ if [ ! -f "$PORTAL_CONFIG_FILE" ]; then
   exit 1
 fi
 
+if [ ! -f "$PORTAL_SUPPORT_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $PORTAL_SUPPORT_FILE"
+  exit 1
+fi
+
+if [ ! -f "$PORTAL_HOOK_FILE" ]; then
+  echo "[FAIL] Arquivo nao encontrado: $PORTAL_HOOK_FILE"
+  exit 1
+fi
+
 echo "== QA UI Dashboard Admin =="
 echo "Arquivo: $DASHBOARD_FILE"
 
@@ -150,9 +162,7 @@ check_contains "Card topo Lista de Moradores" "Lista de Moradores"
 check_contains "Card topo Tarefas de Zeladores" "Tarefas de Zeladores"
 check_contains "Atalho Criar Usuarios vai para rota propria" "to=\"/admin/usuarios\""
 check_contains "Atalho Central de Solicitações vai para rota propria" "to=\"/admin/solicitacoes\""
-check_contains "Dashboard carrega telefones uteis por tenant" "TelefonesUteisService.listar()"
-check_contains "Dashboard compoe portal config" "buildPortalConfig(items)"
-check_contains "Dashboard usa fallback do portal" "getPortalConfigFallback()"
+check_contains "Dashboard usa hook tenant-aware do portal" "usePortalConfig(user?.id, user?.tenantId)"
 check_contains "Atalho Contatos e Links presente no dashboard" "to=\"/admin/telefones-uteis\""
 check_contains "Atalho Contatos e Links rotulado no dashboard" "Contatos e Links"
 check_not_contains "Dashboard sem grupo Terra Do Sol hardcoded" "Terra Do Sol Moradores"
@@ -203,7 +213,7 @@ check_contains_in_file "$DASHBOARD_FILE" "Dashboard admin rota para cameras" "to
 check_contains_in_file "$DASHBOARD_FILE" "Dashboard morador mostra cameras principais" "Câmeras Principais"
 check_not_contains "Modal Criar Usuarios e Status removido" "Criar Usuários e Status"
 check_contains "Widget clima/hora importado no dashboard" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
-check_contains "Dashboard controla widget clima por feature flag" "FEATURE_WEATHER_WIDGET && <WeatherClockWidget className=\"mb-8\" />"
+check_contains "Dashboard morador controla widget clima por feature flag" "FEATURE_WEATHER_WIDGET && user?.role === 'MORADOR' && <WeatherClockWidget className=\"mb-8\" />"
 check_contains_in_file "$CONDOMINIO_FILE" "Pagina de configuracoes do condominio declarada" "Configurações do Condomínio"
 check_contains_in_file "$CONDOMINIO_FILE" "Admin condominio carrega endpoint current" "api.get('/condominios/current')"
 check_contains_in_file "$CONDOMINIO_FILE" "Admin condominio atualiza endpoint current" "api.patch('/condominios/current', payload)"
@@ -212,6 +222,12 @@ check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos lista endpoint tena
 check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos cria item" "TelefonesUteisService.criar"
 check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos atualiza item" "TelefonesUteisService.atualizar"
 check_contains_in_file "$TELEFONES_FILE" "Pagina de contatos remove item" "TelefonesUteisService.remover"
+check_contains_in_file "$PORTAL_SUPPORT_FILE" "Painel de apoio declara disk denuncias" "Disk Denúncias"
+check_contains_in_file "$PORTAL_SUPPORT_FILE" "Painel de apoio declara emergência" "Emergência"
+check_contains_in_file "$PORTAL_SUPPORT_FILE" "Painel de apoio declara links úteis" "Links Úteis"
+check_contains_in_file "$PORTAL_SUPPORT_FILE" "Painel de apoio organiza canais do condominio" "Canais do Condomínio"
+check_contains_in_file "$PORTAL_HOOK_FILE" "Hook do portal usa service tenant-aware" "TelefonesUteisService.listar()"
+check_contains_in_file "$PORTAL_HOOK_FILE" "Hook do portal usa fallback" "getPortalConfigFallback()"
 check_contains_in_file "$PORTAL_CONFIG_FILE" "Portal config aceita aliases de categorias" "CATEGORY_ALIASES"
 check_contains_in_file "$PORTAL_CONFIG_FILE" "Portal config separa contatos de emergencia" "EMERGENCY_PHONE"
 check_contains_in_file "$WEATHER_WIDGET_FILE" "Widget unificado exibe bloco de clima atual" "Clima agora"

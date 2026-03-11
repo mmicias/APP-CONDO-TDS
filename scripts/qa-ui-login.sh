@@ -192,7 +192,7 @@ check_contains "$THEME_TOGGLE_FILE" "Theme toggle exibe tema resolvido" "{resolv
 check_not_contains "$THEME_TOGGLE_FILE" "Toggle antigo binario removido" "setTheme(isDark ? 'light' : 'dark')"
 
 check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard admin integra widget de clima/hora" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
-check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard admin renderiza widget de clima por feature flag" "FEATURE_WEATHER_WIDGET && <WeatherClockWidget className=\"mb-8\" />"
+check_contains "$ADMIN_DASHBOARD_FILE" "Dashboard morador renderiza widget de clima por feature flag" "FEATURE_WEATHER_WIDGET && user?.role === 'MORADOR' && <WeatherClockWidget className=\"mb-8\" />"
 check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador integra widget de clima/hora" "import { WeatherClockWidget } from '../components/WeatherClockWidget';"
 check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador renderiza widget de clima por feature flag" "FEATURE_WEATHER_WIDGET && <WeatherClockWidget className=\"mb-8\" />"
 check_contains "$WEATHER_WIDGET_FILE" "Widget unificado exibe clima atual" "Clima agora"
