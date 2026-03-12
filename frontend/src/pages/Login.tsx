@@ -409,7 +409,7 @@ const PortalLoginCard = ({
   return (
     <div
       className={`rounded-2xl border bg-white/90 shadow-sm transition-all overflow-hidden ${
-        active ? 'border-amber-400 shadow-amber-200/70 shadow-lg' : 'border-slate-200'
+        active ? 'border-blue-400 shadow-blue-200/70 shadow-lg' : 'border-slate-200'
       }`}
     >
       <button
@@ -418,7 +418,7 @@ const PortalLoginCard = ({
         onClick={onActivate}
         aria-expanded={active}
         aria-controls={panelId}
-        className={`w-full text-left p-4 sm:p-5 transition-colors ${active ? 'login-portal-trigger-active bg-amber-50/80' : 'hover:bg-amber-50/40'}`}
+        className={`w-full text-left p-4 sm:p-5 transition-colors ${active ? 'login-portal-trigger-active bg-blue-50/80' : 'hover:bg-blue-50/40'}`}
       >
         <div className="flex items-start justify-between gap-3 mb-1">
           <div className="flex items-center gap-2 min-w-0">
@@ -434,7 +434,7 @@ const PortalLoginCard = ({
           </div>
           <span
             className={`text-[10px] sm:text-[11px] font-semibold rounded-full px-2 py-1 border shrink-0 ${
-              active ? 'login-portal-badge-active text-amber-900 bg-amber-100 border-amber-300' : 'text-slate-600 bg-slate-100 border-slate-200'
+              active ? 'login-portal-badge-active text-blue-900 bg-blue-100 border-blue-300' : 'text-slate-600 bg-slate-100 border-slate-200'
             }`}
           >
             {visibility}
@@ -455,7 +455,7 @@ const PortalLoginCard = ({
                 aria-pressed={moradorMethod === 'PHONE_OTP'}
                 className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                   moradorMethod === 'PHONE_OTP'
-                    ? 'bg-amber-700 text-white'
+                    ? 'bg-blue-700 text-white'
                     : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -467,7 +467,7 @@ const PortalLoginCard = ({
                 aria-pressed={moradorMethod === 'EMAIL'}
                 className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                   moradorMethod === 'EMAIL'
-                    ? 'bg-amber-700 text-white'
+                    ? 'bg-blue-700 text-white'
                     : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -510,7 +510,7 @@ const PortalLoginCard = ({
                           onClick={() => setOtpChannel(channel)}
                           className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
                             otpChannel === channel
-                              ? 'border-amber-400 bg-amber-50 text-amber-800'
+                              ? 'border-blue-400 bg-blue-50 text-blue-800'
                               : 'border-slate-200 text-slate-700 hover:border-slate-300'
                           }`}
                         >
@@ -534,14 +534,14 @@ const PortalLoginCard = ({
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all focus:border-amber-500 focus:ring-4 focus:ring-amber-100"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isOtpRequestLoading || otpRetryAfterSec > 0 || !tenantId}
-                  className="w-full bg-amber-700 hover:bg-amber-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                  className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {isOtpRequestLoading ? (
                     <Loader2 className="animate-spin" size={20} />
@@ -558,7 +558,7 @@ const PortalLoginCard = ({
 
             {otpStep === 'VERIFY' && (
               <form onSubmit={onOtpVerifySubmit} className="space-y-4">
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
                   <p className="font-medium">{otpInfo || 'Código enviado. Digite abaixo para entrar.'}</p>
                   <p className="mt-1 text-xs">
                     Expira em {formatTimer(otpExpiresInSec)}
@@ -579,14 +579,14 @@ const PortalLoginCard = ({
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all tracking-[0.3em] text-center text-lg focus:border-amber-500 focus:ring-4 focus:ring-amber-100"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all tracking-[0.3em] text-center text-lg focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isOtpVerifyLoading || !tenantId}
-                  className="w-full bg-amber-700 hover:bg-amber-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                  className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {isOtpVerifyLoading ? <Loader2 className="animate-spin" size={20} /> : 'Validar Código e Entrar'}
                 </button>
@@ -608,7 +608,7 @@ const PortalLoginCard = ({
                     type="button"
                     disabled={otpRetryAfterSec > 0 || isOtpRequestLoading}
                     onClick={onResendOtp}
-                    className="text-sm font-semibold text-amber-700 hover:text-amber-800 disabled:text-slate-400"
+                    className="text-sm font-semibold text-blue-700 hover:text-blue-800 disabled:text-slate-400"
                   >
                     Reenviar código
                   </button>
@@ -642,7 +642,7 @@ const PortalLoginCard = ({
                   className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
                     errors.identifier
                       ? 'border-red-500 focus:ring-red-200'
-                      : 'border-slate-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-100'
+                      : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
                   }`}
                 />
               </div>
@@ -666,7 +666,7 @@ const PortalLoginCard = ({
                   className={`w-full pl-10 pr-12 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
                     errors.password
                       ? 'border-red-500 focus:ring-red-200'
-                      : 'border-slate-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-100'
+                      : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
                   }`}
                 />
                 <button
@@ -684,7 +684,7 @@ const PortalLoginCard = ({
             <button
               type="submit"
               disabled={isLoading || (requiresTenant && !tenantId)}
-              className="w-full bg-amber-700 hover:bg-amber-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+              className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {isLoading ? <Loader2 className="animate-spin" size={20} /> : `Entrar no ${label}`}
             </button>
@@ -695,7 +695,7 @@ const PortalLoginCard = ({
           {FEATURE_MORADOR_PORTAL && FEATURE_MORADOR_MODULE && role === 'MORADOR' && (
             <p className="text-sm text-slate-500">
               Ainda não tem uma conta?
-              <Link to="/register" className="ml-1 text-amber-700 font-bold hover:underline">
+              <Link to="/register" className="ml-1 text-blue-700 font-bold hover:underline">
                 Cadastre-se aqui
               </Link>
             </p>
@@ -704,7 +704,7 @@ const PortalLoginCard = ({
             Esqueceu a senha?
             <Link
               to="/recuperar-senha"
-              className="ml-1 text-sm font-bold text-amber-700 hover:underline transition-colors tracking-tighter"
+              className="ml-1 text-sm font-bold text-blue-700 hover:underline transition-colors tracking-tighter"
             >
               Recupere aqui
             </Link>
@@ -774,14 +774,14 @@ const LoginPageLayout = ({
   const selectedCondominio = condominios.find((item) => item.id === selectedTenantId);
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-stone-950 via-amber-50 to-stone-200 px-4 py-5 sm:py-8">
-      <div className="mx-auto max-w-6xl rounded-3xl border border-amber-200/80 bg-white/90 shadow-2xl backdrop-blur-sm overflow-hidden">
+    <div className="min-h-dvh bg-gradient-to-br from-slate-950 via-blue-50 to-slate-200 px-4 py-5 sm:py-8">
+      <div className="mx-auto max-w-6xl rounded-3xl border border-blue-200/80 bg-white/90 shadow-2xl backdrop-blur-sm overflow-hidden">
         <div className="grid lg:grid-cols-[1.05fr_1.2fr]">
-          <section className="relative bg-[linear-gradient(160deg,#1c1208_0%,#38200e_46%,#0f172a_100%)] px-5 py-8 sm:px-8 sm:py-10 text-white">
-            <div className="absolute -top-16 -left-16 h-48 w-48 rounded-full bg-amber-400/25 blur-3xl" />
-            <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-orange-500/20 blur-3xl" />
+          <section className="relative bg-[linear-gradient(160deg,#081225_0%,#0f2f63_46%,#0f172a_100%)] px-5 py-8 sm:px-8 sm:py-10 text-white">
+            <div className="absolute -top-16 -left-16 h-48 w-48 rounded-full bg-blue-400/25 blur-3xl" />
+            <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-cyan-500/20 blur-3xl" />
             <div className="relative">
-              <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-amber-200/20 bg-amber-100/10 text-amber-100">
+              <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-blue-200/20 bg-blue-100/10 text-blue-100">
                 <Building2 size={24} />
               </div>
               <h1 className="text-2xl sm:text-3xl font-black leading-tight">
@@ -795,7 +795,7 @@ const LoginPageLayout = ({
 
           <section className="p-4 sm:p-6 lg:p-8">
             <div className="text-center mb-6 sm:mb-8">
-              <div className="bg-amber-700 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4 shadow-lg shadow-amber-200/50">
+              <div className="bg-blue-700 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-200/50">
                 <Lock className="text-white" size={24} />
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-slate-800">{headline}</h2>
@@ -814,7 +814,7 @@ const LoginPageLayout = ({
                   setSelectedTenantIdState(nextTenantId);
                   setSelectedTenantId(nextTenantId);
                 }}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition-all focus:border-amber-500 focus:ring-4 focus:ring-amber-100 disabled:opacity-70"
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
               >
                 {condominios.length === 0 ? (
                   <option value="">
@@ -858,7 +858,7 @@ const LoginPageLayout = ({
                     <Link
                       key={link.to}
                       to={link.to}
-                      className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-amber-300 hover:text-amber-800"
+                      className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
                     >
                       {link.label}
                     </Link>

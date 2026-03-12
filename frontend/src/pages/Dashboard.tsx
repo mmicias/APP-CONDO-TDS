@@ -601,95 +601,95 @@ export const Dashboard = () => {
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                 {isAdminScope ? <Settings size={14} /> : <Home size={14} />} {isAdminScope ? 'Serviços do Condomínio' : 'Meu Apartamento'}
               </h3>
-              <div className="flex gap-6">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
                 {isAdminScope ? (
                   <>
                     {FEATURE_CAMERA_MODULE && (
-                      <Link to="/cameras" className="flex flex-col items-center gap-2 group">
+                      <Link to="/cameras" className="flex min-w-0 flex-col items-center gap-2 group">
                         <div className="dashboard-icon-chip w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
                           <Camera size={20} />
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">Câmeras</span>
+                        <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Câmeras</span>
                       </Link>
                     )}
 
-                    <Link to="/zeladoria" className="flex flex-col items-center gap-2 group">
+                    <Link to="/zeladoria" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:bg-blue-600 group-hover:text-white transition-all">
                         <Wrench size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Zeladoria</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Zeladoria</span>
                     </Link>
 
-                    <Link to="/zeladoria" className="flex flex-col items-center gap-2 group">
+                    <Link to="/zeladoria" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-violet-50 border border-violet-100 rounded-2xl flex items-center justify-center text-violet-600 shadow-sm group-hover:bg-violet-600 group-hover:text-white transition-all">
                         <ClipboardList size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Criar Rotina</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Criar Rotina</span>
                     </Link>
 
-                    <Link to="/admin/servicos-agendados" className="flex flex-col items-center gap-2 group">
+                    <Link to="/admin/servicos-agendados" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition-all">
                         <CalendarClock size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Serviços Agendados</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Serviços Agendados</span>
                     </Link>
 
-                    <Link to="/lazer" className="flex flex-col items-center gap-2 group">
+                    <Link to="/lazer" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-700 shadow-sm group-hover:bg-cyan-600 group-hover:text-white transition-all">
                         <Droplets size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Lazer</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Lazer</span>
                     </Link>
 
-                    <Link to="/admin/condominio" className="flex flex-col items-center gap-2 group">
+                    <Link to="/admin/condominio" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center text-slate-700 shadow-sm group-hover:bg-slate-800 group-hover:text-white transition-all">
                         <Building2 size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Condomínio</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Condomínio</span>
                     </Link>
 
-                    <Link to="/admin/telefones-uteis" className="flex flex-col items-center gap-2 group">
+                    <Link to="/admin/telefones-uteis" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-700 shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition-all">
                         <Phone size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Contatos e Links</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Contatos e Links</span>
                     </Link>
                   </>
                 ) : (
                   <>
                     {FEATURE_CAMERA_MODULE && (
-                      <Link to="/cameras" className="flex flex-col items-center gap-2 group">
+                      <Link to="/cameras" className="flex min-w-0 flex-col items-center gap-2 group">
                         <div className="dashboard-icon-chip w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
                           <Camera size={20} />
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">Câmeras Principais</span>
+                        <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Câmeras Principais</span>
                       </Link>
                     )}
 
-                    <Link to="/morador/avisos" className="flex flex-col items-center gap-2 group">
+                    <Link to="/morador/avisos" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-teal-50 border border-teal-100 rounded-2xl flex items-center justify-center text-teal-600 shadow-sm group-hover:bg-teal-600 group-hover:text-white transition-all">
                         <Megaphone size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Avisos do Morador</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Avisos do Morador</span>
                     </Link>
 
-                    <Link to="/lazer" className="flex flex-col items-center gap-2 group">
+                    <Link to="/lazer" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-700 shadow-sm group-hover:bg-cyan-600 group-hover:text-white transition-all">
                         <Droplets size={20} />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Piscina e Reservas</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Piscina e Reservas</span>
                     </Link>
                     {portalConfig.billingLink && (
                       <a
                         href={portalConfig.billingLink.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center gap-2 group"
+                        className="flex min-w-0 flex-col items-center gap-2 group"
                       >
                         <div className="dashboard-icon-chip w-12 h-12 bg-white border border-slate-200 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:border-blue-500 group-hover:shadow-md transition-all">
                           <FileText size={20} />
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">
+                        <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">
                           {portalConfig.billingLink.label}
                         </span>
                       </a>
