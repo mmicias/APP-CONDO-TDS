@@ -104,6 +104,32 @@ if [ -z "$M_TOKEN" ]; then
   ko "Token morador ausente"
 fi
 
+code=$(curl -s -o /tmp/qa_reg_tel_support_create.json -w "%{http_code}" -X POST "$API/telefones-uteis" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"categoria":"EMERGENCIA","nome":"Emergência QA Regressão","profissao":"Validação compartilhada","contato":"190"}')
+check_code "Admin cria contato util compartilhado" "$code" "201"
+TEL_SUPPORT_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_reg_tel_support_create.json','utf8'));process.stdout.write(j.id||'')")
+
+code=$(curl -s -o /tmp/qa_reg_tel_morador.json -w "%{http_code}" "$API/telefones-uteis" \
+  -H "Authorization: Bearer $M_TOKEN")
+check_code "Morador lista contatos uteis" "$code" "200"
+tel_morador_ok=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_reg_tel_morador.json','utf8'));const ok=Array.isArray(list)&&list.some((item)=>item.id==='${TEL_SUPPORT_ID}'&&item.nome==='Emergência QA Regressão');process.stdout.write(ok?'1':'0');")
+if [ "$tel_morador_ok" = "1" ]; then
+  ok "Morador enxerga contato util criado pela síndica"
+else
+  ko "Morador nao enxerga contato util criado pela síndica"
+fi
+
+code=$(curl -s -o /tmp/qa_reg_tel_zelador.json -w "%{http_code}" "$API/telefones-uteis" \
+  -H "Authorization: Bearer $Z_TOKEN")
+check_code "Zelador lista contatos uteis" "$code" "200"
+tel_zelador_ok=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_reg_tel_zelador.json','utf8'));const ok=Array.isArray(list)&&list.some((item)=>item.id==='${TEL_SUPPORT_ID}'&&item.nome==='Emergência QA Regressão');process.stdout.write(ok?'1':'0');")
+if [ "$tel_zelador_ok" = "1" ]; then
+  ok "Zelador enxerga contato util criado pela síndica"
+else
+  ko "Zelador nao enxerga contato util criado pela síndica"
+fi
+
 code=$(curl -s -o /tmp/qa_reg_session_admin.json -w "%{http_code}" -X POST "$API/auth/session" \
   -b /tmp/qa_reg_admin.cookies)
 check_code "Sessao admin restaurada via cookie" "$code" "200"
@@ -298,6 +324,8 @@ check_contains_file "$PORTAL_HOOK_FILE" "Hook tenant-aware usa fallback do porta
 check_contains_file "$PORTAL_SUPPORT_FILE" "Painel de apoio organiza disk denuncias" "Disk Denúncias"
 check_contains_file "$PORTAL_SUPPORT_FILE" "Painel de apoio organiza contatos de emergencia" "Emergência"
 check_contains_file "$PORTAL_SUPPORT_FILE" "Painel de apoio organiza links úteis" "Links Úteis"
+check_contains_file "$DASHBOARD_FILE" "Dashboard morador usa painel compartilhado de suporte" "<PortalSupportPanel portalConfig={portalConfig} audience=\"MORADOR\" />"
+check_contains_file "frontend/src/pages/ZeladorDashboard.tsx" "Dashboard zelador usa painel compartilhado de suporte" "<PortalSupportPanel portalConfig={portalConfig} audience=\"ZELADOR\" />"
 check_contains_file "$APP_FILE" "App declara rota de telefones uteis" "path=\"/admin/telefones-uteis\""
 check_contains_file "$PORTAL_CONFIG_FILE" "Portal config cobre categoria de boleto" "BILLING_LINK"
 check_contains_file "$PORTAL_CONFIG_FILE" "Portal config aceita alias de WhatsApp" "CONTATO_WHATSAPP"
@@ -308,6 +336,8 @@ check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao vaza marca local antiga
 check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao vaza grupo Casa Plan" "Casa Plan"
 check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao fixa contato de violencia contra mulher" "Violência contra a Mulher"
 check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao fixa conselho tutelar local" "Conselho Tutelar - Suzano/SP"
+
+[ -n "${TEL_SUPPORT_ID:-}" ] && curl -s -o /tmp/qa_reg_tel_support_del.json -w "%{http_code}" -X DELETE "$API/telefones-uteis/$TEL_SUPPORT_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 
 echo ""
 echo "Resumo regressao: PASS=$PASS FAIL=$FAIL"

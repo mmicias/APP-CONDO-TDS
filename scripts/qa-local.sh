@@ -154,28 +154,52 @@ session_after_logout_code=$(curl -s -o /tmp/qa_session_after_logout.json -w "%{h
 check_code "Auth session bloqueada apos logout" "$session_after_logout_code" "401"
 
 # Telefones uteis / portal tenant-aware
-tel_create_code=$(curl -s -o /tmp/qa_tel_create.json -w "%{http_code}" -X POST "$API/telefones-uteis" \
+tel_whatsapp_create_code=$(curl -s -o /tmp/qa_tel_whatsapp_create.json -w "%{http_code}" -X POST "$API/telefones-uteis" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
   -d '{"categoria":"CONTATO_WHATSAPP","nome":"Administracao QA","profissao":"Atendimento","contato":"5511999999999"}')
-check_code "Telefones uteis create" "$tel_create_code" "201"
-TEL_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_tel_create.json','utf8'));process.stdout.write(j.id||'')")
+check_code "Telefones uteis create whatsapp" "$tel_whatsapp_create_code" "201"
+TEL_WHATSAPP_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_tel_whatsapp_create.json','utf8'));process.stdout.write(j.id||'')")
+
+tel_report_create_code=$(curl -s -o /tmp/qa_tel_report_create.json -w "%{http_code}" -X POST "$API/telefones-uteis" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"categoria":"DISQUE_DENUNCIA","nome":"Disque Denúncia QA","profissao":"Canal público","contato":"181"}')
+check_code "Telefones uteis create denuncia" "$tel_report_create_code" "201"
+TEL_REPORT_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_tel_report_create.json','utf8'));process.stdout.write(j.id||'')")
+
+tel_emergency_create_code=$(curl -s -o /tmp/qa_tel_emergency_create.json -w "%{http_code}" -X POST "$API/telefones-uteis" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"categoria":"EMERGENCIA","nome":"Polícia Militar QA","profissao":"Emergência","contato":"190"}')
+check_code "Telefones uteis create emergencia" "$tel_emergency_create_code" "201"
+TEL_EMERGENCY_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_tel_emergency_create.json','utf8'));process.stdout.write(j.id||'')")
+
+tel_link_create_code=$(curl -s -o /tmp/qa_tel_link_create.json -w "%{http_code}" -X POST "$API/telefones-uteis" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"categoria":"LINK_UTIL","nome":"Prefeitura QA","profissao":"Serviço público","contato":"https://www.suzano.sp.gov.br/"}')
+check_code "Telefones uteis create link util" "$tel_link_create_code" "201"
+TEL_LINK_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_tel_link_create.json','utf8'));process.stdout.write(j.id||'')")
 
 tel_list_code=$(curl -s -o /tmp/qa_tel_list.json -w "%{http_code}" "$API/telefones-uteis" -H "Authorization: Bearer $M_TOKEN")
 check_code "Telefones uteis list morador" "$tel_list_code" "200"
-tel_list_check=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_tel_list.json','utf8'));const id='$TEL_ID';const item=(Array.isArray(list)?list:[]).find((x)=>x.id===id);process.stdout.write(item&&item.nome==='Administracao QA'?'1':'0');")
+tel_list_check=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_tel_list.json','utf8'));const ids=['$TEL_WHATSAPP_ID','$TEL_REPORT_ID','$TEL_EMERGENCY_ID','$TEL_LINK_ID'];const names=['Administracao QA','Disque Denúncia QA','Polícia Militar QA','Prefeitura QA'];const ok=ids.every((id,index)=>{const item=(Array.isArray(list)?list:[]).find((x)=>x.id===id);return item&&item.nome===names[index];});process.stdout.write(ok?'1':'0');")
 if [ "$tel_list_check" = "1" ]; then
-  ok "Telefones uteis retornam item criado"
+  ok "Telefones uteis retornam categorias criadas para morador"
 else
-  ko "Telefones uteis nao retornaram item criado"
+  ko "Telefones uteis nao retornaram categorias criadas para morador"
 fi
 
-tel_patch_code=$(curl -s -o /tmp/qa_tel_patch.json -w "%{http_code}" -X PATCH "$API/telefones-uteis/$TEL_ID" \
+tel_patch_code=$(curl -s -o /tmp/qa_tel_patch.json -w "%{http_code}" -X PATCH "$API/telefones-uteis/$TEL_WHATSAPP_ID" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
   -d '{"nome":"Administracao QA Atualizada","profissao":"Atendimento 24h"}')
 check_code "Telefones uteis update" "$tel_patch_code" "200"
 
 tel_list_zelador_code=$(curl -s -o /tmp/qa_tel_list_zelador.json -w "%{http_code}" "$API/telefones-uteis" -H "Authorization: Bearer $Z_TOKEN")
 check_code "Telefones uteis list zelador" "$tel_list_zelador_code" "200"
+tel_list_zelador_check=$(node -e "const fs=require('fs');const list=JSON.parse(fs.readFileSync('/tmp/qa_tel_list_zelador.json','utf8'));const names=['Administracao QA Atualizada','Disque Denúncia QA','Polícia Militar QA','Prefeitura QA'];const ok=names.every((name)=>Array.isArray(list)&&list.some((item)=>item.nome===name));process.stdout.write(ok?'1':'0');")
+if [ "$tel_list_zelador_check" = "1" ]; then
+  ok "Telefones uteis retornam categorias criadas para zelador"
+else
+  ko "Telefones uteis nao retornaram categorias criadas para zelador"
+fi
 
 # Users
 users_admin_code=$(curl -s -o /tmp/qa_users_admin.json -w "%{http_code}" "$API/users" -H "Authorization: Bearer $ADMIN_TOKEN")
@@ -524,7 +548,10 @@ check_code_in_set "Frontend route /admin/telefones-uteis" "$front_admin_tel_rout
 [ -n "${AUTO_COM_ID:-}" ] && curl -s -o /tmp/qa_auto_com_del.json -w "%{http_code}" -X DELETE "$API/comunicados/$AUTO_COM_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 [ -n "${AN_ID:-}" ] && curl -s -o /tmp/qa_an_del.json -w "%{http_code}" -X DELETE "$API/anuncios/$AN_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 [ -n "${AREA_ID:-}" ] && curl -s -o /tmp/qa_area_del.json -w "%{http_code}" -X DELETE "$API/areas/$AREA_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
-[ -n "${TEL_ID:-}" ] && curl -s -o /tmp/qa_tel_del.json -w "%{http_code}" -X DELETE "$API/telefones-uteis/$TEL_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
+[ -n "${TEL_WHATSAPP_ID:-}" ] && curl -s -o /tmp/qa_tel_whatsapp_del.json -w "%{http_code}" -X DELETE "$API/telefones-uteis/$TEL_WHATSAPP_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
+[ -n "${TEL_REPORT_ID:-}" ] && curl -s -o /tmp/qa_tel_report_del.json -w "%{http_code}" -X DELETE "$API/telefones-uteis/$TEL_REPORT_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
+[ -n "${TEL_EMERGENCY_ID:-}" ] && curl -s -o /tmp/qa_tel_emergency_del.json -w "%{http_code}" -X DELETE "$API/telefones-uteis/$TEL_EMERGENCY_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
+[ -n "${TEL_LINK_ID:-}" ] && curl -s -o /tmp/qa_tel_link_del.json -w "%{http_code}" -X DELETE "$API/telefones-uteis/$TEL_LINK_ID" -H "Authorization: Bearer $ADMIN_TOKEN" >/dev/null || true
 
 echo ""
 echo "Resumo QA: PASS=$PASS FAIL=$FAIL"
