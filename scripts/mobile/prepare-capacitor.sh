@@ -12,6 +12,7 @@ MOBILE_TARGETS="${MOBILE_TARGETS:-android}"
 INSTALL_DEPS="${INSTALL_DEPS:-true}"
 RUN_BUILD="${RUN_BUILD:-true}"
 ADD_PLATFORM_IF_MISSING="${ADD_PLATFORM_IF_MISSING:-true}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || {
@@ -73,7 +74,7 @@ for raw_target in "${targets[@]}"; do
 done
 
 echo "[mobile] sincronizando metadata nativa"
-"$(cd "$(dirname "$0")" && pwd)/sync-native-app-metadata.sh"
+"$SCRIPT_DIR/sync-native-app-metadata.sh"
 
 echo
 echo "[OK] preparo mobile concluido."
