@@ -14,6 +14,10 @@ RUN_BUILD="${RUN_BUILD:-true}"
 ADD_PLATFORM_IF_MISSING="${ADD_PLATFORM_IF_MISSING:-true}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+if [[ "$FRONTEND_DIR" != /* ]]; then
+  FRONTEND_DIR="$(pwd)/$FRONTEND_DIR"
+fi
+
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || {
     echo "Erro: comando obrigatorio nao encontrado: $1" >&2
@@ -74,7 +78,7 @@ for raw_target in "${targets[@]}"; do
 done
 
 echo "[mobile] sincronizando metadata nativa"
-"$SCRIPT_DIR/sync-native-app-metadata.sh"
+FRONTEND_DIR="$FRONTEND_DIR" "$SCRIPT_DIR/sync-native-app-metadata.sh"
 
 echo
 echo "[OK] preparo mobile concluido."
