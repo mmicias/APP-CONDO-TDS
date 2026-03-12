@@ -12,6 +12,10 @@
   --app-input-bg: #ffffff;
   --app-link: #2563eb;
   --app-link-hover: #1d4ed8;
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
 }
 
 *,
@@ -36,6 +40,64 @@ body {
   -webkit-text-size-adjust: 100%;
   overflow-wrap: break-word;
   line-height: 1.5;
+}
+
+.app-mobile-shell {
+  padding-bottom: max(2.5rem, var(--safe-area-bottom));
+}
+
+.app-mobile-nav {
+  padding-top: calc(0.9rem + var(--safe-area-top));
+  padding-right: max(1rem, calc(1rem + var(--safe-area-right)));
+  padding-left: max(1rem, calc(1rem + var(--safe-area-left)));
+}
+
+.app-mobile-main {
+  padding-right: max(1rem, calc(1rem + var(--safe-area-right)));
+  padding-left: max(1rem, calc(1rem + var(--safe-area-left)));
+}
+
+.app-theme-toggle {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.app-theme-toggle button,
+.app-theme-toggle span {
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .app-mobile-nav {
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+
+  .app-mobile-nav .app-mobile-brand {
+    min-width: 0;
+  }
+
+  .app-mobile-nav .app-mobile-brand span {
+    font-size: 1rem;
+  }
+
+  .app-mobile-nav .app-mobile-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .app-mobile-nav .app-mobile-actions > * {
+    width: 100%;
+  }
+
+  .app-theme-toggle {
+    justify-content: center;
+  }
+
+  .dashboard-top-action {
+    min-height: 3rem;
+  }
 }
 
 a {

@@ -17,7 +17,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
 
   return (
     <div
-      className={`inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 text-xs font-bold text-slate-700 shadow-sm ${className}`}
+      className={`app-theme-toggle inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 text-xs font-bold text-slate-700 shadow-sm ${className}`}
       role="group"
       aria-label="Seletor de tema"
     >

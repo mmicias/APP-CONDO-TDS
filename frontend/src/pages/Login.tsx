@@ -774,7 +774,7 @@ const LoginPageLayout = ({
   const selectedCondominio = condominios.find((item) => item.id === selectedTenantId);
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-slate-950 via-blue-50 to-slate-200 px-4 py-5 sm:py-8">
+    <div className="app-mobile-shell min-h-dvh bg-gradient-to-br from-slate-950 via-blue-50 to-slate-200 px-4 py-5 sm:py-8">
       <div className="mx-auto max-w-6xl rounded-3xl border border-blue-200/80 bg-white/90 shadow-2xl backdrop-blur-sm overflow-hidden">
         <div className="grid lg:grid-cols-[1.05fr_1.2fr]">
           <section className="relative bg-[linear-gradient(160deg,#081225_0%,#0f2f63_46%,#0f172a_100%)] px-5 py-8 sm:px-8 sm:py-10 text-white">

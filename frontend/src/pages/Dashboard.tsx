@@ -228,18 +228,18 @@ export const Dashboard = () => {
   const isProfessionalDashboard = user?.role === 'SINDICO_PROFISSIONAL';
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-12">
-      <nav className="bg-white border-b px-6 py-4 flex justify-between items-center sticky top-0 z-20 shadow-sm">
-        <div className="flex items-center gap-2">
+    <div className="app-mobile-shell min-h-screen bg-slate-50 pb-12">
+      <nav className="app-mobile-nav bg-white border-b py-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center sticky top-0 z-20 shadow-sm">
+        <div className="app-mobile-brand flex items-center gap-2">
           <div className="bg-blue-600 p-2 rounded-lg text-white shadow-lg shadow-blue-100">
             <LayoutDashboard size={20} />
           </div>
           <span className="font-bold text-slate-800 text-xl tracking-tight">Condo TDS</span>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="app-mobile-actions flex flex-col items-stretch gap-2 sm:items-end">
           <button
             onClick={logout}
-            className="app-logout-button flex items-center gap-2 text-sm font-bold text-red-500 hover:bg-red-50 px-4 py-2 rounded-xl transition-all"
+            className="app-logout-button flex items-center justify-center gap-2 text-sm font-bold text-red-500 hover:bg-red-50 px-4 py-2 rounded-xl transition-all"
           >
             <LogOut size={18} /> Sair
           </button>
@@ -247,7 +247,7 @@ export const Dashboard = () => {
         </div>
       </nav>
 
-      <main className="p-6 md:p-10 max-w-6xl mx-auto">
+      <main className="app-mobile-main p-4 sm:p-6 md:p-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="max-w-xl">
             <h1 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-tight">
