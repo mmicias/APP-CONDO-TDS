@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppRole, getHomeRouteForRole } from './utils/access';
 import { FEATURE_CAMERA_MODULE, FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE } from './utils/features';
+import { isNativeApp } from './utils/runtime';
 
 const MoradorLoginPage = lazy(() => import('./pages/Login').then((module) => ({ default: module.MoradorLoginPage })));
 const AppOpeningPage = lazy(() => import('./pages/AppOpening').then((module) => ({ default: module.AppOpeningPage })));
@@ -97,13 +98,11 @@ const AppOpeningEntry = () => {
   return <AppOpeningPage />;
 };
 
-const InternalLoginEntry = () => {
-  const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
-  if (signed) {
-    return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
+const PublicEntry = () => {
+  if (isNativeApp()) {
+    return <AppOpeningEntry />;
   }
-  return <LoginPage />;
+  return <LoginEntry />;
 };
 
 const OperationalLoginEntry = () => {
@@ -159,8 +158,8 @@ export default function App() {
       <AuthProvider>
         <Suspense fallback={<AppRouteFallback />}>
           <Routes>
-            <Route path="/" element={<AppOpeningEntry />} />
-            <Route path="" element={<AppOpeningEntry />} />
+            <Route path="/" element={<PublicEntry />} />
+            <Route path="" element={<PublicEntry />} />
             <Route path="/login" element={<Navigate to="/morador/login" replace />} />
             <Route path="/login/" element={<Navigate to="/morador/login" replace />} />
             <Route path="/operacional/login" element={<OperationalLoginEntry />} />
