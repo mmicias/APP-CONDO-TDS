@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Condo TDS">
-  <rect x="8" y="8" width="112" height="112" rx="20" fill="#f3c969"/>
-  <path d="M34 88V50l30-20 30 20v38h-14V58L64 47 48 58v30H34z" fill="#3b2a07"/>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#0f2f63"/>
+  <circle cx="90" cy="38" r="13" fill="#f3c969"/>
+  <path d="M30 58L64 29l34 29H30z" fill="#f8fafc"/>
+  <rect x="37" y="52" width="54" height="42" rx="7" fill="#f8fafc"/>
+  <rect x="46" y="64" width="8" height="14" rx="2" fill="#081b3a"/>
+  <rect x="74" y="64" width="8" height="14" rx="2" fill="#081b3a"/>
+  <rect x="58" y="64" width="12" height="30" rx="3" fill="#081b3a"/>
+  <rect x="37" y="97" width="54" height="5" rx="2.5" fill="#f3c969"/>
 </svg>

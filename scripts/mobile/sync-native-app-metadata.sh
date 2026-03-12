@@ -2,6 +2,7 @@
 set -euo pipefail
 
 FRONTEND_DIR="${FRONTEND_DIR:-frontend}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ ! -d "$FRONTEND_DIR" ]; then
   echo "Erro: diretorio do frontend nao encontrado: $FRONTEND_DIR" >&2
@@ -74,3 +75,7 @@ updateFileIfExists(iosInfoPlistPath, (content) => {
 
 console.log(`[mobile] metadata nativa sincronizada para "${appName}" (${appId})`);
 NODE
+
+if [ -d "$FRONTEND_DIR/android/app/src/main/res" ]; then
+  node "$SCRIPT_DIR/generate-mobile-icons.cjs" "$FRONTEND_DIR"
+fi
