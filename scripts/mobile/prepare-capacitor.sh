@@ -72,6 +72,9 @@ for raw_target in "${targets[@]}"; do
   npx @capacitor/cli sync "$target"
 done
 
+echo "[mobile] sincronizando metadata nativa"
+"$(cd "$(dirname "$0")" && pwd)/sync-native-app-metadata.sh"
+
 echo
 echo "[OK] preparo mobile concluido."
 echo "Proximos comandos:"
