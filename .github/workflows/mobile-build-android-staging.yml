@@ -33,7 +33,7 @@ jobs:
       ANDROID_BUILD_TOOLS: "36.0.0"
       INCLUDE_UNSIGNED_RELEASE: ${{ inputs.include_unsigned_release }}
       CAPACITOR_APP_ID: ${{ vars.MOBILE_STAGING_APP_ID || 'br.com.condotds.app.staging' }}
-      CAPACITOR_APP_NAME: ${{ vars.MOBILE_STAGING_APP_NAME || 'Condo TDS Staging' }}
+      CAPACITOR_APP_NAME: ${{ vars.MOBILE_STAGING_APP_NAME || 'Condo TDS' }}
       VITE_API_URL: ${{ vars.API_URL }}
       VITE_ENABLE_MORADOR_PORTAL: ${{ vars.VITE_ENABLE_MORADOR_PORTAL }}
       VITE_ENABLE_MORADOR_MODULE: ${{ vars.VITE_ENABLE_MORADOR_MODULE }}
@@ -169,6 +169,16 @@ jobs:
         run: |
           set -euo pipefail
           INSTALL_DEPS=false MOBILE_TARGETS=android ./scripts/mobile/prepare-capacitor.sh
+
+      - name: Verify Android app label
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Android strings.xml"
+          cat frontend/android/app/src/main/res/values/strings.xml
+          echo ""
+          echo "AndroidManifest label lines"
+          grep -n "android:label" frontend/android/app/src/main/AndroidManifest.xml
 
       - name: Build Android APK (debug)
         shell: bash
