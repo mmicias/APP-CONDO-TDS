@@ -35,6 +35,29 @@ interface AuthContextData {
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
 
+function isPublicEntryPath(pathname: string): boolean {
+  return (
+    pathname === '/' ||
+    pathname === '' ||
+    pathname === '/login' ||
+    pathname === '/login/' ||
+    pathname === '/operacional/login' ||
+    pathname === '/operacional/login/' ||
+    pathname === '/administrativo/login' ||
+    pathname === '/administrativo/login/' ||
+    pathname === '/plataforma/login' ||
+    pathname === '/plataforma/login/' ||
+    pathname === '/morador/login' ||
+    pathname === '/morador/login/' ||
+    pathname === '/register' ||
+    pathname === '/register/' ||
+    pathname === '/recuperar-senha' ||
+    pathname === '/recuperar-senha/' ||
+    pathname === '/reset-password' ||
+    pathname === '/reset-password/'
+  );
+}
+
 function normalizeUser(userData: any): User {
   return {
     ...userData,
@@ -50,6 +73,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const bootstrapSession = async () => {
       const storagedUser = readStorage(STORAGE_KEYS.user);
       const storagedToken = readStorage(STORAGE_KEYS.token);
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+      const shouldUnblockPublicRoute = !storagedUser && !storagedToken && isPublicEntryPath(currentPath);
+
+      if (shouldUnblockPublicRoute) {
+        setLoading(false);
+      }
 
       try {
         if (storagedUser) {

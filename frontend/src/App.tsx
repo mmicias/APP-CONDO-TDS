@@ -70,7 +70,7 @@ const PrivateRoute = ({
   loginPath?: string;
 }) => {
   const { signed, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <AppRouteFallback />;
   if (!signed) return <Navigate to={loginPath} replace />;
   if (roles && user && !roles.includes(user.role)) {
     return <Navigate to={getHomeRouteForRole(user.role)} replace />;
@@ -80,7 +80,7 @@ const PrivateRoute = ({
 
 const LoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <AppRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -89,7 +89,7 @@ const LoginEntry = () => {
 
 const InternalLoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <AppRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -98,7 +98,7 @@ const InternalLoginEntry = () => {
 
 const OperationalLoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <AppRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -107,7 +107,7 @@ const OperationalLoginEntry = () => {
 
 const AdministrativeLoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <AppRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -116,7 +116,7 @@ const AdministrativeLoginEntry = () => {
 
 const PlatformLoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <AppRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -125,14 +125,14 @@ const PlatformLoginEntry = () => {
 
 const RoleHomeRedirect = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <AppRouteFallback />;
   if (!signed) return <Navigate to="/operacional/login" replace />;
   return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
 };
 
 const RegisterEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <AppRouteFallback />;
   if (signed) return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   if (!FEATURE_MORADOR_MODULE) return <Navigate to="/" replace />;
   return <RegisterPage />;
