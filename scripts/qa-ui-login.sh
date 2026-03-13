@@ -144,8 +144,8 @@ check_contains "$LOGIN_FILE" "Login operacional com titulo proprio" "Acesso oper
 check_contains "$LOGIN_FILE" "Login administrativo com titulo proprio" "Acesso administrativo"
 check_contains "$LOGIN_FILE" "Login da plataforma com titulo proprio" "Acesso da plataforma"
 check_contains "$LOGIN_FILE" "Login exclusivo de morador com titulo proprio" "Acesso do morador"
-check_contains "$LOGIN_FILE" "Login usa tema no cabecalho" "import { ThemeToggle } from '../components/ThemeToggle';"
-check_contains "$LOGIN_FILE" "Login renderiza toggle de tema" "<ThemeToggle className=\"justify-end self-start\" />"
+check_not_contains "$LOGIN_FILE" "Login nao importa toggle de tema" "import { ThemeToggle } from '../components/ThemeToggle';"
+check_not_contains "$LOGIN_FILE" "Login nao renderiza toggle de tema" "<ThemeToggle className=\"justify-end self-start\" />"
 check_contains "$LOGIN_FILE" "Login usa shell dedicada de autenticacao" "className=\"auth-shell app-mobile-shell"
 check_contains "$LOGIN_FILE" "Login usa frame dedicado de autenticacao" "className=\"auth-frame mx-auto"
 check_contains "$LOGIN_FILE" "Login usa painel dedicado de autenticacao" "className=\"auth-panel p-4 sm:p-6 lg:p-8\""
@@ -231,10 +231,9 @@ check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador importa feature flag
 check_contains "frontend/src/context/ThemeContext.tsx" "ThemeContext aplica atributo data-theme" "root.setAttribute('data-theme', theme);"
 check_not_contains "frontend/src/context/ThemeContext.tsx" "ThemeContext nao usa mais classe theme-dark" "classList.toggle('theme-dark'"
 check_pattern_only_in_pages \
-  "ThemeToggle usado nos dashboards principais e no login" \
+  "ThemeToggle usado apenas nos dashboards principais" \
   "ThemeToggle" \
   "$ADMIN_DASHBOARD_FILE" \
-  "$LOGIN_FILE" \
   "$ZELADOR_DASHBOARD_FILE"
 check_pattern_only_in_pages \
   "Widget de clima usado apenas nos dashboards principais" \

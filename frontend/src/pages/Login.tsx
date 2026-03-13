@@ -6,7 +6,6 @@ import { Building2, Eye, EyeOff, Globe2, Loader2, Lock, Mail, ShieldCheck, User,
 import { Link, useNavigate } from 'react-router-dom';
 import { OtpChannel, useAuth } from '../context/AuthContext';
 import { AppRole, getHomeRouteForRole } from '../utils/access';
-import { ThemeToggle } from '../components/ThemeToggle';
 import {
   FEATURE_LOGIN_PHONE_OTP,
   FEATURE_LOGIN_PHONE_OTP_SMS,
@@ -796,16 +795,13 @@ const LoginPageLayout = ({
             <div className="absolute -top-16 -left-16 h-48 w-48 rounded-full bg-blue-400/25 blur-3xl" />
             <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-cyan-500/20 blur-3xl" />
             <div className="relative flex h-full flex-col">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <span className="auth-eyebrow inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-50">
-                    {eyebrow}
-                  </span>
-                  <div className="mt-4 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-blue-200/20 bg-blue-100/10 text-blue-100">
-                    <Building2 size={24} />
-                  </div>
+              <div>
+                <span className="auth-eyebrow inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-50">
+                  {eyebrow}
+                </span>
+                <div className="mt-4 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-blue-200/20 bg-blue-100/10 text-blue-100">
+                  <Building2 size={24} />
                 </div>
-                <ThemeToggle className="justify-end self-start" />
               </div>
 
               <div className="mt-8">
