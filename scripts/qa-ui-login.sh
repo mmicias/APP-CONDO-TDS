@@ -4,8 +4,6 @@ set -u
 LOGIN_FILE="${LOGIN_FILE:-frontend/src/pages/Login.tsx}"
 APP_FILE="${APP_FILE:-frontend/src/App.tsx}"
 MAIN_FILE="${MAIN_FILE:-frontend/src/main.tsx}"
-RUNTIME_FILE="${RUNTIME_FILE:-frontend/src/utils/runtime.ts}"
-OPENING_FILE="${OPENING_FILE:-frontend/src/pages/AppOpening.tsx}"
 PLATFORM_FILE="${PLATFORM_FILE:-frontend/src/pages/PlatformCondominios.tsx}"
 PAGES_DIR="${PAGES_DIR:-frontend/src/pages}"
 ADMIN_DASHBOARD_FILE="${ADMIN_DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
@@ -115,8 +113,6 @@ for required_file in \
   "$LOGIN_FILE" \
   "$APP_FILE" \
   "$MAIN_FILE" \
-  "$RUNTIME_FILE" \
-  "$OPENING_FILE" \
   "$PLATFORM_FILE" \
   "$ADMIN_DASHBOARD_FILE" \
   "$ZELADOR_DASHBOARD_FILE" \
@@ -157,29 +153,19 @@ check_contains "$LOGIN_FILE" "Card da plataforma informa escopo global" "Escopo 
 check_contains "$LOGIN_FILE" "Login carrega condominios publicos" "listarCondominiosPublicos()"
 check_contains "$LOGIN_FILE" "Login resolve tenant preferencial" "resolvePreferredTenantId(items)"
 check_contains "$LOGIN_FILE" "Login persiste tenant selecionado" "setSelectedTenantId(nextTenantId);"
-check_contains "$LOGIN_FILE" "Login abre portal unico automaticamente" "const initialPortal = singlePortal ? portalOptions[0].role : null;"
-check_contains "$LOGIN_FILE" "Login detecta quando ha um portal unico" "const singlePortal = portalOptions.length === 1;"
-check_contains "$LOGIN_FILE" "Clique no perfil respeita modo portal unico" "setActivePortal((current) => (singlePortal ? option.role : current === option.role ? null : option.role))"
+check_contains "$LOGIN_FILE" "Login inicia com todos os portais fechados" "const [activePortal, setActivePortal] = useState<AppRole | null>(null);"
+check_contains "$LOGIN_FILE" "Clique no perfil alterna abertura/fechamento" "onActivate={() => setActivePortal((current) => (current === option.role ? null : option.role))}"
 check_contains "$LOGIN_FILE" "Formulario renderiza somente quando ativo" "{active && ("
 check_contains "$LOGIN_FILE" "Reset de portal no pageshow (cache navegador)" "window.addEventListener('pageshow', resetPortal);"
-check_contains "$APP_FILE" "Entrada publica separada por plataforma" "const PublicEntry = () => {"
-check_contains "$APP_FILE" "Entrada publica usa tela de abertura no app nativo" "return <AppOpeningEntry />;"
-check_contains "$APP_FILE" "Entrada publica usa login direto no web" "return <LoginEntry />;"
-check_contains "$APP_FILE" "Raiz publica delega para entrada por plataforma" "<Route path=\"/\" element={<PublicEntry />} />"
-check_contains "$APP_FILE" "Rota legado /login redireciona para morador" "<Route path=\"/login\" element={<Navigate to=\"/morador/login\" replace />} />"
+check_contains "$APP_FILE" "Rota legado /login redireciona para operacional" "<Route path=\"/login\" element={<Navigate to=\"/operacional/login\" replace />} />"
 check_contains "$APP_FILE" "Rota de login operacional declarada" "path=\"/operacional/login\""
 check_contains "$APP_FILE" "Rota de login administrativo declarada" "path=\"/administrativo/login\""
 check_contains "$APP_FILE" "Rota de login da plataforma declarada" "path=\"/plataforma/login\""
 check_contains "$APP_FILE" "Rota de login exclusivo do morador declarada" "path=\"/morador/login\""
-check_contains "$APP_FILE" "LoginEntry continua usando login do morador" "return <MoradorLoginPage />;"
+check_contains "$APP_FILE" "Raiz publica usa login do morador" "return <MoradorLoginPage />;"
 check_contains "$APP_FILE" "Plataforma usa tela exclusiva de login" "return <PlatformLoginPage />;"
 check_contains "$APP_FILE" "Rota de gestao central de condominios da plataforma declarada" "path=\"/plataforma/condominios\""
 check_contains "$APP_FILE" "Rota do dashboard do administrador declarada" "path=\"/profissional/dashboard\""
-check_contains "$RUNTIME_FILE" "Runtime detecta plataforma nativa via Capacitor" "return Capacitor.isNativePlatform();"
-check_contains "$OPENING_FILE" "Tela de abertura expõe entrada principal do morador" "Entrar como morador"
-check_contains "$OPENING_FILE" "Tela de abertura expõe acesso interno separado" "Acesso interno"
-check_contains "$OPENING_FILE" "Tela de abertura linka para login do morador" "to=\"/morador/login\""
-check_contains "$OPENING_FILE" "Tela de abertura linka para login operacional" "to=\"/operacional/login\""
 check_contains "$PLATFORM_FILE" "Pagina da plataforma declarada" "Gestão Central de Condomínios"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma lista endpoint admin" "api.get('/condominios/admin')"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma cria condominio" "api.post('/condominios/admin', payload)"
@@ -192,9 +178,9 @@ check_not_contains "$LOGIN_FILE" "Texto antigo de separação removido" "Separa�
 
 check_contains "$FEATURES_FILE" "Feature flag de tema declarada" "FEATURE_THEME_TOGGLE"
 check_contains "$ADMIN_DASHBOARD_FILE" "Tema abaixo do botao sair (dashboard principal)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
-check_contains "$ADMIN_DASHBOARD_FILE" "Container responsivo para sair + tema (dashboard principal)" "app-mobile-actions flex flex-col items-stretch gap-2 sm:items-end"
+check_contains "$ADMIN_DASHBOARD_FILE" "Container vertical para sair + tema (dashboard principal)" "flex flex-col items-end gap-2"
 check_contains "$ZELADOR_DASHBOARD_FILE" "Tema abaixo do botao sair (dashboard zelador)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
-check_contains "$ZELADOR_DASHBOARD_FILE" "Container responsivo para sair + tema (dashboard zelador)" "app-mobile-actions flex flex-col items-stretch gap-2 sm:items-end"
+check_contains "$ZELADOR_DASHBOARD_FILE" "Container vertical para sair + tema (dashboard zelador)" "flex flex-col items-end gap-2"
 check_not_contains "$APP_FILE" "Sem toggle de tema flutuante global no App" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
 check_contains "$MAIN_FILE" "ThemeProvider aplicado no bootstrap" "<ThemeProvider>"
 
