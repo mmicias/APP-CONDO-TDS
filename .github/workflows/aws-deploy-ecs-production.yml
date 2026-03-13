@@ -92,10 +92,12 @@ jobs:
           docker build -f backend/Dockerfile -t app-condo-darly-backend-validate ./backend
 
       - name: Configure AWS Credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v5.1.1
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-          aws-region: ${{ env.AWS_REGION }}
+        shell: bash
+        env:
+          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+        run: |
+          set -euo pipefail
+          bash scripts/aws/configure-aws-oidc.sh
 
       - name: Resolve deployment values
         id: prep
