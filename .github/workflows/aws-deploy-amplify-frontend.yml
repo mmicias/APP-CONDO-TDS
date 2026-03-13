@@ -28,6 +28,7 @@ jobs:
 
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
       AMPLIFY_BRANCH: ${{ github.event.inputs.branch_name || vars.AMPLIFY_BRANCH || 'main' }}
       VITE_API_URL: ${{ vars.API_URL }}

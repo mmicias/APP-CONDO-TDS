@@ -42,6 +42,7 @@ jobs:
 
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       PROJECT_NAME: ${{ vars.PROJECT_NAME }}
       RDS_INSTANCE_ID: ${{ vars.RDS_INSTANCE_ID }}
       MANAGE_ECS_FRONTEND: ${{ vars.MANAGE_ECS_FRONTEND || 'false' }}
