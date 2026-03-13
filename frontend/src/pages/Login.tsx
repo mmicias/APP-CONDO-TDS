@@ -102,7 +102,6 @@ type PortalLoginCardProps = {
   tenantId: string;
   tenantName?: string;
   active: boolean;
-  collapsible?: boolean;
   onActivate: () => void;
   onSuccess: (role: AppRole) => void;
 };
@@ -165,7 +164,6 @@ const PortalLoginCard = ({
   tenantId,
   tenantName,
   active,
-  collapsible = true,
   onActivate,
   onSuccess,
 }: PortalLoginCardProps) => {
@@ -408,12 +406,20 @@ const PortalLoginCard = ({
     event.target.value = nextValue;
   };
 
-  const triggerClasses = `w-full text-left p-4 sm:p-5 transition-colors ${
-    active ? 'login-portal-trigger-active bg-blue-50/80' : 'hover:bg-blue-50/40'
-  }`;
-
-  const triggerContent = (
-    <>
+  return (
+    <div
+      className={`rounded-2xl border bg-white/90 shadow-sm transition-all overflow-hidden ${
+        active ? 'border-blue-400 shadow-blue-200/70 shadow-lg' : 'border-slate-200'
+      }`}
+    >
+      <button
+        id={triggerId}
+        type="button"
+        onClick={onActivate}
+        aria-expanded={active}
+        aria-controls={panelId}
+        className={`w-full text-left p-4 sm:p-5 transition-colors ${active ? 'login-portal-trigger-active bg-blue-50/80' : 'hover:bg-blue-50/40'}`}
+      >
         <div className="flex items-start justify-between gap-3 mb-1">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${portalVisual.accent}`}>
@@ -435,31 +441,7 @@ const PortalLoginCard = ({
           </span>
         </div>
         <p className="text-xs text-slate-500 leading-relaxed">{helper}</p>
-    </>
-  );
-
-  return (
-    <div
-      className={`rounded-[28px] border bg-white/90 shadow-sm transition-all overflow-hidden ${
-        active ? 'border-blue-400 shadow-blue-200/70 shadow-lg' : 'border-slate-200'
-      }`}
-    >
-      {collapsible ? (
-        <button
-          id={triggerId}
-          type="button"
-          onClick={onActivate}
-          aria-expanded={active}
-          aria-controls={panelId}
-          className={triggerClasses}
-        >
-          {triggerContent}
-        </button>
-      ) : (
-        <div id={triggerId} className={`${triggerClasses} cursor-default`}>
-          {triggerContent}
-        </div>
-      )}
+      </button>
 
       {active && (
         <div id={panelId} role="region" aria-labelledby={triggerId} className="px-4 sm:px-5 pb-5">
@@ -754,20 +736,17 @@ const LoginPageLayout = ({
   crossLinks = [],
 }: LoginPageLayoutProps) => {
   const navigate = useNavigate();
-  const singlePortal = portalOptions.length === 1;
-  const initialPortal = singlePortal ? portalOptions[0].role : null;
-  const requiresTenantSelection = portalOptions.some((option) => option.role !== 'SUPER_ADMIN');
-  const [activePortal, setActivePortal] = useState<AppRole | null>(initialPortal);
+  const [activePortal, setActivePortal] = useState<AppRole | null>(null);
   const [condominios, setCondominios] = useState<CondominioPublico[]>([]);
   const [selectedTenantId, setSelectedTenantIdState] = useState('');
   const [tenantLoading, setTenantLoading] = useState(true);
 
   useEffect(() => {
-    const resetPortal = () => setActivePortal(initialPortal);
+    const resetPortal = () => setActivePortal(null);
     resetPortal();
     window.addEventListener('pageshow', resetPortal);
     return () => window.removeEventListener('pageshow', resetPortal);
-  }, [initialPortal]);
+  }, []);
 
   useEffect(() => {
     const loadCondominios = async () => {
@@ -795,84 +774,64 @@ const LoginPageLayout = ({
   const selectedCondominio = condominios.find((item) => item.id === selectedTenantId);
 
   return (
-    <div className="app-mobile-shell min-h-dvh bg-[radial-gradient(circle_at_top,#dbeafe_0%,#eff6ff_18%,#dfe8f6_36%,#d8e1ec_100%)] px-4 py-5 sm:px-6 sm:py-8">
-      <div className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-6xl items-center justify-center">
-        <div className="grid w-full gap-5 xl:grid-cols-[0.94fr_1.06fr]">
-          <section className="relative hidden overflow-hidden rounded-[32px] bg-[linear-gradient(160deg,#071120_0%,#0f2f63_52%,#0f172a_100%)] px-7 py-8 text-white shadow-2xl xl:block">
-            <div className="absolute -left-16 top-0 h-48 w-48 rounded-full bg-amber-300/15 blur-3xl" />
-            <div className="absolute -right-12 bottom-0 h-40 w-40 rounded-full bg-sky-300/20 blur-3xl" />
+    <div className="app-mobile-shell min-h-dvh bg-gradient-to-br from-slate-950 via-blue-50 to-slate-200 px-4 py-5 sm:py-8">
+      <div className="mx-auto max-w-6xl rounded-3xl border border-blue-200/80 bg-white/90 shadow-2xl backdrop-blur-sm overflow-hidden">
+        <div className="grid lg:grid-cols-[1.05fr_1.2fr]">
+          <section className="relative bg-[linear-gradient(160deg,#081225_0%,#0f2f63_46%,#0f172a_100%)] px-5 py-8 sm:px-8 sm:py-10 text-white">
+            <div className="absolute -top-16 -left-16 h-48 w-48 rounded-full bg-blue-400/25 blur-3xl" />
+            <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-cyan-500/20 blur-3xl" />
             <div className="relative">
-              <div className="inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/10 px-4 py-2">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 text-slate-950">
-                  <Building2 size={21} />
-                </span>
-                <div>
-                  <p className="text-[0.65rem] font-bold uppercase tracking-[0.28em] text-blue-100/70">Condo TDS</p>
-                  <p className="text-sm font-semibold text-white">Entrada segura do aplicativo</p>
-                </div>
+              <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-blue-200/20 bg-blue-100/10 text-blue-100">
+                <Building2 size={24} />
               </div>
-
-              <h1 className="mt-8 text-4xl font-black leading-tight">{selectedCondominio?.nome || heroTitle}</h1>
-              <p className="mt-4 max-w-md text-sm leading-7 text-slate-200">{heroDescription}</p>
-
-              <div className="mt-8 space-y-3">
-                <div className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-3 text-sm text-slate-100">
-                  Acesso desenhado para uso rápido no celular.
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-3 text-sm text-slate-100">
-                  Sessão protegida e módulos organizados por perfil.
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-3 text-sm text-slate-100">
-                  Fluxo principal enxuto para quem precisa entrar e usar.
-                </div>
-              </div>
+              <h1 className="text-2xl sm:text-3xl font-black leading-tight">
+                {selectedCondominio?.nome || heroTitle}
+              </h1>
+              <p className="mt-3 text-sm sm:text-base text-slate-200">
+                {heroDescription}
+              </p>
             </div>
           </section>
 
-          <section className="rounded-[32px] border border-white/70 bg-white/94 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.12)] backdrop-blur sm:p-6 xl:p-8">
-            <div className="mb-6 flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-[0.7rem] font-bold uppercase tracking-[0.28em] text-blue-700">Condo TDS</p>
-                <h1 className="mt-3 text-2xl font-black leading-tight text-slate-900 sm:text-[2rem]">{headline}</h1>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500 sm:text-[0.95rem]">{subtitle}</p>
+          <section className="p-4 sm:p-6 lg:p-8">
+            <div className="text-center mb-6 sm:mb-8">
+              <div className="bg-blue-700 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-200/50">
+                <Lock className="text-white" size={24} />
               </div>
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-700 text-white shadow-lg shadow-blue-200/50">
-                <Lock size={22} />
-              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-800">{headline}</h2>
+              <p className="text-slate-500 mt-2 text-sm sm:text-base leading-relaxed">
+                {subtitle}
+              </p>
             </div>
 
-            {requiresTenantSelection ? (
-              <div className="mb-5 rounded-[24px] border border-slate-200 bg-slate-50/80 p-4">
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Condomínio</label>
-                <select
-                  value={selectedTenantId}
-                  disabled={tenantLoading || condominios.length === 0}
-                  onChange={(event) => {
-                    const nextTenantId = event.target.value;
-                    setSelectedTenantIdState(nextTenantId);
-                    setSelectedTenantId(nextTenantId);
-                  }}
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
-                >
-                  {condominios.length === 0 ? (
-                    <option value="">
-                      {tenantLoading ? 'Carregando condomínios...' : 'Nenhum condomínio disponível'}
+            <div className="mb-5">
+              <label className="block text-sm font-medium text-slate-700 mb-2">Condomínio</label>
+              <select
+                value={selectedTenantId}
+                disabled={tenantLoading || condominios.length === 0}
+                onChange={(event) => {
+                  const nextTenantId = event.target.value;
+                  setSelectedTenantIdState(nextTenantId);
+                  setSelectedTenantId(nextTenantId);
+                }}
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
+              >
+                {condominios.length === 0 ? (
+                  <option value="">
+                    {tenantLoading ? 'Carregando condomínios...' : 'Nenhum condomínio disponível'}
+                  </option>
+                ) : (
+                  condominios.map((condominio) => (
+                    <option key={condominio.id} value={condominio.id}>
+                      {condominio.nome}
                     </option>
-                  ) : (
-                    condominios.map((condominio) => (
-                      <option key={condominio.id} value={condominio.id}>
-                        {condominio.nome}
-                      </option>
-                    ))
-                  )}
-                </select>
-                <p className="mt-2 text-[11px] text-slate-500">{selectionHint}</p>
-              </div>
-            ) : (
-              <div className="mb-5 rounded-[24px] border border-blue-200 bg-blue-50/80 px-4 py-3 text-sm font-medium text-blue-900">
-                Acesso com escopo global da plataforma, sem dependência do condomínio selecionado.
-              </div>
-            )}
+                  ))
+                )}
+              </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                {selectionHint}
+              </p>
+            </div>
 
             <div className="space-y-4">
               {portalOptions.map((option) => (
@@ -885,10 +844,7 @@ const LoginPageLayout = ({
                   tenantId={selectedTenantId}
                   tenantName={selectedCondominio?.nome}
                   active={activePortal === option.role}
-                  collapsible={!singlePortal}
-                  onActivate={() =>
-                    setActivePortal((current) => (singlePortal ? option.role : current === option.role ? null : option.role))
-                  }
+                  onActivate={() => setActivePortal((current) => (current === option.role ? null : option.role))}
                   onSuccess={(role) => navigate(getHomeRouteForRole(role))}
                 />
               ))}
@@ -902,7 +858,7 @@ const LoginPageLayout = ({
                     <Link
                       key={link.to}
                       to={link.to}
-                      className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
+                      className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
                     >
                       {link.label}
                     </Link>
