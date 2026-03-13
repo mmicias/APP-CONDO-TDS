@@ -87,15 +87,6 @@ const LoginEntry = () => {
   return <MoradorLoginPage />;
 };
 
-const InternalLoginEntry = () => {
-  const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
-  if (signed) {
-    return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
-  }
-  return <LoginPage />;
-};
-
 const OperationalLoginEntry = () => {
   const { signed, user, loading } = useAuth();
   if (loading) return <AppRouteFallback />;

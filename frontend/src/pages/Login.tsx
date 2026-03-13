@@ -6,6 +6,7 @@ import { Building2, Eye, EyeOff, Globe2, Loader2, Lock, Mail, ShieldCheck, User,
 import { Link, useNavigate } from 'react-router-dom';
 import { OtpChannel, useAuth } from '../context/AuthContext';
 import { AppRole, getHomeRouteForRole } from '../utils/access';
+import { ThemeToggle } from '../components/ThemeToggle';
 import {
   FEATURE_LOGIN_PHONE_OTP,
   FEATURE_LOGIN_PHONE_OTP_SMS,
@@ -59,34 +60,34 @@ const allPortalOptions: Array<{
     role: 'ZELADOR',
     label: 'Módulo Zelador',
     visibility: 'Perfil ZELADOR',
-    helper: 'Acompanhamento e execução de tarefas da zeladoria.',
+    helper: 'Acesse a execução diária da zeladoria, checklists e atendimento das solicitações.',
   },
   {
     role: 'ADMIN',
     label: 'Módulo Síndico',
     visibility: 'Perfil SÍNDICO',
-    helper: 'Gestão administrativa e operacional do condomínio.',
+    helper: 'Centralize ocorrências, comunicação, serviços e decisões do condomínio.',
   },
   {
     role: 'SINDICO_PROFISSIONAL',
     label: 'Módulo Administrativo',
     visibility: 'Perfil ADMINISTRATIVO',
-    helper: 'Apoio administrativo à síndica com visão da carteira, comunicação e acompanhamento operacional.',
+    helper: 'Acompanhe a carteira, comunicação interna e fluxos administrativos com visão consolidada.',
   },
   {
     role: 'SUPER_ADMIN',
     label: 'Módulo Plataforma',
     visibility: 'Perfil PLATAFORMA',
-    helper: 'Gestão centralizada de condomínios e tenants da plataforma.',
+    helper: 'Gerencie condomínios, tenants e governança operacional da plataforma.',
   },
 ];
 
 const portalVisuals: Record<AppRole, { accent: string; icon: typeof User }> = {
-  MORADOR: { accent: 'text-emerald-700 bg-emerald-100 border-emerald-200', icon: User },
-  ZELADOR: { accent: 'text-amber-700 bg-amber-100 border-amber-200', icon: Wrench },
-  ADMIN: { accent: 'text-sky-700 bg-sky-100 border-sky-200', icon: ShieldCheck },
-  SINDICO_PROFISSIONAL: { accent: 'text-fuchsia-700 bg-fuchsia-100 border-fuchsia-200', icon: Building2 as typeof User },
-  SUPER_ADMIN: { accent: 'text-slate-700 bg-slate-100 border-slate-200', icon: Globe2 as typeof User },
+  MORADOR: { accent: 'text-emerald-700 bg-emerald-50 border-emerald-200', icon: User },
+  ZELADOR: { accent: 'text-amber-700 bg-amber-50 border-amber-200', icon: Wrench },
+  ADMIN: { accent: 'text-blue-700 bg-blue-50 border-blue-200', icon: ShieldCheck },
+  SINDICO_PROFISSIONAL: { accent: 'text-violet-700 bg-violet-50 border-violet-200', icon: Building2 as typeof User },
+  SUPER_ADMIN: { accent: 'text-slate-700 bg-slate-50 border-slate-200', icon: Globe2 as typeof User },
 };
 
 const moradorPortalOptions = allPortalOptions.filter((option) => option.role === 'MORADOR');
@@ -102,6 +103,7 @@ type PortalLoginCardProps = {
   tenantId: string;
   tenantName?: string;
   active: boolean;
+  isCollapsible: boolean;
   onActivate: () => void;
   onSuccess: (role: AppRole) => void;
 };
@@ -164,6 +166,7 @@ const PortalLoginCard = ({
   tenantId,
   tenantName,
   active,
+  isCollapsible,
   onActivate,
   onSuccess,
 }: PortalLoginCardProps) => {
@@ -408,39 +411,44 @@ const PortalLoginCard = ({
 
   return (
     <div
-      className={`rounded-2xl border bg-white/90 shadow-sm transition-all overflow-hidden ${
-        active ? 'border-blue-400 shadow-blue-200/70 shadow-lg' : 'border-slate-200'
+      className={`auth-login-card rounded-2xl border bg-white/95 shadow-sm transition-all overflow-hidden ${
+        active ? 'auth-login-card-active border-blue-300 shadow-blue-200/60 shadow-lg' : 'border-slate-200/80'
       }`}
     >
       <button
         id={triggerId}
         type="button"
-        onClick={onActivate}
+        onClick={isCollapsible ? onActivate : undefined}
         aria-expanded={active}
         aria-controls={panelId}
-        className={`w-full text-left p-4 sm:p-5 transition-colors ${active ? 'login-portal-trigger-active bg-blue-50/80' : 'hover:bg-blue-50/40'}`}
+        aria-disabled={!isCollapsible}
+        className={`auth-login-trigger w-full text-left p-4 sm:p-5 transition-colors ${
+          active ? 'login-portal-trigger-active bg-blue-50/80' : 'hover:bg-blue-50/40'
+        } ${isCollapsible ? '' : 'cursor-default'}`}
       >
         <div className="flex items-start justify-between gap-3 mb-1">
           <div className="flex items-center gap-2 min-w-0">
-            <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${portalVisual.accent}`}>
+            <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border ${portalVisual.accent}`}>
               <PortalIcon size={16} />
             </span>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-800 leading-tight">{label}</h3>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">{label}</h3>
               <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                {requiresTenant ? 'Requer condomínio selecionado' : 'Escopo global'}
+                {requiresTenant ? 'Condomínio obrigatório' : 'Escopo global'}
               </p>
             </div>
           </div>
           <span
-            className={`text-[10px] sm:text-[11px] font-semibold rounded-full px-2 py-1 border shrink-0 ${
-              active ? 'login-portal-badge-active text-blue-900 bg-blue-100 border-blue-300' : 'text-slate-600 bg-slate-100 border-slate-200'
+            className={`text-[10px] sm:text-[11px] font-semibold rounded-full px-2.5 py-1 border shrink-0 ${
+              active
+                ? 'login-portal-badge-active text-blue-900 bg-blue-100 border-blue-300'
+                : 'text-slate-600 bg-slate-100 border-slate-200'
             }`}
           >
             {visibility}
           </span>
         </div>
-        <p className="text-xs text-slate-500 leading-relaxed">{helper}</p>
+        <p className="text-sm text-slate-500 leading-relaxed max-w-2xl">{helper}</p>
       </button>
 
       {active && (
@@ -718,6 +726,7 @@ const PortalLoginCard = ({
 
 type LoginPageLayoutProps = {
   portalOptions: typeof allPortalOptions;
+  eyebrow: string;
   headline: string;
   subtitle: string;
   heroTitle: string;
@@ -728,6 +737,7 @@ type LoginPageLayoutProps = {
 
 const LoginPageLayout = ({
   portalOptions,
+  eyebrow,
   headline,
   subtitle,
   heroTitle,
@@ -736,17 +746,20 @@ const LoginPageLayout = ({
   crossLinks = [],
 }: LoginPageLayoutProps) => {
   const navigate = useNavigate();
-  const [activePortal, setActivePortal] = useState<AppRole | null>(null);
+  const shouldAutoExpandSinglePortal = portalOptions.length === 1;
+  const [activePortal, setActivePortal] = useState<AppRole | null>(
+    shouldAutoExpandSinglePortal ? portalOptions[0].role : null,
+  );
   const [condominios, setCondominios] = useState<CondominioPublico[]>([]);
   const [selectedTenantId, setSelectedTenantIdState] = useState('');
   const [tenantLoading, setTenantLoading] = useState(true);
 
   useEffect(() => {
-    const resetPortal = () => setActivePortal(null);
+    const resetPortal = () => setActivePortal(shouldAutoExpandSinglePortal ? portalOptions[0].role : null);
     resetPortal();
     window.addEventListener('pageshow', resetPortal);
     return () => window.removeEventListener('pageshow', resetPortal);
-  }, []);
+  }, [portalOptions, shouldAutoExpandSinglePortal]);
 
   useEffect(() => {
     const loadCondominios = async () => {
@@ -774,38 +787,64 @@ const LoginPageLayout = ({
   const selectedCondominio = condominios.find((item) => item.id === selectedTenantId);
 
   return (
-    <div className="app-mobile-shell min-h-dvh bg-gradient-to-br from-slate-950 via-blue-50 to-slate-200 px-4 py-5 sm:py-8">
-      <div className="mx-auto max-w-6xl rounded-3xl border border-blue-200/80 bg-white/90 shadow-2xl backdrop-blur-sm overflow-hidden">
+    <div className="auth-shell app-mobile-shell min-h-dvh px-4 py-5 sm:py-8">
+      <div className="auth-frame mx-auto max-w-6xl rounded-[2rem] border shadow-2xl backdrop-blur-sm overflow-hidden">
         <div className="grid lg:grid-cols-[1.05fr_1.2fr]">
-          <section className="relative bg-[linear-gradient(160deg,#081225_0%,#0f2f63_46%,#0f172a_100%)] px-5 py-8 sm:px-8 sm:py-10 text-white">
+          <section className="auth-hero relative px-5 py-8 sm:px-8 sm:py-10 text-white">
             <div className="absolute -top-16 -left-16 h-48 w-48 rounded-full bg-blue-400/25 blur-3xl" />
             <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-cyan-500/20 blur-3xl" />
-            <div className="relative">
-              <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-blue-200/20 bg-blue-100/10 text-blue-100">
-                <Building2 size={24} />
+            <div className="relative flex h-full flex-col">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="auth-eyebrow inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-50">
+                    {eyebrow}
+                  </span>
+                  <div className="mt-4 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-blue-200/20 bg-blue-100/10 text-blue-100">
+                    <Building2 size={24} />
+                  </div>
+                </div>
+                <ThemeToggle className="justify-end self-start" />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black leading-tight">
-                {selectedCondominio?.nome || heroTitle}
-              </h1>
-              <p className="mt-3 text-sm sm:text-base text-slate-200">
-                {heroDescription}
-              </p>
+
+              <div className="mt-8">
+                <h1 className="text-3xl sm:text-4xl font-black leading-tight">{heroTitle}</h1>
+                <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-200">{heroDescription}</p>
+
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  <div className="auth-hero-card rounded-2xl border border-white/10 bg-white/8 px-4 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100/80">Acesso</p>
+                    <p className="mt-2 text-sm font-semibold text-white">Entradas segmentadas por perfil e condomínio.</p>
+                  </div>
+                  <div className="auth-hero-card rounded-2xl border border-white/10 bg-white/8 px-4 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100/80">Confiança</p>
+                    <p className="mt-2 text-sm font-semibold text-white">Sessão segura, recuperação de acesso e navegação consistente.</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
 
-          <section className="p-4 sm:p-6 lg:p-8">
+          <section className="auth-panel p-4 sm:p-6 lg:p-8">
             <div className="text-center mb-6 sm:mb-8">
-              <div className="bg-blue-700 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-200/50">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-700 shadow-lg shadow-blue-200/50">
                 <Lock className="text-white" size={24} />
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-800">{headline}</h2>
-              <p className="text-slate-500 mt-2 text-sm sm:text-base leading-relaxed">
-                {subtitle}
-              </p>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{headline}</h2>
+              <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-500">{subtitle}</p>
             </div>
 
-            <div className="mb-5">
-              <label className="block text-sm font-medium text-slate-700 mb-2">Condomínio</label>
+            <div className="auth-select-card mb-5 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Condomínio</label>
+                  <p className="mb-3 text-xs text-slate-500">{selectionHint}</p>
+                </div>
+                {selectedCondominio && (
+                  <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-800">
+                    {selectedCondominio.nome}
+                  </span>
+                )}
+              </div>
               <select
                 value={selectedTenantId}
                 disabled={tenantLoading || condominios.length === 0}
@@ -814,7 +853,7 @@ const LoginPageLayout = ({
                   setSelectedTenantIdState(nextTenantId);
                   setSelectedTenantId(nextTenantId);
                 }}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
+                className="auth-condo-select w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
               >
                 {condominios.length === 0 ? (
                   <option value="">
@@ -828,9 +867,6 @@ const LoginPageLayout = ({
                   ))
                 )}
               </select>
-              <p className="mt-1 text-[11px] text-slate-500">
-                {selectionHint}
-              </p>
             </div>
 
             <div className="space-y-4">
@@ -843,16 +879,19 @@ const LoginPageLayout = ({
                   helper={option.helper}
                   tenantId={selectedTenantId}
                   tenantName={selectedCondominio?.nome}
-                  active={activePortal === option.role}
-                  onActivate={() => setActivePortal((current) => (current === option.role ? null : option.role))}
+                  active={shouldAutoExpandSinglePortal || activePortal === option.role}
+                  isCollapsible={!shouldAutoExpandSinglePortal}
+                  onActivate={() =>
+                    setActivePortal((current) => (current === option.role ? null : option.role))
+                  }
                   onSuccess={(role) => navigate(getHomeRouteForRole(role))}
                 />
               ))}
             </div>
 
             {crossLinks.length > 0 && (
-              <div className="mt-6 border-t border-slate-100 pt-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Outros acessos</p>
+              <div className="auth-switch-links mt-6 border-t border-slate-100 pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Trocar acesso</p>
                 <div className="flex flex-wrap gap-2">
                   {crossLinks.map((link) => (
                     <Link
@@ -876,11 +915,12 @@ const LoginPageLayout = ({
 export const OperationalLoginPage = () => (
   <LoginPageLayout
     portalOptions={operationalPortalOptions}
-    headline="Login Operacional"
-    subtitle="Acesse as rotinas e operações do condomínio com os perfis de Síndico e Zelador."
-    heroTitle="Portal Operacional do Condomínio"
-    heroDescription="Acesso segmentado para Síndico e Zelador com foco nas rotinas operacionais e no acompanhamento diário."
-    selectionHint="Seleção obrigatória para Zelador e Síndico."
+    eyebrow="Operação"
+    headline="Acesso operacional"
+    subtitle="Entre para acompanhar ocorrências, rotinas e demandas do condomínio."
+    heroTitle="Condo TDS"
+    heroDescription="Operação do condomínio com entrada segura, visão clara por perfil e contexto do condomínio selecionado."
+    selectionHint="Selecione o condomínio para liberar o acesso da equipe local."
     crossLinks={[
       { to: '/', label: 'Login morador' },
       { to: '/administrativo/login', label: 'Login administrativo' },
@@ -891,11 +931,12 @@ export const OperationalLoginPage = () => (
 export const AdministrativeLoginPage = () => (
   <LoginPageLayout
     portalOptions={administrativePortalOptions}
-    headline="Login Administrativo"
-    subtitle="Acesse a gestão consolidada do corpo administrativo com apoio à síndica e visibilidade das filas do condomínio."
-    heroTitle="Portal Administrativo"
-    heroDescription="Acesso segmentado para o corpo administrativo com visão consolidada, comunicação interna e acompanhamento operacional."
-    selectionHint="Seleção obrigatória para o acesso administrativo."
+    eyebrow="Administrativo"
+    headline="Acesso administrativo"
+    subtitle="Entre para acompanhar carteira, comunicação e filas administrativas do condomínio."
+    heroTitle="Condo TDS"
+    heroDescription="Gestão administrativa com acesso por condomínio, menos ruído operacional e mais previsibilidade no atendimento."
+    selectionHint="Selecione o condomínio para entrar no módulo administrativo."
     crossLinks={[
       { to: '/', label: 'Login morador' },
       { to: '/operacional/login', label: 'Login operacional' },
@@ -907,11 +948,12 @@ export const AdministrativeLoginPage = () => (
 export const PlatformLoginPage = () => (
   <LoginPageLayout
     portalOptions={platformPortalOptions}
-    headline="Login da Plataforma"
-    subtitle="Acesso restrito da operação TechUser para governança global, gestão de condomínios e administração da solução."
-    heroTitle="Acesso restrito da Plataforma"
-    heroDescription="Portal interno de governança da plataforma, com escopo global e sem dependência do condomínio selecionado."
-    selectionHint="O portal da plataforma ignora a seleção de condomínio e opera com escopo global."
+    eyebrow="Plataforma"
+    headline="Acesso da plataforma"
+    subtitle="Entre para governança global, tenants e administração central da solução."
+    heroTitle="Condo TDS"
+    heroDescription="Acesso interno da plataforma com escopo global e governança centralizada."
+    selectionHint="A seleção abaixo não interfere no acesso da plataforma."
     crossLinks={[
       { to: '/', label: 'Login morador' },
       { to: '/operacional/login', label: 'Login operacional' },
@@ -933,11 +975,12 @@ export const LoginPage = ({
 export const MoradorLoginPage = () => (
   <LoginPageLayout
     portalOptions={moradorPortalOptions}
-    headline="Entrar como morador"
-    subtitle="Acesse os serviços do condomínio com seu cadastro de morador, sem exposição aos demais módulos."
-    heroTitle="Portal do Morador"
-    heroDescription="Acesso dedicado para moradores com login, cadastro e recuperação de senha vinculados ao condomínio selecionado."
-    selectionHint="Seleção obrigatória para o login do morador."
+    eyebrow="Morador"
+    headline="Acesso do morador"
+    subtitle="Entre para acompanhar avisos, chamados, reservas e serviços do condomínio."
+    heroTitle="Condo TDS"
+    heroDescription="Seu condomínio em um só lugar, com acesso seguro, comunicação clara e suporte organizado."
+    selectionHint="Selecione o condomínio para entrar com seu cadastro de morador."
     crossLinks={[
       { to: '/operacional/login', label: 'Login operacional' },
       { to: '/administrativo/login', label: 'Login administrativo' },
