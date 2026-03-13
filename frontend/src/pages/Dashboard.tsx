@@ -225,15 +225,13 @@ export const Dashboard = () => {
 
   const topActionBaseClass =
     'dashboard-top-action inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold leading-tight text-center shadow-sm transition-all';
-  const quickLinkChipClass =
-    'dashboard-icon-chip w-12 h-12 rounded-2xl border flex items-center justify-center shadow-sm transition-all group-hover:text-white';
   const isProfessionalDashboard = user?.role === 'SINDICO_PROFISSIONAL';
 
   return (
     <div className="app-mobile-shell min-h-screen bg-slate-50 pb-12">
       <nav className="app-mobile-nav bg-white border-b py-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center sticky top-0 z-20 shadow-sm">
         <div className="app-mobile-brand flex items-center gap-2">
-          <div className="bg-blue-700 p-2 rounded-lg text-white shadow-lg shadow-blue-100">
+          <div className="bg-blue-600 p-2 rounded-lg text-white shadow-lg shadow-blue-100">
             <LayoutDashboard size={20} />
           </div>
           <span className="font-bold text-slate-800 text-xl tracking-tight">Condo TDS</span>
@@ -288,7 +286,7 @@ export const Dashboard = () => {
             {isAdminScope && (
               <Link
                 to="/admin/solicitacoes"
-                className={`${topActionBaseClass} bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100`}
+                className={`${topActionBaseClass} bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200`}
               >
                 <ClipboardList size={15} className="shrink-0" />
                 <span>Central de Solicitações</span>
@@ -297,28 +295,28 @@ export const Dashboard = () => {
             {isAdminScope && FEATURE_ESTOQUE_MODULE && (
               <Link
                 to="/admin/estoque"
-                className={`${topActionBaseClass} bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200`}
+                className={`${topActionBaseClass} bg-violet-100 text-violet-800 border-violet-300 hover:bg-violet-200`}
               >
-                <PackageOpen size={15} className="shrink-0 text-slate-700" />
+                <PackageOpen size={15} className="shrink-0 text-violet-700" />
                 <span>Estoque</span>
               </Link>
             )}
             <Link
               to="/ouvidoria"
-              className={`${topActionBaseClass} bg-blue-50 text-blue-900 border-blue-200 hover:bg-blue-100`}
+              className={`${topActionBaseClass} bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-200`}
             >
-              <LifeBuoy size={15} className="shrink-0 text-blue-700" />
+              <LifeBuoy size={15} className="shrink-0 text-sky-700" />
               <span>Ouvidoria / Sugestões</span>
             </Link>
           </div>
         </header>
 
         {user?.role === 'SINDICO_PROFISSIONAL' && accessibleTenants.length > 1 && (
-          <section className="mb-6 rounded-3xl border border-blue-200 bg-blue-50/80 p-4">
+          <section className="mb-6 rounded-3xl border border-fuchsia-200 bg-fuchsia-50 p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
-                <h2 className="text-sm font-black uppercase tracking-[0.2em] text-blue-700">Carteira de Condomínios</h2>
-                <p className="mt-1 text-sm text-blue-900">
+                <h2 className="text-sm font-black uppercase tracking-[0.2em] text-fuchsia-700">Carteira de Condomínios</h2>
+                <p className="mt-1 text-sm text-fuchsia-900">
                   Troque o contexto operacional sem sair da conta profissional.
                 </p>
               </div>
@@ -326,7 +324,7 @@ export const Dashboard = () => {
                 value={user?.tenantId || ''}
                 disabled={switchingTenant}
                 onChange={(event) => void handleSwitchTenant(event.target.value)}
-                className="min-w-[260px] rounded-2xl border border-blue-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 outline-none transition-all focus:border-amber-400 focus:ring-2 focus:ring-amber-100 disabled:opacity-70"
+                className="min-w-[260px] rounded-2xl border border-fuchsia-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100 disabled:opacity-70"
               >
                 {accessibleTenants.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -341,9 +339,9 @@ export const Dashboard = () => {
         {FEATURE_WEATHER_WIDGET && user?.role === 'MORADOR' && <WeatherClockWidget className="mb-8" />}
 
         {isProfessionalDashboard && professionalDashboard && (
-          <section className="mb-8 rounded-[2.5rem] border border-blue-100 bg-white p-6 shadow-sm">
+          <section className="mb-8 rounded-[2.5rem] border border-fuchsia-100 bg-white p-6 shadow-sm">
             <div className="mb-6 flex flex-col gap-2">
-              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-600">
+              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-fuchsia-600">
                 Visão consolidada da carteira
               </p>
               <h2 className="text-xl font-black tracking-tight text-slate-800">
@@ -355,16 +353,16 @@ export const Dashboard = () => {
             </div>
 
             <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-500">Condomínios</p>
+              <div className="rounded-2xl border border-fuchsia-100 bg-fuchsia-50 p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-fuchsia-500">Condomínios</p>
                 <h3 className="mt-2 text-2xl font-black text-slate-800">{professionalDashboard.summary.totalCondominios}</h3>
               </div>
-              <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-500">Zeladores</p>
+              <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-500">Zeladores</p>
                 <h3 className="mt-2 text-2xl font-black text-slate-800">{professionalDashboard.summary.totalZeladores}</h3>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-slate-100 p-4">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Concluídas</p>
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500">Concluídas</p>
                 <h3 className="mt-2 text-2xl font-black text-slate-800">{professionalDashboard.summary.totalConcluidas}</h3>
               </div>
               <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4">
@@ -465,7 +463,7 @@ export const Dashboard = () => {
             onClick={() => navigate('/ocorrencias')}
             className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
           >
-            <div className="dashboard-icon-chip p-2.5 bg-amber-50 rounded-xl text-amber-700">
+            <div className="dashboard-icon-chip p-2.5 bg-orange-50 rounded-xl text-orange-600">
               <Clock size={20} />
             </div>
             <div className="flex flex-col">
@@ -478,7 +476,7 @@ export const Dashboard = () => {
             onClick={() => navigate('/ocorrencias')}
             className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
           >
-            <div className="dashboard-icon-chip p-2.5 bg-blue-50 rounded-xl text-blue-700">
+            <div className="dashboard-icon-chip p-2.5 bg-green-50 rounded-xl text-green-600">
               <CheckCircle size={20} />
             </div>
             <div className="flex flex-col">
@@ -492,7 +490,7 @@ export const Dashboard = () => {
               onClick={() => navigate('/admin/usuarios?perfil=MORADOR')}
               className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
             >
-              <div className="dashboard-icon-chip p-2.5 bg-slate-100 rounded-xl text-slate-700">
+              <div className="dashboard-icon-chip p-2.5 bg-blue-50 rounded-xl text-blue-600">
                 <Users size={20} />
               </div>
               <div className="flex flex-col">
@@ -507,7 +505,7 @@ export const Dashboard = () => {
               onClick={() => navigate('/admin/usuarios?perfil=ZELADOR')}
               className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
             >
-              <div className="dashboard-icon-chip p-2.5 bg-blue-50 rounded-xl text-blue-700">
+              <div className="dashboard-icon-chip p-2.5 bg-violet-50 rounded-xl text-violet-600">
                 <Wrench size={20} />
               </div>
               <div className="flex flex-col">
@@ -558,22 +556,22 @@ export const Dashboard = () => {
           </section>
 
           <section className="flex flex-col gap-5">
-            <div className="rounded-[2.2rem] bg-[linear-gradient(145deg,#1b365d_0%,#2f568f_50%,#16345f_100%)] p-5 text-white shadow-lg shadow-blue-100 relative overflow-hidden">
+            <div className="bg-amber-300 rounded-[2.2rem] p-5 text-amber-950 shadow-lg shadow-amber-100 relative overflow-hidden">
               <div className="relative z-10">
                 <h2 className="text-lg font-black mb-1.5">Central de Ocorrências</h2>
-                <p className="text-blue-100 text-xs mb-4 leading-relaxed">
+                <p className="text-amber-900 text-xs mb-4 leading-relaxed">
                   {user?.role === 'MORADOR'
                     ? 'Registre aqui ocorrências do condomínio'
                     : 'Visualize e responda os reportes feito pelos moradores'}
                 </p>
                 <Link
                   to="/ocorrencias"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-all hover:bg-amber-300"
+                  className="inline-flex items-center gap-1.5 bg-amber-900 text-amber-50 px-4 py-2 rounded-lg font-bold text-xs hover:bg-amber-950 transition-all"
                 >
                   Acessar Central <ArrowRight size={14} />
                 </Link>
               </div>
-              <AlertCircle size={92} className="absolute -bottom-6 -right-6 rotate-12 text-white/10" />
+              <AlertCircle size={92} className="absolute -bottom-6 -right-6 text-amber-800/25 rotate-12" />
             </div>
 
             <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100">
@@ -582,7 +580,7 @@ export const Dashboard = () => {
               </h3>
               <div className="flex gap-6">
                 <Link to="/anuncios" className="flex flex-col items-center gap-2 group">
-                  <div className={`${quickLinkChipClass} bg-amber-50 border-amber-100 text-amber-700 group-hover:bg-amber-500`}>
+                  <div className="dashboard-icon-chip w-12 h-12 bg-orange-50 border border-orange-100 rounded-2xl flex items-center justify-center text-orange-600 shadow-sm group-hover:bg-orange-600 group-hover:text-white transition-all">
                     <ImageIcon size={20} />
                   </div>
                   <span className="text-[10px] font-bold text-slate-500 uppercase">Classificados</span>
@@ -590,7 +588,7 @@ export const Dashboard = () => {
 
                 {isAdminScope && (
                   <Link to="/admin/anuncios" className="flex flex-col items-center gap-2 group">
-                    <div className={`${quickLinkChipClass} bg-blue-50 border-blue-100 text-blue-700 group-hover:bg-blue-600`}>
+                    <div className="dashboard-icon-chip w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:bg-blue-600 group-hover:text-white transition-all">
                       <Settings size={20} />
                     </div>
                     <span className="text-[10px] font-bold text-slate-500 uppercase">Gerenciar</span>
@@ -608,7 +606,7 @@ export const Dashboard = () => {
                   <>
                     {FEATURE_CAMERA_MODULE && (
                       <Link to="/cameras" className="flex min-w-0 flex-col items-center gap-2 group">
-                        <div className={`${quickLinkChipClass} bg-blue-50 border-blue-100 text-blue-700 group-hover:bg-blue-600`}>
+                        <div className="dashboard-icon-chip w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
                           <Camera size={20} />
                         </div>
                         <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Câmeras</span>
@@ -616,42 +614,42 @@ export const Dashboard = () => {
                     )}
 
                     <Link to="/zeladoria" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className={`${quickLinkChipClass} bg-amber-50 border-amber-100 text-amber-700 group-hover:bg-amber-500`}>
+                      <div className="dashboard-icon-chip w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:bg-blue-600 group-hover:text-white transition-all">
                         <Wrench size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Zeladoria</span>
                     </Link>
 
                     <Link to="/zeladoria" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className={`${quickLinkChipClass} bg-slate-100 border-slate-200 text-slate-700 group-hover:bg-slate-800`}>
+                      <div className="dashboard-icon-chip w-12 h-12 bg-violet-50 border border-violet-100 rounded-2xl flex items-center justify-center text-violet-600 shadow-sm group-hover:bg-violet-600 group-hover:text-white transition-all">
                         <ClipboardList size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Criar Rotina</span>
                     </Link>
 
                     <Link to="/admin/servicos-agendados" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className={`${quickLinkChipClass} bg-blue-50 border-blue-100 text-blue-700 group-hover:bg-blue-600`}>
+                      <div className="dashboard-icon-chip w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition-all">
                         <CalendarClock size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Serviços Agendados</span>
                     </Link>
 
                     <Link to="/lazer" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className={`${quickLinkChipClass} bg-amber-50 border-amber-100 text-amber-700 group-hover:bg-amber-500`}>
+                      <div className="dashboard-icon-chip w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-700 shadow-sm group-hover:bg-cyan-600 group-hover:text-white transition-all">
                         <Droplets size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Lazer</span>
                     </Link>
 
                     <Link to="/admin/condominio" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className={`${quickLinkChipClass} bg-slate-100 border-slate-200 text-slate-700 group-hover:bg-slate-800`}>
+                      <div className="dashboard-icon-chip w-12 h-12 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center text-slate-700 shadow-sm group-hover:bg-slate-800 group-hover:text-white transition-all">
                         <Building2 size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Condomínio</span>
                     </Link>
 
                     <Link to="/admin/telefones-uteis" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className={`${quickLinkChipClass} bg-blue-50 border-blue-100 text-blue-700 group-hover:bg-blue-600`}>
+                      <div className="dashboard-icon-chip w-12 h-12 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-700 shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition-all">
                         <Phone size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Contatos e Links</span>
@@ -661,7 +659,7 @@ export const Dashboard = () => {
                   <>
                     {FEATURE_CAMERA_MODULE && (
                       <Link to="/cameras" className="flex min-w-0 flex-col items-center gap-2 group">
-                        <div className={`${quickLinkChipClass} bg-blue-50 border-blue-100 text-blue-700 group-hover:bg-blue-600`}>
+                        <div className="dashboard-icon-chip w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
                           <Camera size={20} />
                         </div>
                         <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Câmeras Principais</span>
@@ -669,14 +667,14 @@ export const Dashboard = () => {
                     )}
 
                     <Link to="/morador/avisos" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className={`${quickLinkChipClass} bg-amber-50 border-amber-100 text-amber-700 group-hover:bg-amber-500`}>
+                      <div className="dashboard-icon-chip w-12 h-12 bg-teal-50 border border-teal-100 rounded-2xl flex items-center justify-center text-teal-600 shadow-sm group-hover:bg-teal-600 group-hover:text-white transition-all">
                         <Megaphone size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Avisos do Morador</span>
                     </Link>
 
                     <Link to="/lazer" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className={`${quickLinkChipClass} bg-blue-50 border-blue-100 text-blue-700 group-hover:bg-blue-600`}>
+                      <div className="dashboard-icon-chip w-12 h-12 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center text-cyan-700 shadow-sm group-hover:bg-cyan-600 group-hover:text-white transition-all">
                         <Droplets size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Piscina e Reservas</span>
@@ -688,7 +686,7 @@ export const Dashboard = () => {
                         rel="noopener noreferrer"
                         className="flex min-w-0 flex-col items-center gap-2 group"
                       >
-                        <div className={`${quickLinkChipClass} bg-white border-slate-200 text-slate-700 group-hover:bg-slate-800`}>
+                        <div className="dashboard-icon-chip w-12 h-12 bg-white border border-slate-200 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:border-blue-500 group-hover:shadow-md transition-all">
                           <FileText size={20} />
                         </div>
                         <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">
