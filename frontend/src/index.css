@@ -16,8 +16,8 @@
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
-  --app-font-body: 'Avenir Next', 'Aptos', 'Trebuchet MS', 'Segoe UI', sans-serif;
-  --app-font-display: 'Avenir Next', 'Segoe UI', 'Aptos', sans-serif;
+  --app-font-body: 'Segoe UI Variable Text', 'Aptos', 'SF Pro Text', 'Avenir Next', 'Segoe UI', sans-serif;
+  --app-font-display: 'Segoe UI Variable Display', 'Aptos Display', 'Avenir Next Demi Bold', 'Avenir Next', 'Segoe UI', sans-serif;
 }
 
 *,
@@ -37,6 +37,7 @@ body {
   font-family: var(--app-font-body);
   background-color: var(--app-bg);
   color: var(--app-text);
+  letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   -webkit-text-size-adjust: 100%;
@@ -94,6 +95,15 @@ body {
 .auth-panel h2 {
   font-family: var(--app-font-display);
   letter-spacing: -0.02em;
+}
+
+.auth-panel,
+.auth-select-card,
+.auth-trust-card,
+.auth-login-card,
+.auth-switch-links a,
+.auth-condo-select {
+  font-family: var(--app-font-body);
 }
 
 .auth-select-card,
