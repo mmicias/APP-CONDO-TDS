@@ -131,6 +131,14 @@ body {
   box-shadow: 0 16px 32px rgba(37, 99, 235, 0.08);
 }
 
+.platform-login-hero {
+  background: linear-gradient(160deg, #020617 0%, #0f172a 45%, #082f49 100%);
+}
+
+.platform-login-panel {
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.97) 0%, rgba(255, 255, 255, 0.99) 100%);
+}
+
 @media (max-width: 767px) {
   .app-mobile-nav {
     gap: 0.75rem;
@@ -185,6 +193,12 @@ body {
 
   .auth-trust-card {
     padding: 0.875rem 1rem;
+  }
+
+  .platform-login-shell .auth-switch-links a {
+    flex: 1 1 calc(50% - 0.5rem);
+    justify-content: center;
+    text-align: center;
   }
 }
 
@@ -280,6 +294,11 @@ textarea::placeholder {
 
 [data-theme='dark'] .auth-trust-card p {
   color: #dbeafe;
+}
+
+[data-theme='dark'] .platform-login-panel {
+  border-color: rgba(71, 85, 105, 0.65);
+  background: linear-gradient(180deg, rgba(2, 6, 23, 0.92) 0%, rgba(15, 23, 42, 0.95) 100%);
 }
 
 [data-theme='dark'] body {

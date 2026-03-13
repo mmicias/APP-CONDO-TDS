@@ -939,21 +939,95 @@ export const AdministrativeLoginPage = () => (
 );
 
 export const PlatformLoginPage = () => (
-  <LoginPageLayout
-    portalOptions={platformPortalOptions}
-    eyebrow="Plataforma"
-    headline="Acesso da plataforma"
-    subtitle="Entre para governança global, tenants e administração central da solução."
-    trustMessage="Gerencie a plataforma com visão centralizada, acesso confiável e operação consistente."
-    heroTitle="Condo TDS"
-    heroDescription="Acesso interno da plataforma com escopo global e governança centralizada."
-    selectionHint="A seleção abaixo não interfere no acesso da plataforma."
-    crossLinks={[
-      { to: '/', label: 'Login morador' },
-      { to: '/operacional/login', label: 'Login operacional' },
-      { to: '/administrativo/login', label: 'Login administrativo' },
-    ]}
-  />
+  <div className="platform-login-shell auth-shell app-mobile-shell min-h-dvh px-4 py-6 sm:py-10">
+    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+      <section className="platform-login-hero relative overflow-hidden rounded-[2rem] border border-slate-800/70 px-6 py-8 text-white shadow-2xl sm:px-8 sm:py-10">
+        <div className="absolute -top-20 right-0 h-56 w-56 rounded-full bg-cyan-400/10 blur-3xl" />
+        <div className="absolute bottom-0 left-0 h-44 w-44 rounded-full bg-blue-500/15 blur-3xl" />
+        <div className="relative">
+          <span className="inline-flex items-center rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-blue-50">
+            Plataforma
+          </span>
+
+          <div className="mt-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-300/20 bg-white/10 text-cyan-100">
+            <Globe2 size={26} />
+          </div>
+
+          <h1 className="mt-8 text-3xl font-black leading-tight sm:text-4xl">Condo TDS Platform</h1>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
+            Área exclusiva para governança da plataforma, operação centralizada de condomínios e gestão global dos tenants.
+          </p>
+
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-100/80">Escopo</p>
+              <p className="mt-2 text-sm font-semibold text-white">Acesso global, sem dependência do condomínio selecionado.</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-100/80">Controle</p>
+              <p className="mt-2 text-sm font-semibold text-white">Visão central de tenants, governança e operação da solução.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="platform-login-panel auth-panel rounded-[2rem] border border-slate-200/70 p-4 shadow-xl sm:p-6">
+        <div className="mb-6 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-slate-50 shadow-lg shadow-slate-300/30">
+            <ShieldCheck size={22} />
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">Acesso exclusivo da plataforma</h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500 sm:text-base">
+            Entre com sua conta interna para administrar a operação central do Condo TDS.
+          </p>
+        </div>
+
+        <div className="auth-trust-card mb-5 rounded-2xl border border-blue-100 bg-blue-50/90 px-4 py-3 text-center sm:text-left">
+          <p className="text-sm font-semibold leading-relaxed text-blue-950">
+            Gerencie a plataforma com visão centralizada, acesso confiável e operação consistente.
+          </p>
+        </div>
+
+        <PortalLoginCard
+          role="SUPER_ADMIN"
+          label="Módulo Plataforma"
+          visibility="Perfil PLATAFORMA"
+          helper="Gerencie condomínios, tenants e governança operacional da plataforma."
+          tenantId=""
+          active
+          isCollapsible={false}
+          onActivate={() => undefined}
+          onSuccess={() => {
+            window.location.href = getHomeRouteForRole('SUPER_ADMIN');
+          }}
+        />
+
+        <div className="auth-switch-links mt-6 border-t border-slate-100 pt-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Outros acessos</p>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/"
+              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
+            >
+              Login morador
+            </Link>
+            <Link
+              to="/operacional/login"
+              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
+            >
+              Login operacional
+            </Link>
+            <Link
+              to="/administrativo/login"
+              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
+            >
+              Login administrativo
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
 );
 
 export const LoginPage = ({
