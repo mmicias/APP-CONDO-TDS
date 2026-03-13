@@ -7,12 +7,11 @@ type ThemeToggleProps = {
 };
 
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
   const Icon = isDark ? Sun : Moon;
   const nextTheme = isDark ? 'light' : 'dark';
   const buttonLabel = isDark ? 'Ativar modo claro' : 'Ativar modo escuro';
-  const stateLabel = isDark ? 'Escuro' : 'Claro';
 
   return (
     <button
@@ -29,10 +28,6 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
         }`}
       >
         <Icon size={14} />
-      </span>
-      <span>{stateLabel}</span>
-      <span className="text-[10px] uppercase tracking-[0.16em] text-slate-400">
-        {theme === 'system' ? 'Auto' : 'Manual'}
       </span>
     </button>
   );

@@ -729,6 +729,7 @@ type LoginPageLayoutProps = {
   eyebrow: string;
   headline: string;
   subtitle: string;
+  trustMessage: string;
   heroTitle: string;
   heroDescription: string;
   selectionHint: string;
@@ -740,6 +741,7 @@ const LoginPageLayout = ({
   eyebrow,
   headline,
   subtitle,
+  trustMessage,
   heroTitle,
   heroDescription,
   selectionHint,
@@ -809,17 +811,6 @@ const LoginPageLayout = ({
               <div className="mt-8">
                 <h1 className="text-3xl sm:text-4xl font-black leading-tight">{heroTitle}</h1>
                 <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-200">{heroDescription}</p>
-
-                <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                  <div className="auth-hero-card rounded-2xl border border-white/10 bg-white/8 px-4 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100/80">Acesso</p>
-                    <p className="mt-2 text-sm font-semibold text-white">Entradas segmentadas por perfil e condomínio.</p>
-                  </div>
-                  <div className="auth-hero-card rounded-2xl border border-white/10 bg-white/8 px-4 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100/80">Confiança</p>
-                    <p className="mt-2 text-sm font-semibold text-white">Sessão segura, recuperação de acesso e navegação consistente.</p>
-                  </div>
-                </div>
               </div>
             </div>
           </section>
@@ -831,6 +822,10 @@ const LoginPageLayout = ({
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{headline}</h2>
               <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-500">{subtitle}</p>
+            </div>
+
+            <div className="auth-trust-card mb-5 rounded-2xl border border-blue-100 bg-blue-50/90 px-4 py-3 text-center sm:text-left">
+              <p className="text-sm font-semibold leading-relaxed text-blue-950">{trustMessage}</p>
             </div>
 
             <div className="auth-select-card mb-5 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4">
@@ -918,6 +913,7 @@ export const OperationalLoginPage = () => (
     eyebrow="Operação"
     headline="Acesso operacional"
     subtitle="Entre para acompanhar ocorrências, rotinas e demandas do condomínio."
+    trustMessage="Acompanhe a operação com mais controle, menos ruído e respostas mais rápidas."
     heroTitle="Condo TDS"
     heroDescription="Operação do condomínio com entrada segura, visão clara por perfil e contexto do condomínio selecionado."
     selectionHint="Selecione o condomínio para liberar o acesso da equipe local."
@@ -934,6 +930,7 @@ export const AdministrativeLoginPage = () => (
     eyebrow="Administrativo"
     headline="Acesso administrativo"
     subtitle="Entre para acompanhar carteira, comunicação e filas administrativas do condomínio."
+    trustMessage="Centralize a gestão administrativa com mais previsibilidade, contexto e segurança."
     heroTitle="Condo TDS"
     heroDescription="Gestão administrativa com acesso por condomínio, menos ruído operacional e mais previsibilidade no atendimento."
     selectionHint="Selecione o condomínio para entrar no módulo administrativo."
@@ -951,6 +948,7 @@ export const PlatformLoginPage = () => (
     eyebrow="Plataforma"
     headline="Acesso da plataforma"
     subtitle="Entre para governança global, tenants e administração central da solução."
+    trustMessage="Gerencie a plataforma com visão centralizada, acesso confiável e operação consistente."
     heroTitle="Condo TDS"
     heroDescription="Acesso interno da plataforma com escopo global e governança centralizada."
     selectionHint="A seleção abaixo não interfere no acesso da plataforma."
@@ -978,6 +976,7 @@ export const MoradorLoginPage = () => (
     eyebrow="Morador"
     headline="Acesso do morador"
     subtitle="Entre para acompanhar avisos, chamados, reservas e serviços do condomínio."
+    trustMessage="Seu condomínio em um só lugar, com acesso seguro e respostas mais rápidas no dia a dia."
     heroTitle="Condo TDS"
     heroDescription="Seu condomínio em um só lugar, com acesso seguro, comunicação clara e suporte organizado."
     selectionHint="Selecione o condomínio para entrar com seu cadastro de morador."
