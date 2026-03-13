@@ -813,10 +813,19 @@ const LoginPageLayout = ({
               </div>
 
               <h1 className="mt-8 text-4xl font-black leading-tight">{selectedCondominio?.nome || heroTitle}</h1>
-              <p className="mt-4 max-w-md text-base leading-7 text-slate-100">{heroDescription}</p>
-              <p className="mt-6 max-w-md text-sm font-semibold leading-6 text-amber-100">
-                Seu condomínio em um só lugar, com acesso rápido e seguro.
-              </p>
+              <p className="mt-4 max-w-md text-sm leading-7 text-slate-200">{heroDescription}</p>
+
+              <div className="mt-8 space-y-3">
+                <div className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-3 text-sm text-slate-100">
+                  Acesso desenhado para uso rápido no celular.
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-3 text-sm text-slate-100">
+                  Sessão protegida e módulos organizados por perfil.
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-3 text-sm text-slate-100">
+                  Fluxo principal enxuto para quem precisa entrar e usar.
+                </div>
+              </div>
             </div>
           </section>
 
@@ -825,8 +834,8 @@ const LoginPageLayout = ({
               <div className="min-w-0">
                 <p className="text-[0.7rem] font-bold uppercase tracking-[0.28em] text-amber-700">Condo TDS</p>
                 <h1 className="mt-3 text-2xl font-black leading-tight text-slate-900 sm:text-[2rem]">{headline}</h1>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-slate-700 sm:text-[0.95rem]">{subtitle}</p>
-                <p className="mt-2 text-sm font-semibold text-slate-700">
+                <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500 sm:text-[0.95rem]">{subtitle}</p>
+                <p className="mt-2 text-sm font-semibold text-blue-900">
                   Acesso rápido e seguro para cuidar da rotina do condomínio.
                 </p>
               </div>
@@ -860,7 +869,7 @@ const LoginPageLayout = ({
                     ))
                   )}
                 </select>
-                <p className="mt-2 text-[11px] text-slate-600">{selectionHint}</p>
+                <p className="mt-2 text-[11px] text-slate-500">{selectionHint}</p>
               </div>
             ) : (
               <div className="mb-5 rounded-[24px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
@@ -890,7 +899,7 @@ const LoginPageLayout = ({
 
             {crossLinks.length > 0 && (
               <div className="mt-6 border-t border-slate-100 pt-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Outros acessos</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Outros acessos</p>
                 <div className="flex flex-wrap gap-2">
                   {crossLinks.map((link) => (
                     <Link
