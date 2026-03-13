@@ -61,10 +61,19 @@ if [ -z "${AWS_ACCESS_KEY_ID}" ] || [ -z "${AWS_SECRET_ACCESS_KEY}" ] || [ -z "$
   exit 1
 fi
 
+echo "::add-mask::${AWS_ACCESS_KEY_ID}"
+echo "::add-mask::${AWS_SECRET_ACCESS_KEY}"
+echo "::add-mask::${AWS_SESSION_TOKEN}"
+
+export AWS_ACCESS_KEY_ID
+export AWS_SECRET_ACCESS_KEY
+export AWS_SESSION_TOKEN
+export AWS_DEFAULT_REGION="${AWS_REGION}"
+export AWS_REGION
+export AWS_CREDENTIAL_EXPIRATION
+export AWS_ROLE_ARN
+
 {
-  echo "::add-mask::${AWS_ACCESS_KEY_ID}"
-  echo "::add-mask::${AWS_SECRET_ACCESS_KEY}"
-  echo "::add-mask::${AWS_SESSION_TOKEN}"
   echo "AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}"
   echo "AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}"
   echo "AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN}"
