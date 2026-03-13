@@ -12,6 +12,7 @@ ADMIN_DASHBOARD_FILE="${ADMIN_DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
 ZELADOR_DASHBOARD_FILE="${ZELADOR_DASHBOARD_FILE:-frontend/src/pages/ZeladorDashboard.tsx}"
 THEME_TOGGLE_FILE="${THEME_TOGGLE_FILE:-frontend/src/components/ThemeToggle.tsx}"
 FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
+INDEX_CSS_FILE="${INDEX_CSS_FILE:-frontend/src/index.css}"
 WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClockWidget.tsx}"
 DEPLOY_WORKFLOW_FILE="${DEPLOY_WORKFLOW_FILE:-.github/workflows/aws-deploy-ecs.yml}"
 BUILD_PUSH_SCRIPT="${BUILD_PUSH_SCRIPT:-scripts/aws/build-and-push-ecr.sh}"
@@ -122,6 +123,7 @@ for required_file in \
   "$ZELADOR_DASHBOARD_FILE" \
   "$THEME_TOGGLE_FILE" \
   "$FEATURES_FILE" \
+  "$INDEX_CSS_FILE" \
   "$WEATHER_WIDGET_FILE" \
   "$DEPLOY_WORKFLOW_FILE" \
   "$BUILD_PUSH_SCRIPT" \
@@ -180,6 +182,9 @@ check_contains "$OPENING_FILE" "Tela de abertura expõe entrada principal do mor
 check_contains "$OPENING_FILE" "Tela de abertura expõe acesso interno separado" "Acesso interno"
 check_contains "$OPENING_FILE" "Tela de abertura linka para login do morador" "to=\"/morador/login\""
 check_contains "$OPENING_FILE" "Tela de abertura linka para login operacional" "to=\"/operacional/login\""
+check_contains "$OPENING_FILE" "Tela de abertura usa mensagem curta e objetiva" "Entrada simples para usar o condomínio com rapidez e segurança."
+check_not_contains "$OPENING_FILE" "Tela de abertura nao exibe cards antigos de mensagem" "Fluxo mobile"
+check_not_contains "$OPENING_FILE" "Tela de abertura nao exibe lista antiga de beneficios" "Avisos, ocorrências e serviços do condomínio"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma declarada" "Gestão Central de Condomínios"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma lista endpoint admin" "api.get('/condominios/admin')"
 check_contains "$PLATFORM_FILE" "Pagina da plataforma cria condominio" "api.post('/condominios/admin', payload)"
@@ -189,6 +194,11 @@ check_contains "$PLATFORM_FILE" "Pagina da plataforma permite inativar condomini
 check_contains "$PLATFORM_FILE" "Pagina da plataforma permite reativar condominio" "Reativar condomínio"
 check_not_contains "$LOGIN_FILE" "Texto antigo de otimização removido" "Interface otimizada para web e app mobile, sem quebra de campos."
 check_not_contains "$LOGIN_FILE" "Texto antigo de separação removido" "Separação de acesso por perfil com validação no backend."
+check_contains "$LOGIN_FILE" "Login exibe mensagem curta de confiança e beneficio" "Acesso rápido e seguro para cuidar da rotina do condomínio."
+check_contains "$INDEX_CSS_FILE" "Fonte body padronizada para light e dark" "--app-font-body: 'Aptos', 'Segoe UI', 'Trebuchet MS', sans-serif;"
+check_contains "$INDEX_CSS_FILE" "Fonte display padronizada para headings e destaque" "--app-font-display: 'Avenir Next', 'Aptos', 'Segoe UI', sans-serif;"
+check_contains "$INDEX_CSS_FILE" "Body usa variavel de tipografia" "font-family: var(--app-font-body);"
+check_contains "$INDEX_CSS_FILE" "Titulos usam tipografia de display" "font-family: var(--app-font-display);"
 
 check_contains "$FEATURES_FILE" "Feature flag de tema declarada" "FEATURE_THEME_TOGGLE"
 check_contains "$ADMIN_DASHBOARD_FILE" "Tema abaixo do botao sair (dashboard principal)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"

@@ -82,10 +82,10 @@ const allPortalOptions: Array<{
 ];
 
 const portalVisuals: Record<AppRole, { accent: string; icon: typeof User }> = {
-  MORADOR: { accent: 'text-emerald-700 bg-emerald-100 border-emerald-200', icon: User },
-  ZELADOR: { accent: 'text-amber-700 bg-amber-100 border-amber-200', icon: Wrench },
-  ADMIN: { accent: 'text-sky-700 bg-sky-100 border-sky-200', icon: ShieldCheck },
-  SINDICO_PROFISSIONAL: { accent: 'text-fuchsia-700 bg-fuchsia-100 border-fuchsia-200', icon: Building2 as typeof User },
+  MORADOR: { accent: 'text-blue-800 bg-blue-50 border-blue-200', icon: User },
+  ZELADOR: { accent: 'text-amber-800 bg-amber-50 border-amber-200', icon: Wrench },
+  ADMIN: { accent: 'text-slate-800 bg-slate-100 border-slate-200', icon: ShieldCheck },
+  SINDICO_PROFISSIONAL: { accent: 'text-blue-900 bg-blue-100 border-blue-200', icon: Building2 as typeof User },
   SUPER_ADMIN: { accent: 'text-slate-700 bg-slate-100 border-slate-200', icon: Globe2 as typeof User },
 };
 
@@ -409,7 +409,7 @@ const PortalLoginCard = ({
   };
 
   const triggerClasses = `w-full text-left p-4 sm:p-5 transition-colors ${
-    active ? 'login-portal-trigger-active bg-blue-50/80' : 'hover:bg-blue-50/40'
+    active ? 'login-portal-trigger-active bg-amber-50/80' : 'hover:bg-blue-50/40'
   }`;
 
   const triggerContent = (
@@ -472,8 +472,8 @@ const PortalLoginCard = ({
                 onClick={() => onChangeMoradorMethod('PHONE_OTP')}
                 aria-pressed={moradorMethod === 'PHONE_OTP'}
                 className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                  moradorMethod === 'PHONE_OTP'
-                    ? 'bg-blue-700 text-white'
+              moradorMethod === 'PHONE_OTP'
+                    ? 'bg-amber-400 text-slate-950'
                     : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -484,8 +484,8 @@ const PortalLoginCard = ({
                 onClick={() => onChangeMoradorMethod('EMAIL')}
                 aria-pressed={moradorMethod === 'EMAIL'}
                 className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                  moradorMethod === 'EMAIL'
-                    ? 'bg-blue-700 text-white'
+              moradorMethod === 'EMAIL'
+                    ? 'bg-amber-400 text-slate-950'
                     : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -496,19 +496,19 @@ const PortalLoginCard = ({
         )}
 
         {loginError && (
-          <div className="mb-4 p-3 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm animate-pulse">
+          <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {loginError}
           </div>
         )}
 
         {!requiresTenant && (
-          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+          <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-blue-900">
             Escopo global da plataforma
           </div>
         )}
 
         {requiresTenant && tenantName && (
-          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+          <div className="mb-4 rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-amber-900">
             Condomínio selecionado: {tenantName}
           </div>
         )}
@@ -528,7 +528,7 @@ const PortalLoginCard = ({
                           onClick={() => setOtpChannel(channel)}
                           className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
                             otpChannel === channel
-                              ? 'border-blue-400 bg-blue-50 text-blue-800'
+                              ? 'border-amber-300 bg-amber-50 text-amber-900'
                               : 'border-slate-200 text-slate-700 hover:border-slate-300'
                           }`}
                         >
@@ -552,14 +552,14 @@ const PortalLoginCard = ({
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all focus:border-amber-400 focus:ring-4 focus:ring-amber-100"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isOtpRequestLoading || otpRetryAfterSec > 0 || !tenantId}
-                  className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                  className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {isOtpRequestLoading ? (
                     <Loader2 className="animate-spin" size={20} />
@@ -576,7 +576,7 @@ const PortalLoginCard = ({
 
             {otpStep === 'VERIFY' && (
               <form onSubmit={onOtpVerifySubmit} className="space-y-4">
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
                   <p className="font-medium">{otpInfo || 'Código enviado. Digite abaixo para entrar.'}</p>
                   <p className="mt-1 text-xs">
                     Expira em {formatTimer(otpExpiresInSec)}
@@ -597,14 +597,14 @@ const PortalLoginCard = ({
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all tracking-[0.3em] text-center text-lg focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none transition-all tracking-[0.3em] text-center text-lg focus:border-amber-400 focus:ring-4 focus:ring-amber-100"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isOtpVerifyLoading || !tenantId}
-                  className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                  className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {isOtpVerifyLoading ? <Loader2 className="animate-spin" size={20} /> : 'Validar Código e Entrar'}
                 </button>
@@ -626,7 +626,7 @@ const PortalLoginCard = ({
                     type="button"
                     disabled={otpRetryAfterSec > 0 || isOtpRequestLoading}
                     onClick={onResendOtp}
-                    className="text-sm font-semibold text-blue-700 hover:text-blue-800 disabled:text-slate-400"
+                    className="text-sm font-semibold text-amber-700 hover:text-amber-800 disabled:text-slate-400"
                   >
                     Reenviar código
                   </button>
@@ -660,7 +660,7 @@ const PortalLoginCard = ({
                   className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
                     errors.identifier
                       ? 'border-red-500 focus:ring-red-200'
-                      : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
+                      : 'border-slate-200 focus:border-amber-400 focus:ring-4 focus:ring-amber-100'
                   }`}
                 />
               </div>
@@ -684,7 +684,7 @@ const PortalLoginCard = ({
                   className={`w-full pl-10 pr-12 py-2.5 bg-slate-50 border rounded-lg outline-none transition-all ${
                     errors.password
                       ? 'border-red-500 focus:ring-red-200'
-                      : 'border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
+                      : 'border-slate-200 focus:border-amber-400 focus:ring-4 focus:ring-amber-100'
                   }`}
                 />
                 <button
@@ -702,7 +702,7 @@ const PortalLoginCard = ({
             <button
               type="submit"
               disabled={isLoading || (requiresTenant && !tenantId)}
-              className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+              className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {isLoading ? <Loader2 className="animate-spin" size={20} /> : `Entrar no ${label}`}
             </button>
@@ -713,7 +713,7 @@ const PortalLoginCard = ({
           {FEATURE_MORADOR_PORTAL && FEATURE_MORADOR_MODULE && role === 'MORADOR' && (
             <p className="text-sm text-slate-500">
               Ainda não tem uma conta?
-              <Link to="/register" className="ml-1 text-blue-700 font-bold hover:underline">
+              <Link to="/register" className="ml-1 text-amber-700 font-bold hover:underline">
                 Cadastre-se aqui
               </Link>
             </p>
@@ -722,7 +722,7 @@ const PortalLoginCard = ({
             Esqueceu a senha?
             <Link
               to="/recuperar-senha"
-              className="ml-1 text-sm font-bold text-blue-700 hover:underline transition-colors tracking-tighter"
+              className="ml-1 text-sm font-bold text-amber-700 hover:underline transition-colors tracking-tighter"
             >
               Recupere aqui
             </Link>
@@ -795,19 +795,19 @@ const LoginPageLayout = ({
   const selectedCondominio = condominios.find((item) => item.id === selectedTenantId);
 
   return (
-    <div className="app-mobile-shell min-h-dvh bg-[radial-gradient(circle_at_top,#dbeafe_0%,#eff6ff_18%,#dfe8f6_36%,#d8e1ec_100%)] px-4 py-5 sm:px-6 sm:py-8">
+    <div className="app-mobile-shell min-h-dvh bg-[radial-gradient(circle_at_top,#eef4ff_0%,#f7fafc_18%,#ecf2f8_42%,#e4ebf2_100%)] px-4 py-5 sm:px-6 sm:py-8">
       <div className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-6xl items-center justify-center">
         <div className="grid w-full gap-5 xl:grid-cols-[0.94fr_1.06fr]">
-          <section className="relative hidden overflow-hidden rounded-[32px] bg-[linear-gradient(160deg,#071120_0%,#0f2f63_52%,#0f172a_100%)] px-7 py-8 text-white shadow-2xl xl:block">
-            <div className="absolute -left-16 top-0 h-48 w-48 rounded-full bg-amber-300/15 blur-3xl" />
-            <div className="absolute -right-12 bottom-0 h-40 w-40 rounded-full bg-sky-300/20 blur-3xl" />
+          <section className="relative hidden overflow-hidden rounded-[32px] bg-[linear-gradient(160deg,#081225_0%,#163565_48%,#0f172a_100%)] px-7 py-8 text-white shadow-2xl xl:block">
+            <div className="absolute -left-16 top-0 h-48 w-48 rounded-full bg-amber-300/20 blur-3xl" />
+            <div className="absolute -right-12 bottom-0 h-40 w-40 rounded-full bg-blue-300/20 blur-3xl" />
             <div className="relative">
               <div className="inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/10 px-4 py-2">
                 <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 text-slate-950">
                   <Building2 size={21} />
                 </span>
                 <div>
-                  <p className="text-[0.65rem] font-bold uppercase tracking-[0.28em] text-blue-100/70">Condo TDS</p>
+                  <p className="text-[0.65rem] font-bold uppercase tracking-[0.28em] text-amber-100/70">Condo TDS</p>
                   <p className="text-sm font-semibold text-white">Entrada segura do aplicativo</p>
                 </div>
               </div>
@@ -829,20 +829,23 @@ const LoginPageLayout = ({
             </div>
           </section>
 
-          <section className="rounded-[32px] border border-white/70 bg-white/94 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.12)] backdrop-blur sm:p-6 xl:p-8">
+          <section className="rounded-[32px] border border-blue-100/80 bg-white/95 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.12)] backdrop-blur sm:p-6 xl:p-8">
             <div className="mb-6 flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[0.7rem] font-bold uppercase tracking-[0.28em] text-blue-700">Condo TDS</p>
+                <p className="text-[0.7rem] font-bold uppercase tracking-[0.28em] text-amber-700">Condo TDS</p>
                 <h1 className="mt-3 text-2xl font-black leading-tight text-slate-900 sm:text-[2rem]">{headline}</h1>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500 sm:text-[0.95rem]">{subtitle}</p>
+                <p className="mt-2 text-sm font-semibold text-blue-900">
+                  Acesso rápido e seguro para cuidar da rotina do condomínio.
+                </p>
               </div>
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-700 text-white shadow-lg shadow-blue-200/50">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-slate-950 shadow-lg shadow-amber-200/50">
                 <Lock size={22} />
               </div>
             </div>
 
             {requiresTenantSelection ? (
-              <div className="mb-5 rounded-[24px] border border-slate-200 bg-slate-50/80 p-4">
+              <div className="mb-5 rounded-[24px] border border-blue-100 bg-blue-50/50 p-4">
                 <label className="block text-sm font-semibold text-slate-700 mb-2">Condomínio</label>
                 <select
                   value={selectedTenantId}
@@ -852,7 +855,7 @@ const LoginPageLayout = ({
                     setSelectedTenantIdState(nextTenantId);
                     setSelectedTenantId(nextTenantId);
                   }}
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl outline-none transition-all focus:border-amber-400 focus:ring-4 focus:ring-amber-100 disabled:opacity-70"
                 >
                   {condominios.length === 0 ? (
                     <option value="">
@@ -869,7 +872,7 @@ const LoginPageLayout = ({
                 <p className="mt-2 text-[11px] text-slate-500">{selectionHint}</p>
               </div>
             ) : (
-              <div className="mb-5 rounded-[24px] border border-blue-200 bg-blue-50/80 px-4 py-3 text-sm font-medium text-blue-900">
+              <div className="mb-5 rounded-[24px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
                 Acesso com escopo global da plataforma, sem dependência do condomínio selecionado.
               </div>
             )}
@@ -902,7 +905,7 @@ const LoginPageLayout = ({
                     <Link
                       key={link.to}
                       to={link.to}
-                      className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
+                      className="rounded-full border border-blue-100 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-amber-300 hover:text-amber-800"
                     >
                       {link.label}
                     </Link>
@@ -921,7 +924,7 @@ export const OperationalLoginPage = () => (
   <LoginPageLayout
     portalOptions={operationalPortalOptions}
     headline="Login Operacional"
-    subtitle="Acesse as rotinas e operações do condomínio com os perfis de Síndico e Zelador."
+    subtitle="Entrada operacional para síndica e zelador."
     heroTitle="Portal Operacional do Condomínio"
     heroDescription="Acesso segmentado para Síndico e Zelador com foco nas rotinas operacionais e no acompanhamento diário."
     selectionHint="Seleção obrigatória para Zelador e Síndico."
@@ -936,7 +939,7 @@ export const AdministrativeLoginPage = () => (
   <LoginPageLayout
     portalOptions={administrativePortalOptions}
     headline="Login Administrativo"
-    subtitle="Acesse a gestão consolidada do corpo administrativo com apoio à síndica e visibilidade das filas do condomínio."
+    subtitle="Entrada administrativa com visão consolidada do condomínio."
     heroTitle="Portal Administrativo"
     heroDescription="Acesso segmentado para o corpo administrativo com visão consolidada, comunicação interna e acompanhamento operacional."
     selectionHint="Seleção obrigatória para o acesso administrativo."
@@ -952,7 +955,7 @@ export const PlatformLoginPage = () => (
   <LoginPageLayout
     portalOptions={platformPortalOptions}
     headline="Login da Plataforma"
-    subtitle="Acesso restrito da operação TechUser para governança global, gestão de condomínios e administração da solução."
+    subtitle="Entrada restrita para governança e gestão central da plataforma."
     heroTitle="Acesso restrito da Plataforma"
     heroDescription="Portal interno de governança da plataforma, com escopo global e sem dependência do condomínio selecionado."
     selectionHint="O portal da plataforma ignora a seleção de condomínio e opera com escopo global."
@@ -978,7 +981,7 @@ export const MoradorLoginPage = () => (
   <LoginPageLayout
     portalOptions={moradorPortalOptions}
     headline="Entrar como morador"
-    subtitle="Acesse os serviços do condomínio com seu cadastro de morador, sem exposição aos demais módulos."
+    subtitle="Entre com seu perfil e acesse o condomínio sem complicação."
     heroTitle="Portal do Morador"
     heroDescription="Acesso dedicado para moradores com login, cadastro e recuperação de senha vinculados ao condomínio selecionado."
     selectionHint="Seleção obrigatória para o login do morador."
