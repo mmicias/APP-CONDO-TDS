@@ -1,8 +1,19 @@
 import api from './api';
 
 export type StatusPiscina = 'LIVRE' | 'MANUTENCAO' | 'LIMPEZA';
-export type TipoEspacoLazer = 'CHURRASQUEIRA' | 'SALAO_FESTAS';
 export type StatusReservaEspacoLazer = 'AGENDADA' | 'CANCELADA';
+
+export interface AreaComumLazerRecord {
+  id: string;
+  tenantId: string;
+  slug: string;
+  nome: string;
+  descricao?: string | null;
+  ativo: boolean;
+  ordemExibicao: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface PiscinaStatusRecord {
   id: string;
@@ -21,8 +32,9 @@ export interface PiscinaStatusRecord {
 export interface ReservaEspacoLazerRecord {
   id: string;
   tenantId: string;
-  tipoEspaco: TipoEspacoLazer;
-  tipoEspacoLabel: string;
+  areaComumId: string;
+  areaComumSlug: string;
+  areaComumNome: string;
   titulo?: string | null;
   observacao?: string | null;
   inicioAt: string;
@@ -39,8 +51,13 @@ export interface ReservaEspacoLazerRecord {
   } | null;
 }
 
+export interface ListAreasComunsLazerParams {
+  includeInactive?: boolean;
+  tenantId?: string;
+}
+
 export interface ListReservasLazerParams {
-  tipoEspaco?: TipoEspacoLazer;
+  areaComumId?: string;
   year?: number;
   month?: number;
   ownOnly?: boolean;
@@ -48,11 +65,22 @@ export interface ListReservasLazerParams {
 }
 
 export interface CreateReservaLazerInput {
-  tipoEspaco: TipoEspacoLazer;
+  areaComumId: string;
   titulo?: string;
   observacao?: string;
   inicioAt: string;
   fimAt: string;
+}
+
+export interface CreateAreaComumLazerInput {
+  nome: string;
+  descricao?: string;
+}
+
+export interface UpdateAreaComumLazerInput {
+  nome?: string;
+  descricao?: string;
+  ativo?: boolean;
 }
 
 export const LazerService = {
@@ -67,6 +95,19 @@ export const LazerService = {
       { status, observacao },
       { params: tenantId ? { tenantId } : undefined },
     ),
+
+  listarAreasComuns: (params?: ListAreasComunsLazerParams) =>
+    api.get<AreaComumLazerRecord[]>('/lazer/areas-comuns', { params }),
+
+  criarAreaComum: (input: CreateAreaComumLazerInput, tenantId?: string) =>
+    api.post<AreaComumLazerRecord>('/lazer/areas-comuns', input, {
+      params: tenantId ? { tenantId } : undefined,
+    }),
+
+  atualizarAreaComum: (id: string, input: UpdateAreaComumLazerInput, tenantId?: string) =>
+    api.patch<AreaComumLazerRecord>(`/lazer/areas-comuns/${id}`, input, {
+      params: tenantId ? { tenantId } : undefined,
+    }),
 
   listarReservas: (params: ListReservasLazerParams) =>
     api.get<ReservaEspacoLazerRecord[]>('/lazer/reservas', { params }),

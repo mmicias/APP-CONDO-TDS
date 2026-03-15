@@ -6,6 +6,9 @@ import { LazerService } from './lazer.service';
 import { UpdatePiscinaStatusDto } from './dto/update-piscina-status.dto';
 import { ListReservasLazerDto } from './dto/list-reservas-lazer.dto';
 import { CreateReservaLazerDto } from './dto/create-reserva-lazer.dto';
+import { ListAreasComunsLazerDto } from './dto/list-areas-comuns-lazer.dto';
+import { CreateAreaComumLazerDto } from './dto/create-area-comum-lazer.dto';
+import { UpdateAreaComumLazerDto } from './dto/update-area-comum-lazer.dto';
 
 @Controller('lazer')
 @UseGuards(AuthGuard, RolesGuard)
@@ -22,6 +25,33 @@ export class LazerController {
   @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN')
   updatePiscinaStatus(@Req() req: any, @Body() body: UpdatePiscinaStatusDto, @Query('tenantId') tenantId?: string) {
     return this.lazerService.updatePiscinaStatus(req.user, body, tenantId);
+  }
+
+  @Get('areas-comuns')
+  @Roles('ADMIN', 'MORADOR', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN', 'ZELADOR')
+  listAreasComuns(@Req() req: any, @Query() query: ListAreasComunsLazerDto) {
+    return this.lazerService.listAreasComuns(req.user, query);
+  }
+
+  @Post('areas-comuns')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN')
+  createAreaComum(
+    @Req() req: any,
+    @Body() body: CreateAreaComumLazerDto,
+    @Query('tenantId') tenantId?: string,
+  ) {
+    return this.lazerService.createAreaComum(req.user, body, tenantId);
+  }
+
+  @Patch('areas-comuns/:id')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN')
+  updateAreaComum(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: UpdateAreaComumLazerDto,
+    @Query('tenantId') tenantId?: string,
+  ) {
+    return this.lazerService.updateAreaComum(req.user, id, body, tenantId);
   }
 
   @Get('reservas')

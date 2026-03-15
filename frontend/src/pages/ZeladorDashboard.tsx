@@ -121,7 +121,7 @@ export const ZeladorDashboard = () => {
             </div>
             <h2 className="text-lg font-black text-slate-800">Agendamentos do Condomínio</h2>
             <p className="text-slate-500 text-sm mt-1">
-              Visualize as reservas de churrasqueira e salão de festas para apoiar a operação do condomínio.
+              Visualize as reservas das áreas comuns para apoiar a operação do condomínio.
             </p>
           </Link>
         </section>

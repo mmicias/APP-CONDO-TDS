@@ -8,22 +8,26 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { Prisma, StatusPiscina, StatusReservaEspacoLazer, TipoEspacoLazer } from '@prisma/client';
+import { Prisma, StatusPiscina } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
+import { sanitizePlainText, sanitizeSlug } from '../../common/sanitize.util';
 import { UpdatePiscinaStatusDto } from './dto/update-piscina-status.dto';
 import { ListReservasLazerDto } from './dto/list-reservas-lazer.dto';
 import { CreateReservaLazerDto } from './dto/create-reserva-lazer.dto';
-
-const TIPO_ESPACO_LABEL: Record<TipoEspacoLazer, string> = {
-  CHURRASQUEIRA: 'Churrasqueira',
-  SALAO_FESTAS: 'Salão de festas',
-};
+import { ListAreasComunsLazerDto } from './dto/list-areas-comuns-lazer.dto';
+import { CreateAreaComumLazerDto } from './dto/create-area-comum-lazer.dto';
+import { UpdateAreaComumLazerDto } from './dto/update-area-comum-lazer.dto';
 
 const STATUS_PISCINA_LABEL: Record<StatusPiscina, string> = {
   LIVRE: 'Livre',
   LIMPEZA: 'Limpeza',
   MANUTENCAO: 'Manutenção',
 };
+
+const DEFAULT_AREAS_COMUNS = [
+  { slug: 'churrasqueira', nome: 'Churrasqueira', ordemExibicao: 10 },
+  { slug: 'salao-festas', nome: 'Salão de festas', ordemExibicao: 20 },
+] as const;
 
 type AuthUser = {
   sub: string;
@@ -100,16 +104,109 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
     return this.toPiscinaClientModel(status);
   }
 
+  async listAreasComuns(user: AuthUser, query: ListAreasComunsLazerDto) {
+    const tenantId = this.resolveAccessibleTenantId(user, query.tenantId);
+    await this.ensureDefaultAreas(tenantId);
+
+    const canManage = this.canManageAreas(user.role);
+    const includeInactive = Boolean(query.includeInactive && canManage);
+
+    const items = await this.prisma.areaComumLazer.findMany({
+      where: {
+        tenantId,
+        ...(includeInactive ? {} : { ativo: true }),
+      },
+      orderBy: [{ ordemExibicao: 'asc' }, { nome: 'asc' }],
+    });
+
+    return items.map((item) => this.toAreaComumClientModel(item));
+  }
+
+  async createAreaComum(user: AuthUser, dto: CreateAreaComumLazerDto, tenantIdInput?: string) {
+    const tenantId = this.resolveManagedTenantId(user, tenantIdInput);
+    await this.ensureDefaultAreas(tenantId);
+
+    const nome = sanitizePlainText(dto.nome);
+    const descricao = dto.descricao?.trim() ? sanitizePlainText(dto.descricao) : null;
+
+    if (!nome) {
+      throw new BadRequestException('Informe o nome da área comum.');
+    }
+
+    await this.assertAreaNameAvailable(tenantId, nome);
+    const slug = await this.resolveUniqueAreaSlug(tenantId, nome);
+    const highestOrder = await this.prisma.areaComumLazer.findFirst({
+      where: { tenantId },
+      orderBy: [{ ordemExibicao: 'desc' }, { createdAt: 'desc' }],
+      select: { ordemExibicao: true },
+    });
+
+    const area = await this.prisma.areaComumLazer.create({
+      data: {
+        tenantId,
+        slug,
+        nome,
+        descricao,
+        ordemExibicao: (highestOrder?.ordemExibicao || 0) + 10,
+      },
+    });
+
+    return this.toAreaComumClientModel(area);
+  }
+
+  async updateAreaComum(user: AuthUser, areaId: string, dto: UpdateAreaComumLazerDto, tenantIdInput?: string) {
+    const tenantId = this.resolveManagedTenantId(user, tenantIdInput);
+    const area = await this.prisma.areaComumLazer.findFirst({
+      where: {
+        id: areaId,
+        tenantId,
+      },
+    });
+
+    if (!area) {
+      throw new NotFoundException('Área comum não encontrada.');
+    }
+
+    const data: Prisma.AreaComumLazerUpdateInput = {};
+
+    if (dto.nome !== undefined) {
+      const nome = sanitizePlainText(dto.nome);
+      if (!nome) {
+        throw new BadRequestException('Informe o nome da área comum.');
+      }
+      await this.assertAreaNameAvailable(tenantId, nome, area.id);
+      data.nome = nome;
+      data.slug = await this.resolveUniqueAreaSlug(tenantId, nome, area.id);
+    }
+
+    if (dto.descricao !== undefined) {
+      data.descricao = dto.descricao?.trim() ? sanitizePlainText(dto.descricao) : null;
+    }
+
+    if (dto.ativo !== undefined) {
+      data.ativo = dto.ativo;
+    }
+
+    const updated = await this.prisma.areaComumLazer.update({
+      where: { id: area.id },
+      data,
+    });
+
+    return this.toAreaComumClientModel(updated);
+  }
+
   async listReservas(user: AuthUser, filters: ListReservasLazerDto) {
     const tenantId = this.resolveAccessibleTenantId(user, filters.tenantId);
     const role = this.normalizeRole(user.role);
+    await this.ensureDefaultAreas(tenantId);
+
     const where: Prisma.ReservaEspacoLazerWhereInput = {
       tenantId,
       status: 'AGENDADA',
     };
 
-    if (filters.tipoEspaco) {
-      where.tipoEspaco = filters.tipoEspaco;
+    if (filters.areaComumId) {
+      where.areaComumId = filters.areaComumId;
     }
 
     if (role === 'MORADOR' && filters.ownOnly) {
@@ -142,6 +239,7 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
       where,
       orderBy: [{ inicioAt: 'asc' }, { createdAt: 'asc' }],
       include: {
+        areaComum: true,
         morador: {
           select: { id: true, nome: true, apto: true, bloco: true },
         },
@@ -156,23 +254,38 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
       throw new ForbiddenException('Apenas moradores podem agendar os espaços de lazer.');
     }
 
+    await this.ensureDefaultAreas(user.tenantId);
+
+    const areaComum = await this.prisma.areaComumLazer.findFirst({
+      where: {
+        id: dto.areaComumId,
+        tenantId: user.tenantId,
+        ativo: true,
+      },
+    });
+
+    if (!areaComum) {
+      throw new NotFoundException('Área comum não encontrada ou indisponível para reserva.');
+    }
+
     const inicioAt = this.parseDateOrFail(dto.inicioAt, 'Data/hora inicial inválida.');
     const fimAt = this.parseDateOrFail(dto.fimAt, 'Data/hora final inválida.');
     this.validateReservaWindow(inicioAt, fimAt);
 
-    await this.assertNoReservationConflict(user.tenantId, dto.tipoEspaco, inicioAt, fimAt);
+    await this.assertNoReservationConflict(user.tenantId, areaComum.id, inicioAt, fimAt);
 
     const reserva = await this.prisma.reservaEspacoLazer.create({
       data: {
         tenantId: user.tenantId,
         moradorId: user.sub,
-        tipoEspaco: dto.tipoEspaco,
+        areaComumId: areaComum.id,
         titulo: dto.titulo?.trim() || null,
         observacao: dto.observacao?.trim() || null,
         inicioAt,
         fimAt,
       },
       include: {
+        areaComum: true,
         morador: {
           select: { id: true, nome: true, apto: true, bloco: true },
         },
@@ -182,7 +295,9 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
     await this.notificarNovoAgendamento({
       tenantId: user.tenantId,
       reservaId: reserva.id,
-      tipoEspaco: reserva.tipoEspaco,
+      areaComumId: areaComum.id,
+      areaComumSlug: areaComum.slug,
+      areaComumNome: areaComum.nome,
       titulo: reserva.titulo,
       inicioAt: reserva.inicioAt,
       fimAt: reserva.fimAt,
@@ -200,6 +315,7 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
         tenantId: role === 'SUPER_ADMIN' ? undefined : user.tenantId,
       },
       include: {
+        areaComum: true,
         morador: {
           select: { id: true, nome: true, apto: true, bloco: true },
         },
@@ -229,6 +345,7 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
         canceladoAt: new Date(),
       },
       include: {
+        areaComum: true,
         morador: {
           select: { id: true, nome: true, apto: true, bloco: true },
         },
@@ -238,16 +355,78 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
     return this.toReservaClientModel(updated, user);
   }
 
+  private async ensureDefaultAreas(tenantId: string) {
+    const count = await this.prisma.areaComumLazer.count({ where: { tenantId } });
+    if (count > 0) {
+      return;
+    }
+
+    await this.prisma.areaComumLazer.createMany({
+      data: DEFAULT_AREAS_COMUNS.map((item) => ({
+        tenantId,
+        slug: item.slug,
+        nome: item.nome,
+        ordemExibicao: item.ordemExibicao,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  private async assertAreaNameAvailable(tenantId: string, nome: string, excludeId?: string) {
+    const existing = await this.prisma.areaComumLazer.findFirst({
+      where: {
+        tenantId,
+        nome: {
+          equals: nome,
+          mode: 'insensitive',
+        },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+      select: { id: true },
+    });
+
+    if (existing) {
+      throw new ConflictException('Já existe uma área comum com este nome neste condomínio.');
+    }
+  }
+
+  private async resolveUniqueAreaSlug(tenantId: string, nome: string, excludeId?: string) {
+    const base = sanitizeSlug(nome)
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || 'area-comum';
+
+    let candidate = base;
+    let suffix = 2;
+
+    while (true) {
+      const existing = await this.prisma.areaComumLazer.findFirst({
+        where: {
+          tenantId,
+          slug: candidate,
+          ...(excludeId ? { id: { not: excludeId } } : {}),
+        },
+        select: { id: true },
+      });
+
+      if (!existing) {
+        return candidate;
+      }
+
+      candidate = `${base}-${suffix}`;
+      suffix += 1;
+    }
+  }
+
   private async assertNoReservationConflict(
     tenantId: string,
-    tipoEspaco: TipoEspacoLazer,
+    areaComumId: string,
     inicioAt: Date,
     fimAt: Date,
   ) {
     const conflict = await this.prisma.reservaEspacoLazer.findFirst({
       where: {
         tenantId,
-        tipoEspaco,
+        areaComumId,
         status: 'AGENDADA',
         inicioAt: { lt: fimAt },
         fimAt: { gt: inicioAt },
@@ -256,7 +435,7 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (conflict) {
-      throw new ConflictException('Este espaço já está reservado para o período selecionado.');
+      throw new ConflictException('Esta área comum já está reservada para o período selecionado.');
     }
   }
 
@@ -329,6 +508,11 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
     return user.tenantId;
   }
 
+  private canManageAreas(role: string) {
+    const normalized = this.normalizeRole(role);
+    return normalized === 'ADMIN' || normalized === 'SINDICO_PROFISSIONAL' || normalized === 'SUPER_ADMIN';
+  }
+
   private normalizeRole(role: string) {
     return String(role || '').trim().toUpperCase();
   }
@@ -351,6 +535,20 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  private toAreaComumClientModel(area: any) {
+    return {
+      id: area.id,
+      tenantId: area.tenantId,
+      slug: area.slug,
+      nome: area.nome,
+      descricao: area.descricao,
+      ativo: area.ativo,
+      ordemExibicao: area.ordemExibicao,
+      createdAt: area.createdAt,
+      updatedAt: area.updatedAt,
+    };
+  }
+
   private toReservaClientModel(reserva: any, user: AuthUser) {
     const role = this.normalizeRole(user.role);
     const isMine = reserva.moradorId === user.sub;
@@ -359,8 +557,9 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
     return {
       id: reserva.id,
       tenantId: reserva.tenantId,
-      tipoEspaco: reserva.tipoEspaco,
-      tipoEspacoLabel: TIPO_ESPACO_LABEL[reserva.tipoEspaco as TipoEspacoLazer],
+      areaComumId: reserva.areaComumId,
+      areaComumSlug: reserva.areaComum.slug,
+      areaComumNome: reserva.areaComum.nome,
       titulo: reserva.titulo,
       observacao: reserva.observacao,
       inicioAt: reserva.inicioAt,
@@ -383,7 +582,9 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
   private async notificarNovoAgendamento(input: {
     tenantId: string;
     reservaId: string;
-    tipoEspaco: TipoEspacoLazer;
+    areaComumId: string;
+    areaComumSlug: string;
+    areaComumNome: string;
     titulo?: string | null;
     inicioAt: Date;
     fimAt: Date;
@@ -407,11 +608,13 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
         userId: user.id,
         modulo: 'LAZER',
         evento: 'RESERVA_CRIADA',
-        titulo: 'Novo agendamento de espaço',
+        titulo: 'Novo agendamento de área comum',
         mensagem: this.resolveMensagemAgendamento(input),
         payload: {
           reservaId: input.reservaId,
-          tipoEspaco: input.tipoEspaco,
+          areaComumId: input.areaComumId,
+          areaComumSlug: input.areaComumSlug,
+          areaComumNome: input.areaComumNome,
           titulo: input.titulo || null,
           inicioAt: input.inicioAt,
           fimAt: input.fimAt,
@@ -427,15 +630,14 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
   }
 
   private resolveMensagemAgendamento(input: {
-    tipoEspaco: TipoEspacoLazer;
+    areaComumNome: string;
     titulo?: string | null;
     inicioAt: Date;
     fimAt: Date;
     moradorNome: string;
   }) {
-    const espaco = TIPO_ESPACO_LABEL[input.tipoEspaco];
     const titulo = input.titulo?.trim() ? ` (${input.titulo.trim()})` : '';
-    return `${input.moradorNome} confirmou agendamento de ${espaco}${titulo} para ${new Date(input.inicioAt).toLocaleString(
+    return `${input.moradorNome} confirmou agendamento de ${input.areaComumNome}${titulo} para ${new Date(input.inicioAt).toLocaleString(
       'pt-BR',
     )} até ${new Date(input.fimAt).toLocaleString('pt-BR')}.`;
   }
@@ -490,6 +692,7 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
         [reminderField]: null,
       } as any,
       include: {
+        areaComum: true,
         morador: {
           select: { id: true, nome: true },
         },
@@ -510,10 +713,12 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
             modulo: 'LAZER',
             evento: hours === 72 ? 'RESERVA_LEMBRETE_72H' : 'RESERVA_LEMBRETE_24H',
             titulo: hours === 72 ? 'Lembrete da sua reserva' : 'Sua reserva é amanhã',
-            mensagem: `${TIPO_ESPACO_LABEL[reserva.tipoEspaco]} reservada para ${new Date(reserva.inicioAt).toLocaleString('pt-BR')}.`,
+            mensagem: `${reserva.areaComum.nome} reservada para ${new Date(reserva.inicioAt).toLocaleString('pt-BR')}.`,
             payload: {
               reservaId: reserva.id,
-              tipoEspaco: reserva.tipoEspaco,
+              areaComumId: reserva.areaComumId,
+              areaComumSlug: reserva.areaComum.slug,
+              areaComumNome: reserva.areaComum.nome,
               inicioAt: reserva.inicioAt,
               fimAt: reserva.fimAt,
               reminderHours: hours,

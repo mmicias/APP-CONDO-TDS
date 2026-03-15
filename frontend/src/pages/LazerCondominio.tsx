@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, Clock3, Droplets, PartyPopper, Sparkles } from 'lucide-react';
-import { LazerService, PiscinaStatusRecord, ReservaEspacoLazerRecord, StatusPiscina, TipoEspacoLazer } from '../services/lazer';
+import {
+  AreaComumLazerRecord,
+  LazerService,
+  PiscinaStatusRecord,
+  ReservaEspacoLazerRecord,
+  StatusPiscina,
+} from '../services/lazer';
 import { useAuth } from '../context/AuthContext';
 import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
 import { useBackOrFallback } from '../utils/navigation';
-
-const SPACE_OPTIONS: Array<{ value: TipoEspacoLazer; label: string }> = [
-  { value: 'CHURRASQUEIRA', label: 'Churrasqueira' },
-  { value: 'SALAO_FESTAS', label: 'Salão de Festas' },
-];
 
 const POOL_OPTIONS: Array<{ value: StatusPiscina; label: string; activeClass: string }> = [
   { value: 'LIVRE', label: 'Livre', activeClass: 'bg-green-600 text-white border-green-600' },
@@ -57,7 +58,8 @@ export const LazerCondominio = () => {
   const isAdminScope = isAdminLikeRole(user?.role);
   const isZelador = user?.role === 'ZELADOR';
   const isOperationalScope = isAdminScope || isZelador;
-  const [selectedSpace, setSelectedSpace] = useState<TipoEspacoLazer>('CHURRASQUEIRA');
+  const [areasComuns, setAreasComuns] = useState<AreaComumLazerRecord[]>([]);
+  const [selectedAreaId, setSelectedAreaId] = useState('');
   const [selectedMonth, setSelectedMonth] = useState(() => formatMonthValue(new Date()));
   const [selectedDate, setSelectedDate] = useState('');
   const [poolStatus, setPoolStatus] = useState<PiscinaStatusRecord | null>(null);
@@ -75,20 +77,41 @@ export const LazerCondominio = () => {
   });
 
   const monthData = useMemo(() => getMonthDays(selectedMonth), [selectedMonth]);
+  const selectedArea = useMemo(
+    () => areasComuns.find((item) => item.id === selectedAreaId) || null,
+    [areasComuns, selectedAreaId],
+  );
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [statusRes, reservasRes] = await Promise.all([
+      const [statusRes, areasRes] = await Promise.all([
         LazerService.obterStatusPiscina(),
-        LazerService.listarReservas({
-          tipoEspaco: selectedSpace,
-          year: monthData.year,
-          month: monthData.month,
-        }),
+        LazerService.listarAreasComuns(),
       ]);
+      const nextAreas = areasRes.data;
+      setAreasComuns(nextAreas);
       setPoolStatus(statusRes.data);
       setPoolNote(statusRes.data.observacao || '');
+
+      let nextSelectedAreaId = selectedAreaId;
+      if (!nextAreas.some((item) => item.id === nextSelectedAreaId)) {
+        nextSelectedAreaId = nextAreas[0]?.id || '';
+      }
+      if (nextSelectedAreaId !== selectedAreaId) {
+        setSelectedAreaId(nextSelectedAreaId);
+      }
+
+      if (!nextSelectedAreaId) {
+        setReservas([]);
+        return;
+      }
+
+      const reservasRes = await LazerService.listarReservas({
+        areaComumId: nextSelectedAreaId,
+        year: monthData.year,
+        month: monthData.month,
+      });
       setReservas(reservasRes.data);
     } catch (error) {
       console.error(error);
@@ -100,7 +123,7 @@ export const LazerCondominio = () => {
 
   useEffect(() => {
     void loadData();
-  }, [selectedSpace, selectedMonth]);
+  }, [selectedAreaId, selectedMonth]);
 
   const reservationsByDay = useMemo(() => {
     const map = new Map<string, ReservaEspacoLazerRecord[]>();
@@ -135,6 +158,11 @@ export const LazerCondominio = () => {
   const handleCreateReservation = async (event: React.FormEvent) => {
     event.preventDefault();
 
+    if (!selectedAreaId) {
+      alert('Selecione uma área comum disponível.');
+      return;
+    }
+
     if (!selectedDate) {
       alert('Selecione um dia no calendário.');
       return;
@@ -146,7 +174,7 @@ export const LazerCondominio = () => {
     try {
       setSavingReservation(true);
       await LazerService.criarReserva({
-        tipoEspaco: selectedSpace,
+        areaComumId: selectedAreaId,
         titulo: form.titulo.trim() || undefined,
         observacao: form.observacao.trim() || undefined,
         inicioAt: inicioAt.toISOString(),
@@ -197,8 +225,8 @@ export const LazerCondominio = () => {
             </h1>
             <p className="text-sm text-slate-500">
               {isZelador
-                ? 'Visualização operacional do status da piscina e dos agendamentos de lazer do condomínio.'
-                : 'Status da piscina e calendário de reservas para churrasqueira e salão de festas.'}
+                ? 'Visualização operacional do status da piscina e dos agendamentos das áreas comuns do condomínio.'
+                : 'Status da piscina e calendário de reservas para as áreas comuns habilitadas no seu condomínio.'}
             </p>
           </div>
         </header>
@@ -253,21 +281,23 @@ export const LazerCondominio = () => {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <p className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                <CalendarDays size={14} /> Agenda de espaços
+                <CalendarDays size={14} /> Agenda de áreas comuns
               </p>
-              <h2 className="text-xl font-black text-slate-800 mt-2">Churrasqueira e Salão de Festas</h2>
+              <h2 className="text-xl font-black text-slate-800 mt-2">Reservas por espaço</h2>
               <p className="text-sm text-slate-500 mt-1">Dias em verde estão livres. Dias com reservas aparecem em cor de indisponibilidade.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
               <label className="flex flex-col text-sm font-semibold text-slate-700">
-                Espaço
+                Área comum
                 <select
                   className="mt-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
-                  value={selectedSpace}
-                  onChange={(e) => setSelectedSpace(e.target.value as TipoEspacoLazer)}
+                  value={selectedAreaId}
+                  onChange={(e) => setSelectedAreaId(e.target.value)}
+                  disabled={areasComuns.length === 0}
                 >
-                  {SPACE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
+                  {areasComuns.length === 0 && <option value="">Nenhuma área ativa</option>}
+                  {areasComuns.map((area) => (
+                    <option key={area.id} value={area.id}>{area.nome}</option>
                   ))}
                 </select>
               </label>
@@ -285,6 +315,11 @@ export const LazerCondominio = () => {
 
           {loading ? (
             <div className="text-center py-12 text-slate-400">Carregando agenda do espaço...</div>
+          ) : areasComuns.length === 0 ? (
+            <div className="rounded-3xl border border-amber-200 bg-amber-50 px-4 py-5 text-sm text-amber-800">
+              Nenhuma área comum de reserva está ativa para este condomínio no momento.
+              {isAdminScope ? ' Use Configurações do Condomínio para cadastrar ou reativar novas áreas.' : ''}
+            </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)] gap-5">
               <div className="rounded-3xl border border-slate-100 bg-slate-50 p-3 sm:p-4 overflow-hidden">
@@ -326,10 +361,11 @@ export const LazerCondominio = () => {
 
               <div className="space-y-4 min-w-0">
                 <div className="rounded-3xl border border-slate-100 bg-slate-50 p-4">
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">{SPACE_OPTIONS.find((item) => item.value === selectedSpace)?.label}</p>
+                  <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">{selectedArea?.nome || 'Área comum'}</p>
                   <h3 className="text-lg font-black text-slate-800 mt-2">
                     {selectedDate ? `Agenda do dia ${new Date(`${selectedDate}T12:00:00`).toLocaleDateString('pt-BR')}` : 'Selecione um dia no calendário'}
                   </h3>
+                  {selectedArea?.descricao && <p className="mt-2 text-sm text-slate-500">{selectedArea.descricao}</p>}
                   <div className="mt-3 space-y-2">
                     {selectedDate && reservationsForSelectedDay.length === 0 && (
                       <div className="rounded-2xl border border-green-200 bg-green-50 p-3 text-sm text-green-700">
@@ -357,7 +393,7 @@ export const LazerCondominio = () => {
                   </div>
                 </div>
 
-                {user?.role === 'MORADOR' && (
+                {user?.role === 'MORADOR' && areasComuns.length > 0 && (
                   <form onSubmit={handleCreateReservation} className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm space-y-4">
                     <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
                       <Sparkles size={14} /> Novo agendamento
@@ -443,7 +479,7 @@ export const LazerCondominio = () => {
               <article key={reserva.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2">
                   <div>
-                    <h3 className="font-black text-slate-800">{reserva.tipoEspacoLabel}</h3>
+                    <h3 className="font-black text-slate-800">{reserva.areaComumNome}</h3>
                     <p className="text-sm text-slate-600 mt-1">{reserva.titulo || 'Reserva confirmada'}</p>
                     <p className="text-xs text-slate-500 mt-1">
                       {formatDateTimeLocal(new Date(reserva.inicioAt))} até {formatDateTimeLocal(new Date(reserva.fimAt))}

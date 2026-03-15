@@ -68,11 +68,6 @@ enum StatusServicoAgendado {
   FECHADO
 }
 
-enum TipoEspacoLazer {
-  CHURRASQUEIRA
-  SALAO_FESTAS
-}
-
 enum StatusPiscina {
   LIVRE
   MANUTENCAO
@@ -139,7 +134,6 @@ model Condominio {
   ativo     Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
   @@index([ativo, nome])
 }
 
@@ -520,12 +514,31 @@ model LazerStatusPiscina {
   @@index([tenantId, status])
 }
 
+model AreaComumLazer {
+  id            String        @id @default(uuid())
+  tenantId      String        @default("tenant-default")
+  slug          String
+  nome          String
+  descricao     String?
+  ativo         Boolean       @default(true)
+  ordemExibicao Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  reservas ReservaEspacoLazer[]
+
+  @@unique([tenantId, slug])
+  @@unique([tenantId, nome])
+  @@index([tenantId, ativo, ordemExibicao, nome])
+}
+
 model ReservaEspacoLazer {
   id                    String                    @id @default(uuid())
   tenantId              String                    @default("tenant-default")
   moradorId             String
   morador               User                      @relation("ReservaEspacoMorador", fields: [moradorId], references: [id], onDelete: Cascade)
-  tipoEspaco            TipoEspacoLazer
+  areaComumId           String
+  areaComum             AreaComumLazer            @relation(fields: [areaComumId], references: [id], onDelete: Restrict)
   titulo                String?
   observacao            String?
   inicioAt              DateTime
@@ -537,7 +550,7 @@ model ReservaEspacoLazer {
   createdAt             DateTime                  @default(now())
   updatedAt             DateTime                  @updatedAt
 
-  @@index([tenantId, tipoEspaco, status, inicioAt, fimAt])
+  @@index([tenantId, areaComumId, status, inicioAt, fimAt])
   @@index([tenantId, moradorId, createdAt])
 }
 

@@ -1,12 +1,12 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
-import { TipoEspacoLazer } from '@prisma/client';
-import { sanitizeSlug } from '../../../common/sanitize.util';
+import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { sanitizePlainText, sanitizeSlug } from '../../../common/sanitize.util';
 
 export class ListReservasLazerDto {
   @IsOptional()
-  @IsEnum(TipoEspacoLazer)
-  tipoEspaco?: TipoEspacoLazer;
+  @IsString()
+  @Transform(({ value }) => sanitizePlainText(value))
+  areaComumId?: string;
 
   @IsOptional()
   @Type(() => Number)
