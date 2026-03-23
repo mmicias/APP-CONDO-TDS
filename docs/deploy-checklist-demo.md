@@ -18,7 +18,7 @@ Usar esta checklist quando a entrega envolver qualquer um dos itens abaixo:
 
 Antes de qualquer deploy:
 
-1. garantir que a branch de origem está pronta para merge em `main`
+1. garantir que a branch `dev` está pronta para PR em `main`
 2. garantir que a documentação manual de teste está coerente
 3. rodar:
 
@@ -101,11 +101,13 @@ Regra prática para demo atual:
 
 ### Subida em staging
 
-1. merge em `main`
-2. executar `Staging | ECS API Deploy` se houve mudança de backend
-3. executar `Staging | Amplify Frontend Deploy` se houve mudança de frontend
-4. executar `Staging | Android App Build` apenas se houver rodada mobile
-5. validar roteiro da demo em `staging`
+1. garantir `CI QA` verde em `dev`
+2. abrir PR de `dev` para `main`
+3. aguardar `CI QA` e `Security Baseline` no PR
+4. fazer merge em `main`
+5. deixar o deploy de `staging` rodar via workflow do PR mergeado
+6. executar `Staging | Android App Build` apenas se houver rodada mobile
+7. validar roteiro da demo em `staging`
 
 ### Subida em produção
 

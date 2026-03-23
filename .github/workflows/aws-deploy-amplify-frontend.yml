@@ -1,12 +1,19 @@
 name: Staging | Amplify Frontend Deploy
 
 on:
-  workflow_dispatch:
-    inputs:
-      branch_name:
-        description: "Branch do Amplify (vazio = main ou vars.AMPLIFY_BRANCH)"
-        type: string
-        required: false
+  pull_request:
+    branches:
+      - main
+    types:
+      - closed
+    paths:
+      - 'frontend/**'
+      - 'scripts/aws/deploy-amplify-frontend.sh'
+      - 'scripts/aws/render-techuser-amplify-tfvars.sh'
+      - 'scripts/aws/render-techuser-production-amplify-tfvars.sh'
+      - 'infra/terraform/aws-amplify-frontend/**'
+      - '.github/workflows/aws-deploy-amplify-frontend.yml'
+      - '.github/workflows/aws-deploy-amplify-frontend-production.yml'
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -22,6 +29,7 @@ concurrency:
 jobs:
   deploy:
     name: Build and Deploy Frontend (staging)
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: staging
@@ -30,7 +38,7 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
-      AMPLIFY_BRANCH: ${{ github.event.inputs.branch_name || vars.AMPLIFY_BRANCH || 'main' }}
+      AMPLIFY_BRANCH: ${{ vars.AMPLIFY_BRANCH || 'main' }}
       VITE_API_URL: ${{ vars.API_URL }}
       VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
       VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
@@ -44,13 +52,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
-      - name: Validate branch
+      - name: Validate merged PR to main
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${GITHUB_REF_NAME}" != "main" ]; then
-            echo "Deploy permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
+          if [ "${{ github.event.pull_request.merged }}" != "true" ]; then
+            echo "Deploy de staging permitido apenas para PR mergeado em main."
+            exit 1
+          fi
+          if [ "${{ github.event.pull_request.base.ref }}" != "main" ]; then
+            echo "Deploy de staging permitido apenas para PR com base em main."
             exit 1
           fi
 
@@ -96,6 +110,7 @@ jobs:
           {
             echo "## Deploy frontend concluido"
             echo "- Ambiente: staging"
+            echo "- PR mergeado: #${{ github.event.pull_request.number }}"
             echo "- Amplify app id: ${AMPLIFY_APP_ID}"
             echo "- Amplify branch: ${AMPLIFY_BRANCH}"
             echo "- API URL: ${VITE_API_URL}"

@@ -37,7 +37,14 @@ Isso e importante porque os workflows de deploy e build operacional do projeto j
 - `Production | Amplify Frontend Deploy`
 - `Staging | Android App Build`
 
-As branches `dev` e `develop` podem continuar existindo por historico, mas nao devem ser tratadas como origem oficial de deploy.
+O fluxo recomendado do time passa a ser:
+
+- `dev` como branch operacional de integracao continua
+- `CI QA` rodando em `dev`
+- Pull Request de `dev` para `main`
+- deploy AWS de `staging` disparado pelo PR mergeado em `main`
+
+`main` continua sendo a origem oficial de promocao, mas a promocao deixa de depender de acionamento manual solto.
 
 ## Estrategia de branches
 
@@ -59,9 +66,11 @@ As branches `dev` e `develop` podem continuar existindo por historico, mas nao d
 
 ### Regra recomendada
 
-- criar `feature/*` ou `hotfix/*` sempre a partir de `main`
-- abrir Pull Request sempre para `main`
-- usar `main` como unica branch de promocao para `staging` e `prod`
+- criar `feature/*` ou `hotfix/*` preferencialmente a partir de `dev`
+- integrar em `dev`
+- abrir Pull Request de `dev` para `main`
+- usar PR mergeado em `main` como gatilho de deploy para `staging`
+- manter `prod` com promocao manual controlada
 
 ## Fluxo Web recomendado
 
@@ -89,12 +98,14 @@ Fluxo recomendado:
 
 1. criar branch `feature/*`
 2. desenvolver localmente
-3. commitar com escopo claro
-4. abrir PR para `main`
-5. aguardar `CI QA`
-6. aguardar `Security Baseline`
-7. revisar impacto funcional
-8. fazer merge em `main`
+3. abrir PR para `dev` quando fizer sentido
+4. consolidar em `dev`
+5. aguardar `CI QA` em `dev`
+6. abrir PR de `dev` para `main`
+7. aguardar `CI QA`
+8. aguardar `Security Baseline`
+9. revisar impacto funcional
+10. fazer merge em `main`
 
 ### 3. Validacao no GitHub
 
@@ -106,7 +117,7 @@ O PR deve ser considerado pronto apenas quando:
 
 ### 4. Deploy para staging
 
-Depois do merge em `main`, executar manualmente os workflows necessarios:
+Depois do merge do PR em `main`, o deploy de `staging` deve ser disparado pelo próprio workflow do PR mergeado:
 
 - mudanca de backend:
   - `Staging | ECS API Deploy`
@@ -173,10 +184,11 @@ Mesmo fluxo do web:
 
 1. branch `feature/*`
 2. desenvolvimento local
-3. PR para `main`
+3. integracao em `dev`
 4. `CI QA`
-5. `Security Baseline`
-6. merge
+5. PR de `dev` para `main`
+6. `Security Baseline`
+7. merge
 
 ### 3. Build oficial de staging
 
