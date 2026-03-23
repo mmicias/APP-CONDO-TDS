@@ -36,7 +36,7 @@ O produto deixou de ser um MVP simples. Hoje ele já se comporta como uma plataf
 
 ## Login e separação de entradas
 
-O sistema agora opera com três entradas distintas:
+O sistema agora opera com quatro entradas distintas:
 
 - `Tela 1`
   - `/`
@@ -47,7 +47,10 @@ O sistema agora opera com três entradas distintas:
   - login operacional para `ADMIN` e `ZELADOR`
 - `Tela 3`
   - `/administrativo/login`
-  - login administrativo para `SINDICO_PROFISSIONAL` e `SUPER_ADMIN`
+  - login administrativo para `SINDICO_PROFISSIONAL`
+- `Tela 4`
+  - `/plataforma/login`
+  - login exclusivo para `SUPER_ADMIN`
 
 Essa separação reduz confusão operacional e melhora a segurança por contexto.
 

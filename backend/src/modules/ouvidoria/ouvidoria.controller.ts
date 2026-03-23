@@ -68,7 +68,7 @@ export class OuvidoriaController {
 
   @Patch('moradores/:id/responder')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   async responderMorador(
     @Param('id') id: string,
     @Body('respostaAdmin') respostaAdmin: string | undefined,
@@ -97,7 +97,7 @@ export class OuvidoriaController {
 
   @Patch('solicitacoes-zelador/:id/responder')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   async responderSolicitacaoZelador(
     @Param('id') id: string,
     @Body('respostaAdmin') respostaAdmin: string | undefined,
@@ -138,7 +138,7 @@ export class OuvidoriaController {
 
   @Patch(':id/responder')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   async responder(
     @Param('id') id: string,
     @Body('respostaAdmin') respostaAdmin: string | undefined,

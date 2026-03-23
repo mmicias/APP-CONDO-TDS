@@ -7,19 +7,19 @@ import {
   Camera,
   CalendarClock,
   ClipboardList,
-  CheckCircle,
   Clock,
   Droplets,
-  FileText,
   Home,
   Image as ImageIcon,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
   Megaphone,
+  MessageCircle,
   Phone,
   PackageOpen,
   Settings,
+  Shapes,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -37,6 +37,7 @@ import {
 import { listarCondominiosAcessiveis, setSelectedTenantId } from '../services/condominios';
 import { isAdminLikeRole } from '../utils/access';
 import { usePortalConfig } from '../hooks/usePortalConfig';
+import { AREA_COMUM_TYPE_LABELS, AreaComumLazerRecord, LazerService, areaAllowsReservation } from '../services/lazer';
 
 interface Comunicado {
   id: string;
@@ -87,6 +88,16 @@ type ProfessionalDashboardData = {
   condominios: ProfessionalDashboardCondominio[];
 };
 
+type MoradorPortalShortcut = {
+  key: string;
+  label: string;
+  description: string;
+  to: string;
+  icon: typeof Home;
+  iconClass: string;
+  emphasis?: 'primary' | 'secondary';
+};
+
 function comunicadoTypeClass(tipo: string) {
   if (tipo === 'URGENTE') return 'border-red-500 bg-red-50';
   if (tipo === 'MANUTENCAO') return 'border-amber-500 bg-amber-50';
@@ -98,10 +109,28 @@ function statusClass(status?: string) {
   return 'bg-green-100 text-green-700';
 }
 
+function getDashboardRoleLabel(role?: string) {
+  if (role === 'SINDICO_PROFISSIONAL') return 'Administrativo Profissional';
+  if (role === 'ADMIN') return 'Administração do Condomínio';
+  if (role === 'MORADOR') return 'Portal do Morador';
+  return 'Painel do Condomínio';
+}
+
+function getDashboardHeroDescription(role?: string) {
+  if (role === 'SINDICO_PROFISSIONAL') {
+    return 'Acompanhe sua carteira de condomínios, mantenha o contexto operacional sob controle e priorize os pontos mais sensíveis da rotina.';
+  }
+  if (role === 'ADMIN') {
+    return 'Centralize solicitações, moradores, zeladoria e serviços do condomínio em uma leitura rápida, preparada para operação diária.';
+  }
+  return 'Use esta tela como portal principal do morador, com atalhos diretos para reservas, comunicados, contatos, classificados e fluxos do dia a dia.';
+}
+
 export const Dashboard = () => {
   const { user, logout, switchTenant } = useAuth();
   const navigate = useNavigate();
   const isAdminScope = isAdminLikeRole(user?.role);
+  const isMorador = user?.role === 'MORADOR';
 
   const [stats, setStats] = useState({
     abertas: 0,
@@ -117,6 +146,8 @@ export const Dashboard = () => {
   const [accessibleTenants, setAccessibleTenants] = useState<Array<{ id: string; nome: string }>>([]);
   const [switchingTenant, setSwitchingTenant] = useState(false);
   const [professionalDashboard, setProfessionalDashboard] = useState<ProfessionalDashboardData | null>(null);
+  const [moradorAreas, setMoradorAreas] = useState<AreaComumLazerRecord[]>([]);
+  const [loadingMoradorAreas, setLoadingMoradorAreas] = useState(false);
   const portalConfig = usePortalConfig(user?.id, user?.tenantId);
 
   const loadDashboardData = async () => {
@@ -205,6 +236,28 @@ export const Dashboard = () => {
     void loadAccessibleTenants();
   }, [isAdminScope, user?.id, user?.tenantId]);
 
+  useEffect(() => {
+    const loadMoradorAreas = async () => {
+      if (!isMorador) {
+        setMoradorAreas([]);
+        return;
+      }
+
+      try {
+        setLoadingMoradorAreas(true);
+        const response = await LazerService.listarAreasComuns();
+        setMoradorAreas(response.data.filter((item) => item.ativo));
+      } catch (error) {
+        console.error('Erro ao carregar áreas comuns do morador:', error);
+        setMoradorAreas([]);
+      } finally {
+        setLoadingMoradorAreas(false);
+      }
+    };
+
+    void loadMoradorAreas();
+  }, [isMorador, user?.tenantId]);
+
   const handleSwitchTenant = async (nextTenantId: string) => {
     if (!nextTenantId || nextTenantId === user?.tenantId) return;
 
@@ -226,6 +279,175 @@ export const Dashboard = () => {
   const topActionBaseClass =
     'dashboard-top-action inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold leading-tight text-center shadow-sm transition-all';
   const isProfessionalDashboard = user?.role === 'SINDICO_PROFISSIONAL';
+  const currentTenantName = accessibleTenants.find((item) => item.id === user?.tenantId)?.nome || user?.tenantId || 'Condomínio ativo';
+  const roleLabel = getDashboardRoleLabel(user?.role);
+  const heroDescription = getDashboardHeroDescription(user?.role);
+  const heroGradientClass = isProfessionalDashboard
+    ? 'from-fuchsia-700 via-violet-700 to-slate-900'
+    : isAdminScope
+      ? 'from-blue-700 via-sky-700 to-slate-900'
+      : 'from-teal-700 via-cyan-700 to-slate-900';
+  const summaryCards = isProfessionalDashboard
+    ? [
+        {
+          key: 'ocorrencias',
+          label: 'Ocorrências',
+          value: loading ? '...' : stats.abertas + stats.resolvidas,
+          helperText: loading ? 'Carregando resumo...' : `${stats.abertas} abertas • ${stats.resolvidas} resolvidas`,
+          icon: Clock,
+          iconClass: 'bg-white/10 text-white',
+        },
+        {
+          key: 'condominios',
+          label: 'Condomínios na Carteira',
+          value: loading ? '...' : professionalDashboard?.summary.totalCondominios ?? accessibleTenants.length,
+          helperText: loading ? 'Carregando resumo...' : `${professionalDashboard?.summary.totalPendentes ?? 0} pendências em aberto`,
+          icon: Building2,
+          iconClass: 'bg-white/10 text-white',
+        },
+        {
+          key: 'anuncios',
+          label: 'Anúncios Ativos',
+          value: loading ? '...' : stats.anuncios,
+          helperText: 'Use Publicidade para publicar ou revisar banners',
+          icon: ImageIcon,
+          iconClass: 'bg-white/10 text-white',
+        },
+      ]
+    : isAdminScope
+      ? [
+          {
+            key: 'ocorrencias',
+            label: 'Ocorrências',
+            value: loading ? '...' : stats.abertas + stats.resolvidas,
+            helperText: loading ? 'Carregando resumo...' : `${stats.abertas} abertas • ${stats.resolvidas} resolvidas`,
+            icon: Clock,
+            iconClass: 'bg-orange-50 text-orange-600',
+          },
+          {
+            key: 'moradores',
+            label: 'Moradores',
+            value: loading ? '...' : stats.moradores,
+            helperText: 'Gestão completa disponível no módulo Usuários',
+            icon: Users,
+            iconClass: 'bg-blue-50 text-blue-600',
+          },
+          {
+            key: 'zeladores',
+            label: 'Zeladores',
+            value: loading ? '...' : stats.zeladores,
+            helperText: 'Acompanhe cadastro e operação pela área Usuários',
+            icon: Wrench,
+            iconClass: 'bg-violet-50 text-violet-600',
+          },
+        ]
+      : [
+          {
+            key: 'ocorrencias',
+            label: 'Ocorrências',
+            value: loading ? '...' : stats.abertas + stats.resolvidas,
+            helperText: loading ? 'Carregando resumo...' : `${stats.abertas} abertas • ${stats.resolvidas} resolvidas`,
+            icon: Clock,
+            iconClass: 'bg-orange-50 text-orange-600',
+          },
+          {
+            key: 'comunicados',
+            label: 'Comunicados Ativos',
+            value: loading ? '...' : comunicados.length,
+            helperText: 'Os avisos mais recentes aparecem logo abaixo no mural',
+            icon: Megaphone,
+            iconClass: 'bg-blue-50 text-blue-600',
+          },
+          {
+            key: 'anuncios',
+            label: 'Classificados',
+            value: loading ? '...' : stats.anuncios,
+            helperText: 'Entre em Publicidade para navegar pelos anúncios',
+            icon: ImageIcon,
+            iconClass: 'bg-amber-50 text-amber-600',
+          },
+        ];
+  const moradorPortalShortcuts: MoradorPortalShortcut[] = isMorador
+    ? [
+        {
+          key: 'minha-unidade',
+          label: 'Minha Unidade',
+          description: 'Veja avisos, registros e tudo o que envolve a sua unidade em um ponto direto.',
+          to: '/morador/minha-unidade',
+          icon: Home,
+          iconClass: 'bg-blue-50 text-blue-700 border-blue-100',
+          emphasis: 'primary',
+        },
+        {
+          key: 'reservas',
+          label: 'Reservas',
+          description: 'Abra o calendário de lazer e confira seus próximos agendamentos.',
+          to: '/lazer',
+          icon: CalendarClock,
+          iconClass: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+          emphasis: 'primary',
+        },
+        {
+          key: 'ocorrencias',
+          label: 'Central de Ocorrências',
+          description: 'Registre um problema do condomínio e acompanhe os chamados em aberto.',
+          to: '/ocorrencias',
+          icon: AlertCircle,
+          iconClass: 'bg-rose-50 text-rose-700 border-rose-100',
+          emphasis: 'primary',
+        },
+        {
+          key: 'achados-e-comunidade',
+          label: 'Achados e Perdidos',
+          description: 'Entre direto no mural da comunidade para itens encontrados, doações e recados.',
+          to: '/morador/comunidade',
+          icon: MessageCircle,
+          iconClass: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-100',
+        },
+        {
+          key: 'piscina',
+          label: 'Piscina',
+          description: 'Consulte o status atual da piscina e siga para o módulo de lazer.',
+          to: '/lazer',
+          icon: Droplets,
+          iconClass: 'bg-cyan-50 text-cyan-700 border-cyan-100',
+        },
+        {
+          key: 'mural',
+          label: 'Mural de Avisos',
+          description: 'Leia os comunicados gerais publicados para os moradores do condomínio.',
+          to: '/morador/mural',
+          icon: Megaphone,
+          iconClass: 'bg-orange-50 text-orange-700 border-orange-100',
+        },
+        {
+          key: 'contatos',
+          label: 'Contatos',
+          description: 'Acesse prestadores, canais úteis e contatos públicos do condomínio.',
+          to: '/morador/contatos',
+          icon: Phone,
+          iconClass: 'bg-teal-50 text-teal-700 border-teal-100',
+        },
+        {
+          key: 'classificados',
+          label: 'Classificados',
+          description: 'Abra o mural de anúncios e serviços já publicados para os moradores.',
+          to: '/anuncios',
+          icon: ImageIcon,
+          iconClass: 'bg-amber-50 text-amber-700 border-amber-100',
+        },
+        {
+          key: 'ouvidoria',
+          label: 'Ouvidoria',
+          description: 'Envie sugestões, feedbacks e demandas que precisam de atenção administrativa.',
+          to: '/ouvidoria',
+          icon: LifeBuoy,
+          iconClass: 'bg-sky-50 text-sky-700 border-sky-100',
+        },
+      ]
+    : [];
+  const primaryMoradorPortalShortcuts = moradorPortalShortcuts.filter((shortcut) => shortcut.emphasis === 'primary');
+  const secondaryMoradorPortalShortcuts = moradorPortalShortcuts.filter((shortcut) => shortcut.emphasis !== 'primary');
 
   return (
     <div className="app-mobile-shell min-h-screen bg-slate-50 pb-12">
@@ -248,66 +470,86 @@ export const Dashboard = () => {
       </nav>
 
       <main className="app-mobile-main p-4 sm:p-6 md:p-10 max-w-6xl mx-auto">
-        <header className="mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="max-w-xl">
-            <h1 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-tight">
-              Olá, {user?.nome?.split(' ')[0]}
-            </h1>
-            <p className="text-slate-500 text-sm font-medium mt-1">
-              Bem-vindo ao painel de{' '}
-              {user?.role === 'SINDICO_PROFISSIONAL'
-                ? 'Administrativo'
-                : user?.role === 'ADMIN'
-                  ? 'Administração'
-                  : 'Morador'}
-            </p>
-            {user?.role === 'SINDICO_PROFISSIONAL' && (
-              <p className="mt-2 text-xs font-semibold text-fuchsia-700">
-                Condomínio ativo: {accessibleTenants.find((item) => item.id === user?.tenantId)?.nome || user?.tenantId}
+        <header className={`mb-8 overflow-hidden rounded-[2.8rem] bg-gradient-to-br ${heroGradientClass} p-6 md:p-8 text-white shadow-xl`}>
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+            <div className="max-w-3xl">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-white/90">
+                <LayoutDashboard size={14} />
+                {roleLabel}
+              </div>
+              <h1 className="mt-4 text-2xl md:text-4xl font-black tracking-tight leading-tight">
+                Olá, {user?.nome?.split(' ')[0]}
+              </h1>
+              <p className="mt-3 max-w-2xl text-sm md:text-base leading-relaxed text-white/80">
+                {heroDescription}
               </p>
-            )}
-          </div>
-          <div
-            className={`grid w-full gap-2 sm:gap-3 ${
-              isAdminScope
-                ? `grid-cols-1 sm:grid-cols-2 ${FEATURE_ESTOQUE_MODULE ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} lg:w-auto`
-                : 'grid-cols-1 lg:w-auto'
-            }`}
-          >
-            {isAdminScope && (
-              <Link
-                to="/admin/usuarios"
-                className={`${topActionBaseClass} bg-blue-600 text-white border-blue-600 hover:bg-blue-700`}
+              <div className="mt-5 flex flex-wrap gap-2">
+                <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-white/90">
+                  Contexto ativo: {currentTenantName}
+                </span>
+                {user?.role === 'SINDICO_PROFISSIONAL' && (
+                  <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-white/90">
+                    Carteira profissional
+                  </span>
+                )}
+                {isAdminScope && !isProfessionalDashboard && (
+                  <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-white/90">
+                    Operação local do condomínio
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="w-full xl:max-w-[520px]">
+              <div className="mb-3">
+                <p className="text-[11px] font-black uppercase tracking-[0.18em] text-white/70">Ações rápidas</p>
+                <p className="mt-1 text-xs text-white/75">
+                  Entradas prioritárias para o que normalmente exige resposta imediata.
+                </p>
+              </div>
+              <div
+                className={`grid gap-2 sm:gap-3 ${
+                  isAdminScope
+                    ? `grid-cols-1 sm:grid-cols-2 ${FEATURE_ESTOQUE_MODULE ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`
+                    : 'grid-cols-1 sm:grid-cols-2'
+                }`}
               >
-                <Users size={15} className="shrink-0" />
-                <span>Criar Usuários</span>
-              </Link>
-            )}
-            {isAdminScope && (
-              <Link
-                to="/admin/solicitacoes"
-                className={`${topActionBaseClass} bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200`}
-              >
-                <ClipboardList size={15} className="shrink-0" />
-                <span>Central de Solicitações</span>
-              </Link>
-            )}
-            {isAdminScope && FEATURE_ESTOQUE_MODULE && (
-              <Link
-                to="/admin/estoque"
-                className={`${topActionBaseClass} bg-violet-100 text-violet-800 border-violet-300 hover:bg-violet-200`}
-              >
-                <PackageOpen size={15} className="shrink-0 text-violet-700" />
-                <span>Estoque</span>
-              </Link>
-            )}
-            <Link
-              to="/ouvidoria"
-              className={`${topActionBaseClass} bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-200`}
-            >
-              <LifeBuoy size={15} className="shrink-0 text-sky-700" />
-              <span>Ouvidoria / Sugestões</span>
-            </Link>
+                {isAdminScope && (
+                  <Link
+                    to="/admin/usuarios"
+                    className={`${topActionBaseClass} border-white/15 bg-white text-slate-800 hover:bg-slate-100`}
+                  >
+                    <Users size={15} className="shrink-0" />
+                    <span>Usuários</span>
+                  </Link>
+                )}
+                {isAdminScope && (
+                  <Link
+                    to="/admin/solicitacoes"
+                    className={`${topActionBaseClass} border-white/15 bg-amber-300 text-amber-950 hover:bg-amber-200`}
+                  >
+                    <ClipboardList size={15} className="shrink-0" />
+                    <span>Solicitações</span>
+                  </Link>
+                )}
+                {isAdminScope && FEATURE_ESTOQUE_MODULE && (
+                  <Link
+                    to="/admin/estoque"
+                    className={`${topActionBaseClass} border-white/15 bg-violet-200 text-violet-950 hover:bg-violet-100`}
+                  >
+                    <PackageOpen size={15} className="shrink-0" />
+                    <span>Estoque</span>
+                  </Link>
+                )}
+                <Link
+                  to="/ouvidoria"
+                  className={`${topActionBaseClass} border-white/15 bg-cyan-200 text-cyan-950 hover:bg-cyan-100`}
+                >
+                  <LifeBuoy size={15} className="shrink-0" />
+                  <span>Ouvidoria</span>
+                </Link>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -324,7 +566,7 @@ export const Dashboard = () => {
                 value={user?.tenantId || ''}
                 disabled={switchingTenant}
                 onChange={(event) => void handleSwitchTenant(event.target.value)}
-                className="min-w-[260px] rounded-2xl border border-fuchsia-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100 disabled:opacity-70"
+                className="w-full min-w-0 rounded-2xl border border-fuchsia-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 outline-none transition-all focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100 disabled:opacity-70 md:w-auto md:min-w-[260px]"
               >
                 {accessibleTenants.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -337,6 +579,148 @@ export const Dashboard = () => {
         )}
 
         {FEATURE_WEATHER_WIDGET && user?.role === 'MORADOR' && <WeatherClockWidget className="mb-8" />}
+
+        {isMorador && (
+          <section className="mb-8 rounded-[2.5rem] border border-teal-100 bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-[0.18em] text-teal-600">Portal Principal</p>
+                <h2 className="text-xl font-black tracking-tight text-slate-800">Entradas diretas para tudo o que o morador usa</h2>
+                <p className="text-sm text-slate-500">
+                  A tela inicial agora funciona como portal do morador, com acesso rápido aos módulos principais e aos blocos mais usados de `Meu Condomínio`.
+                </p>
+              </div>
+              <Link
+                to="/meu-condominio"
+                className="inline-flex items-center justify-center rounded-2xl bg-teal-700 px-4 py-2 text-xs font-black uppercase text-white transition hover:bg-teal-800"
+              >
+                Abrir Meu Condomínio
+              </Link>
+            </div>
+
+            <div className="mb-4">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Favoritos do dia</p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {primaryMoradorPortalShortcuts.map((shortcut) => {
+                const Icon = shortcut.icon;
+
+                return (
+                  <Link
+                    key={shortcut.key}
+                    to={shortcut.to}
+                    className="group rounded-[2rem] border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className={`rounded-2xl border p-3 ${shortcut.iconClass}`}>
+                        <Icon size={22} />
+                      </div>
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
+                        Prioridade
+                      </span>
+                    </div>
+                    <h3 className="mt-5 text-xl font-black text-slate-800">{shortcut.label}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-500">{shortcut.description}</p>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="mb-4 mt-6">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Mais acessos</p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {secondaryMoradorPortalShortcuts.map((shortcut) => {
+                const Icon = shortcut.icon;
+
+                return (
+                  <Link
+                    key={shortcut.key}
+                    to={shortcut.to}
+                    className="group rounded-3xl border border-slate-200 bg-slate-50 p-5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className={`rounded-2xl border p-3 ${shortcut.iconClass}`}>
+                        <Icon size={20} />
+                      </div>
+                      <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">
+                        Acessar
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-lg font-black text-slate-800">{shortcut.label}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-500">{shortcut.description}</p>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {isMorador && (
+          <section className="mb-8 rounded-[2.5rem] border border-cyan-100 bg-cyan-50/60 p-5 shadow-sm sm:p-6">
+            <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-[0.18em] text-cyan-700">Áreas Cadastradas</p>
+                <h2 className="text-xl font-black tracking-tight text-slate-800">Botões dinâmicos para as áreas liberadas pelo síndico</h2>
+                <p className="text-sm text-slate-500">
+                  Cada área cadastrada aparece aqui como entrada rápida para o módulo de lazer já focado no espaço escolhido.
+                </p>
+              </div>
+              <Link
+                to="/lazer"
+                className="inline-flex items-center justify-center rounded-2xl bg-cyan-700 px-4 py-2 text-xs font-black uppercase text-white transition hover:bg-cyan-800"
+              >
+                Ver todas no lazer
+              </Link>
+            </div>
+
+            {loadingMoradorAreas ? (
+              <div className="rounded-3xl border border-dashed border-cyan-200 bg-white/80 px-4 py-8 text-center text-sm text-slate-500">
+                Carregando áreas comuns liberadas para o condomínio...
+              </div>
+            ) : moradorAreas.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-cyan-200 bg-white/80 px-4 py-8 text-center text-sm text-slate-500">
+                Nenhuma área comum ativa foi cadastrada pelo síndico até o momento.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {moradorAreas.map((area) => (
+                  <Link
+                    key={area.id}
+                    to={`/lazer?area=${encodeURIComponent(area.id)}`}
+                    className="group rounded-3xl border border-cyan-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="rounded-2xl border border-cyan-100 bg-cyan-50 p-3 text-cyan-700">
+                        <Shapes size={20} />
+                      </div>
+                      <span className="rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-emerald-700">
+                        Ativa
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-lg font-black text-slate-800">{area.nome}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                      {area.descricao?.trim()
+                        || (areaAllowsReservation(area)
+                          ? 'Abrir agenda, disponibilidade e reserva desta área comum.'
+                          : 'Abrir informações, regras de uso e disponibilidade desta área comum.')}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <span className="rounded-full bg-cyan-100 px-3 py-1 text-[10px] font-black uppercase text-cyan-700">
+                        {AREA_COMUM_TYPE_LABELS[area.tipo]}
+                      </span>
+                      <span className={`rounded-full px-3 py-1 text-[10px] font-black uppercase ${areaAllowsReservation(area) ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                        {areaAllowsReservation(area) ? 'Com reserva' : 'Informativa'}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         {isProfessionalDashboard && professionalDashboard && (
           <section className="mb-8 rounded-[2.5rem] border border-fuchsia-100 bg-white p-6 shadow-sm">
@@ -390,7 +774,7 @@ export const Dashboard = () => {
                     </span>
                   </div>
 
-                  <div className="mb-4 grid grid-cols-3 gap-3">
+                  <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="rounded-2xl bg-white p-3">
                       <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Zeladores</p>
                       <p className="mt-2 text-xl font-black text-slate-800">{condominio.totalZeladores}</p>
@@ -458,67 +842,43 @@ export const Dashboard = () => {
           </section>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div
-            onClick={() => navigate('/ocorrencias')}
-            className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
-          >
-            <div className="dashboard-icon-chip p-2.5 bg-orange-50 rounded-xl text-orange-600">
-              <Clock size={20} />
-            </div>
-            <div className="flex flex-col">
-              <p className="text-slate-400 text-[10px] font-black tracking-wide leading-tight">Solicitações Abertas</p>
-              <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.abertas}</h2>
+        <section className="mb-8">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Indicadores do Painel</p>
+              <h2 className="mt-1 text-lg font-black text-slate-800">Leitura rápida sem disputar espaço com os atalhos</h2>
             </div>
           </div>
 
-          <div
-            onClick={() => navigate('/ocorrencias')}
-            className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
-          >
-            <div className="dashboard-icon-chip p-2.5 bg-green-50 rounded-xl text-green-600">
-              <CheckCircle size={20} />
-            </div>
-            <div className="flex flex-col">
-              <p className="text-slate-400 text-[10px] font-black tracking-wide leading-tight">Solicitações Resolvidas</p>
-              <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.resolvidas}</h2>
-            </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {summaryCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <article
+                  key={card.key}
+                  className="rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">{card.label}</p>
+                      <h3 className="mt-3 text-2xl font-black leading-none text-slate-800 sm:text-3xl">{card.value}</h3>
+                      {card.helperText && (
+                        <p className="mt-3 text-xs font-bold text-slate-400">{card.helperText}</p>
+                      )}
+                    </div>
+                    <div className={`dashboard-icon-chip rounded-2xl p-3 ${card.iconClass}`}>
+                      <Icon size={20} />
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
+        </section>
 
-          {isAdminScope && (
-            <div
-              onClick={() => navigate('/admin/usuarios?perfil=MORADOR')}
-              className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
-            >
-              <div className="dashboard-icon-chip p-2.5 bg-blue-50 rounded-xl text-blue-600">
-                <Users size={20} />
-              </div>
-              <div className="flex flex-col">
-                <p className="text-slate-400 text-[10px] font-black tracking-wide leading-tight">Lista de Moradores</p>
-                <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.moradores}</h2>
-              </div>
-            </div>
-          )}
-
-          {isAdminScope && (
-            <div
-              onClick={() => navigate('/admin/usuarios?perfil=ZELADOR')}
-              className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center gap-4"
-            >
-              <div className="dashboard-icon-chip p-2.5 bg-violet-50 rounded-xl text-violet-600">
-                <Wrench size={20} />
-              </div>
-              <div className="flex flex-col">
-                <p className="text-slate-400 text-[10px] font-black tracking-wide leading-tight">Tarefas de Zeladores</p>
-                <h2 className="text-xl font-black text-slate-800 leading-none">{loading ? '...' : stats.zeladores}</h2>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <section className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-            <div className="flex justify-between items-center mb-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-8">
+          <section className="rounded-[2.5rem] border border-slate-100 bg-white p-5 shadow-sm sm:p-8">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <Megaphone size={20} className="text-blue-600" /> Mural de Avisos
               </h3>
@@ -556,13 +916,13 @@ export const Dashboard = () => {
           </section>
 
           <section className="flex flex-col gap-5">
-            <div className="bg-amber-300 rounded-[2.2rem] p-5 text-amber-950 shadow-lg shadow-amber-100 relative overflow-hidden">
+            <div className="relative overflow-hidden rounded-[2.2rem] bg-amber-300 p-5 text-amber-950 shadow-lg shadow-amber-100">
               <div className="relative z-10">
                 <h2 className="text-lg font-black mb-1.5">Central de Ocorrências</h2>
                 <p className="text-amber-900 text-xs mb-4 leading-relaxed">
                   {user?.role === 'MORADOR'
                     ? 'Registre aqui ocorrências do condomínio'
-                    : 'Visualize e responda os reportes feito pelos moradores'}
+                    : 'Visualize e responda os relatos feitos pelos moradores'}
                 </p>
                 <Link
                   to="/ocorrencias"
@@ -574,11 +934,11 @@ export const Dashboard = () => {
               <AlertCircle size={92} className="absolute -bottom-6 -right-6 text-amber-800/25 rotate-12" />
             </div>
 
-            <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100">
+            <div className="rounded-[2.5rem] border border-slate-100 bg-white p-5 sm:p-6">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                 <ImageIcon size={14} /> Publicidade
               </h3>
-              <div className="flex gap-6">
+              <div className="grid grid-cols-2 gap-4 sm:flex sm:gap-6">
                 <Link to="/anuncios" className="flex flex-col items-center gap-2 group">
                   <div className="dashboard-icon-chip w-12 h-12 bg-orange-50 border border-orange-100 rounded-2xl flex items-center justify-center text-orange-600 shadow-sm group-hover:bg-orange-600 group-hover:text-white transition-all">
                     <ImageIcon size={20} />
@@ -597,10 +957,17 @@ export const Dashboard = () => {
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100">
-              <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                {isAdminScope ? <Settings size={14} /> : <Home size={14} />} {isAdminScope ? 'Serviços do Condomínio' : 'Meu Apartamento'}
-              </h3>
+            <div className="rounded-[2.5rem] border border-slate-100 bg-white p-5 sm:p-6">
+              <div className="mb-4">
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                  {isAdminScope ? <Settings size={14} /> : <Home size={14} />} {isAdminScope ? 'Módulos do Condomínio' : 'Meu Condomínio'}
+                </h3>
+                <p className="mt-2 text-xs text-slate-500">
+                  {isAdminScope
+                    ? 'Navegação completa para gestão, operação e configuração do condomínio.'
+                    : 'Acesse os módulos principais do portal do morador em um só lugar.'}
+                </p>
+              </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
                 {isAdminScope ? (
                   <>
@@ -618,13 +985,6 @@ export const Dashboard = () => {
                         <Wrench size={20} />
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Zeladoria</span>
-                    </Link>
-
-                    <Link to="/zeladoria" className="flex min-w-0 flex-col items-center gap-2 group">
-                      <div className="dashboard-icon-chip w-12 h-12 bg-violet-50 border border-violet-100 rounded-2xl flex items-center justify-center text-violet-600 shadow-sm group-hover:bg-violet-600 group-hover:text-white transition-all">
-                        <ClipboardList size={20} />
-                      </div>
-                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Criar Rotina</span>
                     </Link>
 
                     <Link to="/admin/servicos-agendados" className="flex min-w-0 flex-col items-center gap-2 group">
@@ -666,11 +1026,11 @@ export const Dashboard = () => {
                       </Link>
                     )}
 
-                    <Link to="/morador/avisos" className="flex min-w-0 flex-col items-center gap-2 group">
+                    <Link to="/meu-condominio" className="flex min-w-0 flex-col items-center gap-2 group">
                       <div className="dashboard-icon-chip w-12 h-12 bg-teal-50 border border-teal-100 rounded-2xl flex items-center justify-center text-teal-600 shadow-sm group-hover:bg-teal-600 group-hover:text-white transition-all">
                         <Megaphone size={20} />
                       </div>
-                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Avisos do Morador</span>
+                      <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Meu Condomínio</span>
                     </Link>
 
                     <Link to="/lazer" className="flex min-w-0 flex-col items-center gap-2 group">
@@ -679,21 +1039,6 @@ export const Dashboard = () => {
                       </div>
                       <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">Piscina e Reservas</span>
                     </Link>
-                    {portalConfig.billingLink && (
-                      <a
-                        href={portalConfig.billingLink.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex min-w-0 flex-col items-center gap-2 group"
-                      >
-                        <div className="dashboard-icon-chip w-12 h-12 bg-white border border-slate-200 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:border-blue-500 group-hover:shadow-md transition-all">
-                          <FileText size={20} />
-                        </div>
-                        <span className="text-center text-[10px] font-bold leading-tight text-slate-500 uppercase">
-                          {portalConfig.billingLink.label}
-                        </span>
-                      </a>
-                    )}
                   </>
                 )}
               </div>

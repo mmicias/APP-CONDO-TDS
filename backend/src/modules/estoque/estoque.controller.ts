@@ -18,7 +18,7 @@ export class EstoqueController {
   constructor(private readonly estoqueService: EstoqueService) {}
 
   @Post('itens')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   createItem(@Body() dto: CreateEstoqueItemDto, @Req() req: any) {
     return this.estoqueService.createItem(dto, req.user);
   }
@@ -30,7 +30,7 @@ export class EstoqueController {
   }
 
   @Patch('itens/:id')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   updateItem(@Param('id') itemId: string, @Body() dto: UpdateEstoqueItemDto, @Req() req: any) {
     return this.estoqueService.updateItem(itemId, dto, req.user.tenantId);
   }
@@ -42,13 +42,13 @@ export class EstoqueController {
   }
 
   @Post('movimentos')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   createMovimento(@Body() dto: CreateEstoqueMovimentoDto, @Req() req: any) {
     return this.estoqueService.createMovimento(dto, req.user);
   }
 
   @Get('movimentos')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   listMovimentos(@Query() filters: ListEstoqueMovimentosDto, @Req() req: any) {
     return this.estoqueService.listMovimentos(filters, req.user.tenantId);
   }
@@ -66,7 +66,7 @@ export class EstoqueController {
   }
 
   @Patch('solicitacoes/:id/status')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   updateSolicitacaoStatus(
     @Param('id') solicitacaoId: string,
     @Body() dto: UpdateEstoqueSolicitacaoStatusDto,

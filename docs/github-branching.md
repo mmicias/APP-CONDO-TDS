@@ -4,7 +4,7 @@
 
 - `main`
   - branch protegida
-  - representa a linha pronta para homologacao em `staging`
+  - representa a linha oficial de integracao, homologacao e promocao
   - sem push direto
 - `feature/*`
   - desenvolvimento de cada demanda
@@ -28,8 +28,27 @@
 5. Aguardar `Security Baseline`
 6. Revisar impacto funcional
 7. Fazer merge em `main`
-8. Rodar `AWS Deploy ECS` a partir de `main`
+8. Executar deploy manual a partir de `main`
 9. Validar `staging`
+
+## Regras por trilha
+
+### Web
+
+- backend:
+  - `Staging | ECS API Deploy`
+- frontend:
+  - `Staging | Amplify Frontend Deploy`
+- full-stack:
+  1. deploy API
+  2. deploy frontend
+
+### Mobile
+
+- gerar build oficial de homologacao com:
+  - `Staging | Android App Build`
+- nao tratar APK local como artefato oficial
+- usar build local apenas para iteracao e depuracao
 
 ## Regras recomendadas no GitHub
 
@@ -48,7 +67,7 @@ Configurar em `Settings > Branches > Branch protection rules` para a branch `mai
 
 ## Regra de deploy
 
-O workflow `AWS Deploy ECS` foi ajustado para:
+Os workflows operacionais do projeto foram ajustados para:
 
 - executar `QA Gate` antes do deploy
 - permitir deploy apenas quando a branch da execucao for `main`
@@ -65,8 +84,8 @@ Isso reduz o risco de publicar em `staging` codigo vindo de branch temporaria.
   - merge em `main`
   - deploy manual para `staging`
 - producao:
-  - futuro
-  - preferencialmente por tag/release aprovada
+  - deploy manual a partir de `main`
+  - com aprovacao explicita no environment `prod`
 
 ## O que nao fazer
 
@@ -74,3 +93,9 @@ Isso reduz o risco de publicar em `staging` codigo vindo de branch temporaria.
 - nao usar `staging` como branch paralela de codigo
 - nao disparar deploy de branch temporaria
 - nao subir mudancas sem `CI QA`
+
+## Referencia principal
+
+Para o fluxo completo de operacao, incluindo web, mobile, QA, homologacao e promocao, consultar:
+
+- `docs/devops-flow.md`

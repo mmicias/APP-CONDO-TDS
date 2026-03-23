@@ -50,6 +50,18 @@ enum TipoFotoAviso {
   DEPOIS
 }
 
+enum TipoMoradorMural {
+  ACHADOS_PERDIDOS
+  DOACAO
+  COMUNIDADE
+  OUTROS
+}
+
+enum StatusMoradorMural {
+  ATIVO
+  ENCERRADO
+}
+
 enum StatusComunicado {
   ATIVO
   FECHADO
@@ -77,6 +89,13 @@ enum StatusPiscina {
 enum StatusReservaEspacoLazer {
   AGENDADA
   CANCELADA
+}
+
+enum TipoAreaComumLazer {
+  RESERVAVEL
+  PISCINA
+  SERVICO
+  OUTRA
 }
 
 enum StatusWhatsappGrupoSolicitacao {
@@ -158,6 +177,7 @@ model User {
   ouvidorias    Ouvidoria[]
   anuncios      Anuncio[]
   moradorAvisos MoradorAviso[]
+  muralPosts    MoradorMuralPost[]
   whatsappSolicitacoes WhatsappGrupoSolicitacao[]
   notificacoes  NotificacaoPush[]
   cameraAcessos CameraAcessoEvento[]
@@ -272,31 +292,8 @@ model AuthOtpChallenge {
   @@index([consumedAt])
 }
 
-model Area {
-  id        String   @id @default(uuid())
-  tenantId  String   @default("tenant-default")
-  nome      String
-  descricao String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([tenantId, nome])
-  @@index([tenantId, createdAt])
-}
-
-model Transparencia {
-  id         String   @id @default(uuid())
-  tenantId   String   @default("tenant-default")
-  titulo     String
-  categoria  String
-  descricao  String?
-  referencia String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@index([tenantId, createdAt])
-}
-
+/// Canal oficial de publicacoes do condominio.
+/// Tambem recebe compatibilidade do endpoint legado `/transparencia`.
 model Comunicado {
   id         String         @id @default(uuid())
   tenantId   String         @default("tenant-default")
@@ -466,6 +463,25 @@ model MoradorAvisoFoto {
   @@index([tenantId, createdAt])
 }
 
+model MoradorMuralPost {
+  id             String             @id @default(uuid())
+  tenantId       String             @default("tenant-default")
+  titulo         String
+  descricao      String
+  categoria      TipoMoradorMural   @default(ACHADOS_PERDIDOS)
+  status         StatusMoradorMural @default(ATIVO)
+  localReferencia String?
+  contato        String?
+  imagemUrl      String?
+  moradorId      String
+  morador        User               @relation(fields: [moradorId], references: [id], onDelete: Cascade)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, categoria, createdAt])
+}
+
 model TelefoneUtil {
   id        String   @id @default(uuid())
   tenantId  String   @default("tenant-default")
@@ -514,22 +530,31 @@ model LazerStatusPiscina {
   @@index([tenantId, status])
 }
 
+/// Fonte canonica de areas comuns do condominio.
+/// O endpoint legado `/areas` funciona como alias desta entidade.
 model AreaComumLazer {
-  id            String        @id @default(uuid())
-  tenantId      String        @default("tenant-default")
-  slug          String
-  nome          String
-  descricao     String?
-  ativo         Boolean       @default(true)
-  ordemExibicao Int           @default(0)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id                    String              @id @default(uuid())
+  tenantId              String              @default("tenant-default")
+  slug                  String
+  nome                  String
+  tipo                  TipoAreaComumLazer  @default(RESERVAVEL)
+  descricao             String?
+  localizacao           String?
+  horarioFuncionamento  String?
+  orientacoesUso        String?
+  capacidadeMaxima      Int?
+  permiteReserva        Boolean             @default(true)
+  ativo                 Boolean             @default(true)
+  ordemExibicao         Int                 @default(0)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
   reservas ReservaEspacoLazer[]
 
   @@unique([tenantId, slug])
   @@unique([tenantId, nome])
   @@index([tenantId, ativo, ordemExibicao, nome])
+  @@index([tenantId, tipo, ativo, ordemExibicao])
 }
 
 model ReservaEspacoLazer {

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, TipoServicoAgendado } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
-import { LOCAIS_CONDOMINIO_SET } from '../zeladoria/constants/locais-condominio';
+import { LOCAIS_CONDOMINIO, isKnownCondominioLocation, mergeCondominioLocations } from '../zeladoria/constants/locais-condominio';
 import { CreateServicoAgendadoDto } from './dto/create-servico-agendado.dto';
 import { FecharServicoAgendadoDto } from './dto/fechar-servico-agendado.dto';
 import { ListServicosAgendadosDto } from './dto/list-servicos-agendados.dto';
@@ -24,7 +24,7 @@ export class ServicosAgendadosService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateServicoAgendadoDto, user: AuthUser) {
-    const areas = this.normalizeAreas(dto.areas);
+    const areas = await this.normalizeAreas(dto.areas, user.tenantId);
     const fornecedorNome = dto.fornecedorNome?.trim() || null;
     const descricao = dto.descricao?.trim() || null;
     const agendadoPara = this.parseDateOrFail(dto.agendadoPara, 'Data/hora agendada inválida.');
@@ -195,13 +195,22 @@ export class ServicosAgendadosService {
     return updatedServico;
   }
 
-  private normalizeAreas(areas: string[]) {
+  private async normalizeAreas(areas: string[], tenantId: string) {
     const cleaned = [...new Set((areas || []).map((area) => String(area || '').trim()).filter(Boolean))];
     if (!cleaned.length) {
       throw new BadRequestException('Selecione ao menos uma área do condomínio.');
     }
 
-    const invalid = cleaned.filter((area) => !LOCAIS_CONDOMINIO_SET.has(area));
+    const dynamicAreas = await this.prisma.areaComumLazer.findMany({
+      where: { tenantId, ativo: true },
+      orderBy: [{ ordemExibicao: 'asc' }, { nome: 'asc' }],
+      select: { nome: true },
+    });
+    const knownLocations = mergeCondominioLocations(
+      LOCAIS_CONDOMINIO,
+      dynamicAreas.map((area) => area.nome),
+    );
+    const invalid = cleaned.filter((area) => !isKnownCondominioLocation(area, knownLocations));
     if (invalid.length) {
       throw new BadRequestException(
         `Área(s) inválida(s) para serviço agendado: ${invalid.join(', ')}.`,

@@ -49,6 +49,10 @@ Recomendação já assumida:
 - `Presentations | Configure Basic Auth`
 - `Staging | Android App Build`
 
+Checklist operacional recomendada:
+
+- `docs/deploy-checklist-demo.md`
+
 ## Regra operacional correta
 
 ### Mudança só de backend

@@ -3,6 +3,8 @@ import api from './api';
 export type TipoMoradorAviso = 'OBRA' | 'VAZAMENTO' | 'INFORME' | 'OUTROS';
 export type StatusMoradorAviso = 'INICIADO' | 'EM_ANDAMENTO' | 'CONCLUIDO';
 export type TipoFotoAviso = 'ANTES' | 'DEPOIS';
+export type TipoMoradorMural = 'ACHADOS_PERDIDOS' | 'DOACAO' | 'COMUNIDADE' | 'OUTROS';
+export type StatusMoradorMural = 'ATIVO' | 'ENCERRADO';
 
 export interface MoradorAvisoFoto {
   id: string;
@@ -31,6 +33,26 @@ export interface MoradorAviso {
   updatedAt: string;
 }
 
+export interface MoradorMuralPost {
+  id: string;
+  titulo: string;
+  descricao: string;
+  categoria: TipoMoradorMural;
+  status: StatusMoradorMural;
+  localReferencia?: string | null;
+  contato?: string | null;
+  imagemUrl?: string | null;
+  moradorId: string;
+  morador: {
+    id: string;
+    nome: string;
+    apto: string;
+    bloco: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ListMoradorAvisosParams {
   page?: number;
   limit?: number;
@@ -53,6 +75,28 @@ export interface ListMoradorAvisosResponse {
   };
 }
 
+export interface ListMoradorMuralPostsParams {
+  page?: number;
+  limit?: number;
+  status?: StatusMoradorMural;
+  categoria?: TipoMoradorMural;
+  q?: string;
+  sortBy?: 'createdAt' | 'updatedAt' | 'categoria' | 'titulo' | 'status';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface ListMoradorMuralPostsResponse {
+  items: MoradorMuralPost[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    sortBy: string;
+    sortOrder: 'asc' | 'desc';
+  };
+}
+
 export interface CreateMoradorAvisoInput {
   titulo: string;
   descricao: string;
@@ -61,6 +105,15 @@ export interface CreateMoradorAvisoInput {
   status: StatusMoradorAviso;
   fotosAntes?: File[];
   fotosDepois?: File[];
+}
+
+export interface CreateMoradorMuralPostInput {
+  titulo: string;
+  descricao: string;
+  categoria: TipoMoradorMural;
+  localReferencia?: string;
+  contato?: string;
+  imagem?: File | null;
 }
 
 function toFormData(input: CreateMoradorAvisoInput) {
@@ -76,6 +129,27 @@ function toFormData(input: CreateMoradorAvisoInput) {
 
   (input.fotosAntes || []).forEach((file) => formData.append('fotosAntes', file));
   (input.fotosDepois || []).forEach((file) => formData.append('fotosDepois', file));
+
+  return formData;
+}
+
+function toMuralFormData(input: CreateMoradorMuralPostInput) {
+  const formData = new FormData();
+  formData.append('titulo', input.titulo);
+  formData.append('descricao', input.descricao);
+  formData.append('categoria', input.categoria);
+
+  if (input.localReferencia) {
+    formData.append('localReferencia', input.localReferencia);
+  }
+
+  if (input.contato) {
+    formData.append('contato', input.contato);
+  }
+
+  if (input.imagem) {
+    formData.append('imagem', input.imagem);
+  }
 
   return formData;
 }
@@ -108,4 +182,15 @@ export const MoradorService = {
 
   atualizarStatus: (id: string, status: StatusMoradorAviso) =>
     api.patch<MoradorAviso>(`/morador/avisos/${id}/status`, { status }),
+
+  listarMural: (params: ListMoradorMuralPostsParams) =>
+    api.get<ListMoradorMuralPostsResponse>('/morador/avisos/mural', { params }),
+
+  criarMuralPost: (input: CreateMoradorMuralPostInput) =>
+    api.post<MoradorMuralPost>('/morador/avisos/mural', toMuralFormData(input), {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+
+  atualizarStatusMural: (id: string, status: StatusMoradorMural) =>
+    api.patch<MoradorMuralPost>(`/morador/avisos/mural/${id}/status`, { status }),
 };

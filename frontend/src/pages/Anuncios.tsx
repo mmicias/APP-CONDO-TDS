@@ -3,12 +3,12 @@ import { ArrowLeft } from 'lucide-react';
 import { AnuncioService } from '../services/anuncios';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { getHomeRouteForRole } from '../utils/access';
+import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
 import { useBackOrFallback } from '../utils/navigation';
 
 export const Anuncios = () => {
   const { user } = useAuth();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: isAdminLikeRole(user?.role) });
   const [anuncios, setAnuncios] = useState([]);
   const apiBaseUrl = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/, '');
 

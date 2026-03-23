@@ -16,7 +16,7 @@ export function getHomeRouteForRole(role: unknown): string {
   if (normalizedRole === 'SINDICO_PROFISSIONAL') return '/profissional/dashboard';
   if (normalizedRole === 'ADMIN') return '/admin/dashboard';
   if (normalizedRole === 'ZELADOR') return '/zelador/dashboard';
-  return '/dashboard';
+  return '/meu-condominio';
 }
 
 export function getLoginRouteForRole(role: unknown): string {

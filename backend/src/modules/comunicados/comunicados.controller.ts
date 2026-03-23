@@ -19,19 +19,19 @@ export class ComunicadosController {
   }
 
   @Post()
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   create(@Body() createComunicadoDto: CreateComunicadoDto, @Req() req: any) {
     return this.comunicadosService.create(createComunicadoDto, req.user.tenantId);
   }
 
   @Patch(':id')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   update(@Param('id') id: string, @Body() updateData: any, @Req() req: any) {
     return this.comunicadosService.update(id, updateData, req.user.tenantId);
   }
 
   @Delete(':id')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   remove(@Param('id') id: string, @Req() req: any) {
     return this.comunicadosService.remove(id, req.user.tenantId);
   }

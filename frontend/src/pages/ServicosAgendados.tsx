@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, CalendarClock, CheckCircle2, Wrench } from 'lucide-react';
-import { LOCAL_TAREFA_OPTIONS, TIPO_SERVICO_AGENDADO_OPTIONS } from '../constants/condominio';
+import { TIPO_SERVICO_AGENDADO_OPTIONS } from '../constants/condominio';
 import { useAuth } from '../context/AuthContext';
+import { useCondominioLocais } from '../hooks/useCondominioLocais';
 import {
   ServicoAgendado,
   ServicosAgendadosService,
   StatusServicoAgendado,
 } from '../services/servicosAgendados';
-import { getHomeRouteForRole } from '../utils/access';
+import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
 import { useBackOrFallback } from '../utils/navigation';
 
 const createInitialForm = () => ({
@@ -20,7 +21,8 @@ const createInitialForm = () => ({
 
 export const ServicosAgendados = () => {
   const { user } = useAuth();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: isAdminLikeRole(user?.role) });
+  const { loadingLocations, locationOptions } = useCondominioLocais();
   const [form, setForm] = useState(createInitialForm);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -170,7 +172,7 @@ export const ServicosAgendados = () => {
           <div>
             <p className="text-xs font-black uppercase text-slate-500 mb-2">Áreas do condomínio</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              {LOCAL_TAREFA_OPTIONS.map((area) => {
+              {locationOptions.map((area) => {
                 const selected = form.areas.includes(area);
                 return (
                   <button
@@ -188,6 +190,9 @@ export const ServicosAgendados = () => {
                 );
               })}
             </div>
+            {!loadingLocations && locationOptions.length === 0 && (
+              <p className="mt-2 text-xs text-slate-400">Nenhum local operacional foi encontrado para este condomínio.</p>
+            )}
           </div>
 
           <button

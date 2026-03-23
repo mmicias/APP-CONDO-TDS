@@ -113,7 +113,7 @@ const getCategoryConfig = (categoria: string) =>
   CATEGORY_OPTIONS.find((item) => item.value === getCanonicalCategory(categoria)) || CATEGORY_OPTIONS[0];
 
 export const AdminTelefonesUteis = () => {
-  const goBack = useBackOrFallback('/admin/dashboard');
+  const goBack = useBackOrFallback('/admin/dashboard', { preferFallback: true });
   const [items, setItems] = useState<TelefoneUtil[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

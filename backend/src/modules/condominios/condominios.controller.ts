@@ -19,7 +19,7 @@ export class CondominiosController {
 
   @Get('current')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR', 'ZELADOR')
   getCurrent(@Req() req: any) {
     return this.condominiosService.getCurrent(req.user.tenantId);
   }

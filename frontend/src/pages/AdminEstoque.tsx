@@ -30,7 +30,7 @@ function badgeSolicitacao(status: string) {
 
 export const AdminEstoque = () => {
   const { user } = useAuth();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: true });
 
   const [loading, setLoading] = useState(true);
   const [savingItem, setSavingItem] = useState(false);

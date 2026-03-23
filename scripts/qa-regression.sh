@@ -2,6 +2,7 @@
 set -u
 
 API="${API_URL:-http://localhost:3001}"
+FRONT="${FRONT_URL:-http://localhost:5173}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@condo.com}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin123}"
 DASHBOARD_FILE="${DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
@@ -11,6 +12,8 @@ PORTAL_HOOK_FILE="${PORTAL_HOOK_FILE:-frontend/src/hooks/usePortalConfig.ts}"
 PORTAL_SUPPORT_FILE="${PORTAL_SUPPORT_FILE:-frontend/src/components/PortalSupportPanel.tsx}"
 AUTH_CONTEXT_FILE="${AUTH_CONTEXT_FILE:-frontend/src/context/AuthContext.tsx}"
 THEME_CONTEXT_FILE="${THEME_CONTEXT_FILE:-frontend/src/context/ThemeContext.tsx}"
+MORADOR_PORTAL_FILE="${MORADOR_PORTAL_FILE:-frontend/src/pages/MoradorPortalHome.tsx}"
+MORADOR_AVISOS_FILE="${MORADOR_AVISOS_FILE:-frontend/src/pages/MoradorAvisos.tsx}"
 PROF_EMAIL="${PROF_EMAIL:-sindica@condo.com}"
 PROF_PASSWORD="${PROF_PASSWORD:-Sindica@123}"
 PROF_TENANT_ID="${PROF_TENANT_ID:-tenant-default}"
@@ -44,6 +47,21 @@ check_not_contains_file() {
 base64 -d > /tmp/qa_reg_pixel.png <<'B64'
 iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WnN6P8AAAAASUVORK5CYII=
 B64
+
+code=$(curl -s -o /tmp/qa_reg_front_root.html -w "%{http_code}" "$FRONT")
+check_code "Frontend root" "$code" "200"
+
+for front_path in \
+  "/morador/login" \
+  "/meu-condominio" \
+  "/morador/minha-unidade" \
+  "/morador/mural" \
+  "/morador/comunidade" \
+  "/morador/contatos" \
+  "/regimento-interno"; do
+  code=$(curl -s -o /tmp/qa_reg_front_route.html -w "%{http_code}" "$FRONT$front_path")
+  check_code "Frontend route $front_path" "$code" "200"
+done
 
 code=$(curl -s -o /tmp/qa_reg_health.json -w "%{http_code}" "$API/health")
 check_code "API health" "$code" "200"
@@ -319,6 +337,10 @@ check_code "SSE avisos do morador para administrador" "$mor_sse_prof" "200"
 # Regressao 5: dashboard tenant-aware + sessao moderna
 check_contains_file "$DASHBOARD_FILE" "Dashboard usa hook tenant-aware do portal" "usePortalConfig(user?.id, user?.tenantId)"
 check_contains_file "$DASHBOARD_FILE" "Dashboard expoe atalho de contatos e links" "Contatos e Links"
+check_contains_file "$DASHBOARD_FILE" "Dashboard direciona Minha Unidade para rota focada" "to: '/morador/minha-unidade'"
+check_contains_file "$DASHBOARD_FILE" "Dashboard direciona Comunidade para rota focada" "to: '/morador/comunidade'"
+check_contains_file "$DASHBOARD_FILE" "Dashboard direciona Mural para rota focada" "to: '/morador/mural'"
+check_contains_file "$DASHBOARD_FILE" "Dashboard direciona Contatos para rota focada" "to: '/morador/contatos'"
 check_contains_file "$PORTAL_HOOK_FILE" "Hook tenant-aware usa TelefonesUteisService" "TelefonesUteisService.listar()"
 check_contains_file "$PORTAL_HOOK_FILE" "Hook tenant-aware usa fallback do portal" "getPortalConfigFallback()"
 check_contains_file "$PORTAL_SUPPORT_FILE" "Painel de apoio organiza disk denuncias" "Disk Denúncias"
@@ -327,11 +349,25 @@ check_contains_file "$PORTAL_SUPPORT_FILE" "Painel de apoio organiza links útei
 check_contains_file "$DASHBOARD_FILE" "Dashboard morador usa painel compartilhado de suporte" "<PortalSupportPanel portalConfig={portalConfig} audience=\"MORADOR\" />"
 check_contains_file "frontend/src/pages/ZeladorDashboard.tsx" "Dashboard zelador usa painel compartilhado de suporte" "<PortalSupportPanel portalConfig={portalConfig} audience=\"ZELADOR\" />"
 check_contains_file "$APP_FILE" "App declara rota de telefones uteis" "path=\"/admin/telefones-uteis\""
+check_contains_file "$APP_FILE" "App declara rota focada Minha Unidade" "path=\"/morador/minha-unidade\""
+check_contains_file "$APP_FILE" "App declara rota focada Mural" "path=\"/morador/mural\""
+check_contains_file "$APP_FILE" "App declara rota focada Comunidade" "path=\"/morador/comunidade\""
+check_contains_file "$APP_FILE" "App declara rota focada Contatos" "path=\"/morador/contatos\""
+check_not_contains_file "$APP_FILE" "App nao usa lazy no roteamento da demo" "lazy("
+check_not_contains_file "$APP_FILE" "App nao usa Suspense no roteamento da demo" "<Suspense"
 check_contains_file "$PORTAL_CONFIG_FILE" "Portal config cobre categoria de boleto" "BILLING_LINK"
 check_contains_file "$PORTAL_CONFIG_FILE" "Portal config aceita alias de WhatsApp" "CONTATO_WHATSAPP"
 check_contains_file "$AUTH_CONTEXT_FILE" "AuthContext usa endpoint auth/session" "'/auth/session'"
 check_contains_file "$AUTH_CONTEXT_FILE" "AuthContext usa endpoint auth/logout" "api.post('/auth/logout')"
+check_contains_file "$AUTH_CONTEXT_FILE" "AuthContext destrava rota publica sem sessao" "shouldUnblockPublicRoute"
+check_contains_file "$AUTH_CONTEXT_FILE" "AuthContext aplica timeout no bootstrap" "controller.abort(), 5000"
 check_contains_file "$THEME_CONTEXT_FILE" "ThemeContext usa data-theme" "root.setAttribute('data-theme', theme);"
+check_contains_file "$MORADOR_PORTAL_FILE" "Portal do morador direciona Minha Unidade" "to: '/morador/minha-unidade'"
+check_contains_file "$MORADOR_PORTAL_FILE" "Portal do morador direciona Mural" "to: '/morador/mural'"
+check_contains_file "$MORADOR_PORTAL_FILE" "Portal do morador direciona Contatos" "to: '/morador/contatos'"
+check_contains_file "$MORADOR_PORTAL_FILE" "Portal do morador direciona Comunidade" "to: '/morador/comunidade'"
+check_contains_file "$MORADOR_AVISOS_FILE" "MoradorAvisos tem modo focado Minha Unidade" "type MoradorAvisosPageMode = 'hub' | 'minha-unidade' | 'mural' | 'comunidade' | 'contatos';"
+check_contains_file "$MORADOR_AVISOS_FILE" "MoradorAvisos organiza grupos por data attribute" "data-morador-group"
 check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao vaza marca local antiga do grupo" "Terra Do Sol Moradores"
 check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao vaza grupo Casa Plan" "Casa Plan"
 check_not_contains_file "$DASHBOARD_FILE" "Dashboard nao fixa contato de violencia contra mulher" "Violência contra a Mulher"

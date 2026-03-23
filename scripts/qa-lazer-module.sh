@@ -59,14 +59,14 @@ for file in "$FRONT_FILE" "$ADMIN_CONDOMINIO_FILE" "$SERVICE_FILE" "$CONTROLLER_
   fi
 done
 
-check_contains "$FRONT_FILE" "Pagina de lazer declarada" "Lazer do Condomínio"
+check_contains "$FRONT_FILE" "Pagina de lazer declarada" "Áreas do Condomínio"
 check_contains "$FRONT_FILE" "Status da piscina em destaque" "Piscina"
-check_contains "$FRONT_FILE" "Agenda de areas comuns presente" "Agenda de áreas comuns"
+check_contains "$FRONT_FILE" "Agenda de areas comuns presente" "Informações e agenda da área selecionada"
 check_contains "$FRONT_FILE" "Formulario de agendamento presente" "Confirmar agendamento"
 check_contains "$FRONT_FILE" "Texto de lembrete 72h/24h presente" "72 horas e 24 horas"
-check_contains "$FRONT_FILE" "Calendario marca disponibilidade" "Dias em verde estão livres"
-check_contains "$FRONT_FILE" "Texto operacional do zelador presente" "Visualização operacional do status da piscina e dos agendamentos das áreas comuns do condomínio."
-check_contains "$ADMIN_CONDOMINIO_FILE" "Tela administrativa contem cadastro de areas" "Áreas comuns para reserva"
+check_contains "$FRONT_FILE" "Calendario marca disponibilidade" "hasReservations ? 'Agendado' : 'Livre'"
+check_contains "$FRONT_FILE" "Texto operacional do zelador presente" "Visualização operacional das áreas comuns, incluindo piscina, áreas informativas e reservas do condomínio."
+check_contains "$ADMIN_CONDOMINIO_FILE" "Tela administrativa contem cadastro de areas" "Áreas comuns do condomínio"
 check_contains "$ADMIN_CONDOMINIO_FILE" "Tela administrativa permite criar nova area" "Nova área comum"
 check_contains "$SERVICE_FILE" "Servico frontend consulta status da piscina" "/lazer/piscina/status"
 check_contains "$SERVICE_FILE" "Servico frontend lista areas comuns" "/lazer/areas-comuns"
@@ -80,6 +80,7 @@ check_contains "$BACKEND_FILE" "Backend impede conflito de agenda" "Esta área c
 check_contains "$BACKEND_FILE" "Backend emite push para zelador ao agendar" "Push de novo agendamento emitido para zeladores"
 check_contains "$BACKEND_FILE" "Backend processa lembretes do modulo" 'this.logger.log(`Lembretes de ${hours}h processados: ${reservas.length}`)'
 check_contains "$APP_FILE" "App registra rota /lazer" 'path="/lazer"'
+check_contains "$APP_FILE" "App libera rota /lazer para zelador" "roles={['ADMIN', 'MORADOR', 'SINDICO_PROFISSIONAL', 'ZELADOR']}"
 check_contains "$DASHBOARD_FILE" "Dashboard admin mostra atalho de lazer" "Lazer"
 check_contains "$DASHBOARD_FILE" "Dashboard morador mostra Piscina e Reservas" "Piscina e Reservas"
 check_contains "$ZELADOR_DASHBOARD_FILE" "Dashboard zelador mostra agendamentos do condominio" "Agendamentos do Condomínio"
@@ -163,7 +164,7 @@ fi
 create_area_code=$(curl -s -o /tmp/qa_lazer_area_create.json -w "%{http_code}" -X POST "$API/lazer/areas-comuns" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d "{\"nome\":\"$AREA_NOME\",\"descricao\":\"$AREA_DESCRICAO\"}")
+  -d "{\"nome\":\"$AREA_NOME\",\"descricao\":\"$AREA_DESCRICAO\",\"tipo\":\"OUTRA\",\"permiteReserva\":true,\"localizacao\":\"Bloco B\",\"horarioFuncionamento\":\"08h às 22h\"}")
 check_code "Admin cria area comum dinamica" "$create_area_code" "201"
 AREA_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_lazer_area_create.json','utf8'));process.stdout.write(j.id||'')")
 if [ -n "$AREA_ID" ]; then

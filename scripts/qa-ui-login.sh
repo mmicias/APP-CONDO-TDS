@@ -8,6 +8,8 @@ PLATFORM_FILE="${PLATFORM_FILE:-frontend/src/pages/PlatformCondominios.tsx}"
 PAGES_DIR="${PAGES_DIR:-frontend/src/pages}"
 ADMIN_DASHBOARD_FILE="${ADMIN_DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
 ZELADOR_DASHBOARD_FILE="${ZELADOR_DASHBOARD_FILE:-frontend/src/pages/ZeladorDashboard.tsx}"
+MORADOR_PORTAL_FILE="${MORADOR_PORTAL_FILE:-frontend/src/pages/MoradorPortalHome.tsx}"
+MORADOR_AVISOS_FILE="${MORADOR_AVISOS_FILE:-frontend/src/pages/MoradorAvisos.tsx}"
 THEME_TOGGLE_FILE="${THEME_TOGGLE_FILE:-frontend/src/components/ThemeToggle.tsx}"
 FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
 WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClockWidget.tsx}"
@@ -116,6 +118,8 @@ for required_file in \
   "$PLATFORM_FILE" \
   "$ADMIN_DASHBOARD_FILE" \
   "$ZELADOR_DASHBOARD_FILE" \
+  "$MORADOR_PORTAL_FILE" \
+  "$MORADOR_AVISOS_FILE" \
   "$THEME_TOGGLE_FILE" \
   "$FEATURES_FILE" \
   "$WEATHER_WIDGET_FILE" \
@@ -174,6 +178,13 @@ check_contains "$APP_FILE" "Rota de login da plataforma declarada" "path=\"/plat
 check_contains "$APP_FILE" "Rota de login exclusivo do morador declarada" "path=\"/morador/login\""
 check_contains "$APP_FILE" "Raiz publica usa login do morador" "return <MoradorLoginPage />;"
 check_contains "$APP_FILE" "Plataforma usa tela exclusiva de login" "return <PlatformLoginPage />;"
+check_contains "$APP_FILE" "Portal inicial do morador permanece em /meu-condominio" "path=\"/meu-condominio\""
+check_contains "$APP_FILE" "Rota focada Minha Unidade declarada" "path=\"/morador/minha-unidade\""
+check_contains "$APP_FILE" "Rota focada Mural declarada" "path=\"/morador/mural\""
+check_contains "$APP_FILE" "Rota focada Comunidade declarada" "path=\"/morador/comunidade\""
+check_contains "$APP_FILE" "Rota focada Contatos declarada" "path=\"/morador/contatos\""
+check_not_contains "$APP_FILE" "App nao usa mais lazy nas rotas principais" "lazy("
+check_not_contains "$APP_FILE" "App nao usa mais Suspense nas rotas principais" "<Suspense"
 check_contains "$APP_FILE" "Rota de gestao central de condominios da plataforma declarada" "path=\"/plataforma/condominios\""
 check_contains "$APP_FILE" "Rota do dashboard do administrador declarada" "path=\"/profissional/dashboard\""
 check_contains "$PLATFORM_FILE" "Pagina da plataforma declarada" "Gestão Central de Condomínios"
@@ -195,6 +206,12 @@ check_contains "$LOGIN_FILE" "Login operacional usa mensagem curta de confiança
 check_contains "$LOGIN_FILE" "Login administrativo usa mensagem curta de confiança" "Centralize a gestão administrativa com mais previsibilidade, contexto e segurança."
 check_contains "$LOGIN_FILE" "Login plataforma usa mensagem curta de confiança" "Gerencie a plataforma com visão centralizada, acesso confiável e operação consistente."
 check_contains "$LOGIN_FILE" "Login plataforma nao exibe seletor de condominio no layout exclusivo" "tenantId=\"\""
+check_contains "$MORADOR_PORTAL_FILE" "Portal do morador direciona Minha Unidade" "to: '/morador/minha-unidade'"
+check_contains "$MORADOR_PORTAL_FILE" "Portal do morador direciona Mural" "to: '/morador/mural'"
+check_contains "$MORADOR_PORTAL_FILE" "Portal do morador direciona Contatos" "to: '/morador/contatos'"
+check_contains "$MORADOR_PORTAL_FILE" "Portal do morador direciona Comunidade" "to: '/morador/comunidade'"
+check_contains "$MORADOR_AVISOS_FILE" "Tela do morador suporta modo Minha Unidade" "pageMode === 'minha-unidade'"
+check_contains "$MORADOR_AVISOS_FILE" "Tela do morador suporta grupos focados" "data-morador-group"
 
 check_contains "$FEATURES_FILE" "Feature flag de tema declarada" "FEATURE_THEME_TOGGLE"
 check_contains "$ADMIN_DASHBOARD_FILE" "Tema abaixo do botao sair (dashboard principal)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
@@ -243,14 +260,16 @@ check_pattern_only_in_pages \
   "$ADMIN_DASHBOARD_FILE" \
   "$ZELADOR_DASHBOARD_FILE"
 check_pattern_only_in_pages \
-  "Widget de clima usado apenas nos dashboards principais" \
+  "Widget de clima usado nos dashboards principais e em Meu Condomínio" \
   "WeatherClockWidget" \
   "$ADMIN_DASHBOARD_FILE" \
+  "frontend/src/pages/MoradorAvisos.tsx" \
   "$ZELADOR_DASHBOARD_FILE"
 check_pattern_only_in_pages \
-  "Acao de logout presente apenas nos dashboards principais" \
+  "Acao de logout presente apenas nas telas principais com sessao" \
   "logout" \
   "$ADMIN_DASHBOARD_FILE" \
+  "$MORADOR_PORTAL_FILE" \
   "$PLATFORM_FILE" \
   "$ZELADOR_DASHBOARD_FILE"
 check_pattern_only_in_pages \

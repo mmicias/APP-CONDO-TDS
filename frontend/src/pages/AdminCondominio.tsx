@@ -2,8 +2,10 @@ import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, Building2, Globe, Pencil, Plus, Save, Shapes, X } from 'lucide-react';
 import api from '../services/api';
 import {
+  AREA_COMUM_TYPE_LABELS,
   AreaComumLazerRecord,
   LazerService,
+  TipoAreaComumLazer,
 } from '../services/lazer';
 import { useBackOrFallback } from '../utils/navigation';
 import {
@@ -12,6 +14,7 @@ import {
   getSanitizationMessage,
   normalizeForInput,
   sanitizeDomain,
+  sanitizeLocation,
   sanitizeName,
   sanitizeSlug,
   sanitizeText,
@@ -35,13 +38,87 @@ type FormState = {
 
 type AreaFormState = {
   nome: string;
+  tipo: TipoAreaComumLazer;
   descricao: string;
+  localizacao: string;
+  horarioFuncionamento: string;
+  capacidadeMaxima: string;
+  orientacoesUso: string;
+  permiteReserva: boolean;
 };
 
-const emptyAreaForm: AreaFormState = { nome: '', descricao: '' };
+const emptyAreaForm: AreaFormState = {
+  nome: '',
+  tipo: 'OUTRA',
+  descricao: '',
+  localizacao: '',
+  horarioFuncionamento: '',
+  capacidadeMaxima: '',
+  orientacoesUso: '',
+  permiteReserva: false,
+};
+
+const AREA_TYPE_OPTIONS: Array<{ value: TipoAreaComumLazer; label: string }> = [
+  { value: 'RESERVAVEL', label: AREA_COMUM_TYPE_LABELS.RESERVAVEL },
+  { value: 'PISCINA', label: AREA_COMUM_TYPE_LABELS.PISCINA },
+  { value: 'SERVICO', label: AREA_COMUM_TYPE_LABELS.SERVICO },
+  { value: 'OUTRA', label: AREA_COMUM_TYPE_LABELS.OUTRA },
+];
+
+const AREA_PRESETS_TERRA_DO_SOL: Array<{
+  label: string;
+  description: string;
+  data: AreaFormState;
+}> = [
+  {
+    label: 'Salão de festas',
+    description: 'Modelo reservável para eventos e confraternizações.',
+    data: {
+      nome: 'Salão de festas',
+      tipo: 'RESERVAVEL',
+      descricao: 'Espaço para eventos familiares e confraternizações dos moradores.',
+      localizacao: 'Área social do condomínio',
+      horarioFuncionamento: '09h às 22h',
+      capacidadeMaxima: '40',
+      orientacoesUso:
+        'Uso mediante reserva confirmada. Limite de uma unidade por data, responsabilidade pela organização do evento e entrega do espaço conforme o regimento interno.',
+      permiteReserva: true,
+    },
+  },
+  {
+    label: 'Churrasqueira',
+    description: 'Modelo reservável para encontros de pequeno e médio porte.',
+    data: {
+      nome: 'Churrasqueira',
+      tipo: 'RESERVAVEL',
+      descricao: 'Espaço gourmet para encontros entre moradores e convidados.',
+      localizacao: 'Área de lazer do condomínio',
+      horarioFuncionamento: '10h às 22h',
+      capacidadeMaxima: '20',
+      orientacoesUso:
+        'Uso mediante reserva confirmada, respeito ao horário de encerramento e responsabilidade pela limpeza da área após o uso.',
+      permiteReserva: true,
+    },
+  },
+  {
+    label: 'Piscina',
+    description: 'Modelo informativo com capacidade e orientações de uso.',
+    data: {
+      nome: 'Piscina',
+      tipo: 'PISCINA',
+      descricao: 'Área de lazer aquática com controle de status e capacidade.',
+      localizacao: 'Área de lazer central',
+      horarioFuncionamento: '08h às 18h',
+      capacidadeMaxima: '25',
+      orientacoesUso:
+        'Uso sujeito ao status atualizado no sistema. Crianças devem estar acompanhadas por um responsável. Em limpeza ou manutenção, a piscina permanece interditada até nova liberação.',
+      permiteReserva: false,
+    },
+  },
+];
 
 export const AdminCondominio = () => {
-  const goBack = useBackOrFallback('/admin/dashboard');
+  const goBack = useBackOrFallback('/admin/dashboard', { preferFallback: true });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingArea, setSavingArea] = useState(false);
@@ -82,6 +159,32 @@ export const AdminCondominio = () => {
       ...current,
       [field]: getSanitizationMessage(rawValue, nextValue, allowedMessage, maxLength),
     }));
+  };
+
+  const updateAreaCapacity = (rawValue: string) => {
+    const nextValue = rawValue.replace(/\D/g, '').slice(0, 4);
+    setAreaFormData((current) => ({ ...current, capacidadeMaxima: nextValue }));
+    setAreaFieldErrors((current) => ({
+      ...current,
+      capacidadeMaxima: rawValue !== nextValue ? 'Use apenas números para a capacidade máxima.' : '',
+    }));
+  };
+
+  const updateAreaType = (nextType: TipoAreaComumLazer) => {
+    setAreaFormData((current) => ({
+      ...current,
+      tipo: nextType,
+      permiteReserva: nextType === 'PISCINA' ? false : current.permiteReserva,
+    }));
+  };
+
+  const applyAreaPreset = (preset: AreaFormState) => {
+    setEditingAreaId(null);
+    setAreaFormData({
+      ...preset,
+      permiteReserva: preset.tipo === 'PISCINA' ? false : preset.permiteReserva,
+    });
+    setAreaFieldErrors({});
   };
 
   const loadData = async () => {
@@ -167,7 +270,13 @@ export const AdminCondominio = () => {
       setSavingArea(true);
       const payload = {
         nome: areaFormData.nome.trim(),
+        tipo: areaFormData.tipo,
         descricao: areaFormData.descricao.trim() || undefined,
+        localizacao: areaFormData.localizacao.trim() || undefined,
+        horarioFuncionamento: areaFormData.horarioFuncionamento.trim() || undefined,
+        orientacoesUso: areaFormData.orientacoesUso.trim() || undefined,
+        capacidadeMaxima: areaFormData.capacidadeMaxima ? Number(areaFormData.capacidadeMaxima) : undefined,
+        permiteReserva: areaFormData.tipo === 'PISCINA' ? false : areaFormData.permiteReserva,
       };
 
       if (editingAreaId) {
@@ -194,7 +303,13 @@ export const AdminCondominio = () => {
     setEditingAreaId(area.id);
     setAreaFormData({
       nome: area.nome || '',
+      tipo: area.tipo,
       descricao: area.descricao || '',
+      localizacao: area.localizacao || '',
+      horarioFuncionamento: area.horarioFuncionamento || '',
+      capacidadeMaxima: area.capacidadeMaxima ? String(area.capacidadeMaxima) : '',
+      orientacoesUso: area.orientacoesUso || '',
+      permiteReserva: area.permiteReserva,
     });
     setAreaFieldErrors({});
   };
@@ -232,7 +347,7 @@ export const AdminCondominio = () => {
           <div>
             <h1 className="text-2xl font-black tracking-tight text-slate-800">Configurações do Condomínio</h1>
             <p className="text-sm text-slate-500">
-              Edite os dados básicos do condomínio e gerencie as áreas comuns disponíveis para reserva no app do morador.
+              Edite os dados básicos do condomínio e gerencie as áreas comuns, seus tipos e as informações exibidas para os moradores.
             </p>
           </div>
         </header>
@@ -348,12 +463,12 @@ export const AdminCondominio = () => {
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wide text-slate-400 flex items-center gap-2">
-                <Shapes size={14} /> Áreas comuns para reserva
+              <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wide text-slate-400">
+                <Shapes size={14} /> Áreas comuns do condomínio
               </p>
               <h2 className="mt-2 text-xl font-black text-slate-800">Cadastro do módulo morador</h2>
               <p className="mt-1 text-sm text-slate-500">
-                Ative os espaços que o morador pode reservar no app. Churrasqueira e salão de festas continuam disponíveis como padrão inicial.
+                Cadastre áreas com tipo, localização, horário, capacidade e regras de uso. `Salão de festas`, `Churrasqueira` e `Piscina` já têm modelos sugeridos para o Terra do Sol, mas tudo pode ser ajustado pelo síndico.
               </p>
             </div>
             <button
@@ -376,12 +491,28 @@ export const AdminCondominio = () => {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-base font-black text-slate-800">{area.nome}</h3>
+                          <span className="rounded-full bg-cyan-100 px-3 py-1 text-[10px] font-black uppercase text-cyan-700">
+                            {area.tipoLabel}
+                          </span>
                           <span className={`rounded-full px-3 py-1 text-[10px] font-black uppercase ${area.ativo ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
                             {area.ativo ? 'Ativa' : 'Inativa'}
+                          </span>
+                          <span className={`rounded-full px-3 py-1 text-[10px] font-black uppercase ${area.permiteReserva ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                            {area.permiteReserva ? 'Com reserva' : 'Informativa'}
                           </span>
                         </div>
                         <p className="mt-2 text-xs font-bold uppercase tracking-wide text-slate-400">Slug interno: {area.slug}</p>
                         <p className="mt-2 text-sm text-slate-600">{area.descricao || 'Sem descrição complementar.'}</p>
+                        <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-500">
+                          {area.localizacao && <span>Localização: {area.localizacao}</span>}
+                          {area.horarioFuncionamento && <span>Horário: {area.horarioFuncionamento}</span>}
+                          {area.capacidadeMaxima ? <span>Capacidade: {area.capacidadeMaxima} pessoas</span> : null}
+                        </div>
+                        {area.orientacoesUso && (
+                          <p className="mt-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs leading-relaxed text-slate-600">
+                            {area.orientacoesUso}
+                          </p>
+                        )}
                         <p className="mt-2 text-xs text-slate-400">
                           Atualizada em {new Date(area.updatedAt).toLocaleString('pt-BR')}
                         </p>
@@ -413,10 +544,12 @@ export const AdminCondominio = () => {
                 )}
               </div>
 
-              <form onSubmit={handleAreaSubmit} className="rounded-3xl border border-slate-100 bg-slate-50 p-5 shadow-sm space-y-4 h-fit">
+              <form onSubmit={handleAreaSubmit} className="h-fit space-y-4 rounded-3xl border border-slate-100 bg-slate-50 p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">{editingAreaId ? 'Editar área comum' : 'Nova área comum'}</p>
+                    <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+                      {editingAreaId ? 'Editar área comum' : 'Nova área comum'}
+                    </p>
                     <h3 className="mt-2 text-lg font-black text-slate-800">
                       {editingAreaId ? 'Atualize os dados da área' : 'Adicione uma nova opção ao módulo morador'}
                     </h3>
@@ -430,6 +563,28 @@ export const AdminCondominio = () => {
                       <X size={16} />
                     </button>
                   )}
+                </div>
+
+                <div className="rounded-2xl border border-cyan-100 bg-white p-4">
+                  <p className="text-[11px] font-black uppercase tracking-[0.18em] text-cyan-700">
+                    Modelos sugeridos para o Terra do Sol
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                    Use um modelo pronto para acelerar a homologação e depois ajuste os detalhes conforme a operação do condomínio.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {AREA_PRESETS_TERRA_DO_SOL.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => applyAreaPreset(preset.data)}
+                        className="rounded-full border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-black text-cyan-800 transition hover:bg-cyan-100"
+                        title={preset.description}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <label className="block text-sm font-semibold text-slate-700">
@@ -448,11 +603,26 @@ export const AdminCondominio = () => {
                 </label>
 
                 <label className="block text-sm font-semibold text-slate-700">
+                  Tipo da área
+                  <select
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3"
+                    value={areaFormData.tipo}
+                    onChange={(event) => updateAreaType(event.target.value as TipoAreaComumLazer)}
+                  >
+                    {AREA_TYPE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block text-sm font-semibold text-slate-700">
                   Descrição opcional
                   <textarea
                     maxLength={FIELD_LIMITS.descricaoCurta}
                     className="mt-1 min-h-28 w-full rounded-xl border border-slate-200 bg-white px-3 py-3"
-                    placeholder="Ex.: Reserva em blocos de até 2 horas, limitada a um uso por unidade no mesmo dia."
+                    placeholder="Ex.: Espaço gourmet com acesso mediante reserva e limpeza após uso."
                     value={areaFormData.descricao}
                     onChange={(event) =>
                       updateAreaField(
@@ -465,6 +635,107 @@ export const AdminCondominio = () => {
                     }
                   />
                   {areaFieldErrors.descricao && <p className="mt-1 text-xs text-red-600">{areaFieldErrors.descricao}</p>}
+                </label>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Localização
+                    <input
+                      type="text"
+                      maxLength={FIELD_LIMITS.local}
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3"
+                      placeholder="Ex.: Bloco social, térreo"
+                      value={areaFormData.localizacao}
+                      onChange={(event) =>
+                        updateAreaField(
+                          'localizacao',
+                          event.target.value,
+                          sanitizeLocation,
+                          FIELD_LIMITS.local,
+                          ALLOWED_MESSAGES.texto,
+                        )
+                      }
+                    />
+                    {areaFieldErrors.localizacao && <p className="mt-1 text-xs text-red-600">{areaFieldErrors.localizacao}</p>}
+                  </label>
+
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Horário de funcionamento
+                    <input
+                      type="text"
+                      maxLength={FIELD_LIMITS.local}
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3"
+                      placeholder="Ex.: 08h às 22h"
+                      value={areaFormData.horarioFuncionamento}
+                      onChange={(event) =>
+                        updateAreaField(
+                          'horarioFuncionamento',
+                          event.target.value,
+                          sanitizeText,
+                          FIELD_LIMITS.local,
+                          ALLOWED_MESSAGES.texto,
+                        )
+                      }
+                    />
+                    {areaFieldErrors.horarioFuncionamento && (
+                      <p className="mt-1 text-xs text-red-600">{areaFieldErrors.horarioFuncionamento}</p>
+                    )}
+                  </label>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Orientações de uso
+                    <textarea
+                      maxLength={FIELD_LIMITS.descricaoMedia}
+                      className="mt-1 min-h-28 w-full rounded-xl border border-slate-200 bg-white px-3 py-3"
+                      placeholder="Ex.: Uso sujeito ao regimento, limite por unidade e responsabilidade pela conservação."
+                      value={areaFormData.orientacoesUso}
+                      onChange={(event) =>
+                        updateAreaField(
+                          'orientacoesUso',
+                          event.target.value,
+                          sanitizeText,
+                          FIELD_LIMITS.descricaoMedia,
+                          ALLOWED_MESSAGES.texto,
+                        )
+                      }
+                    />
+                    {areaFieldErrors.orientacoesUso && <p className="mt-1 text-xs text-red-600">{areaFieldErrors.orientacoesUso}</p>}
+                  </label>
+
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Capacidade máxima
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 md:min-w-[140px]"
+                      placeholder="Ex.: 40"
+                      value={areaFormData.capacidadeMaxima}
+                      onChange={(event) => updateAreaCapacity(event.target.value)}
+                    />
+                    {areaFieldErrors.capacidadeMaxima && <p className="mt-1 text-xs text-red-600">{areaFieldErrors.capacidadeMaxima}</p>}
+                  </label>
+                </div>
+
+                <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+                  <input
+                    type="checkbox"
+                    className="mt-1 h-4 w-4 rounded border-slate-300"
+                    checked={areaFormData.tipo === 'PISCINA' ? false : areaFormData.permiteReserva}
+                    disabled={areaFormData.tipo === 'PISCINA'}
+                    onChange={(event) =>
+                      setAreaFormData((current) => ({ ...current, permiteReserva: event.target.checked }))
+                    }
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-slate-800">Permitir reserva pelo morador</p>
+                    <p className="text-xs text-slate-500">
+                      {areaFormData.tipo === 'PISCINA'
+                        ? 'Áreas do tipo piscina ficam apenas com status e orientações de uso.'
+                        : 'Ative apenas quando essa área realmente puder entrar na agenda do morador. Fora isso, ela fica como área informativa.'}
+                    </p>
+                  </div>
                 </label>
 
                 <button

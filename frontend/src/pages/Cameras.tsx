@@ -111,7 +111,7 @@ function formatDateTime(value?: string | null) {
 export const Cameras = () => {
   const { user } = useAuth();
   const adminLike = isAdminLikeRole(user?.role);
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: adminLike });
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);

@@ -41,7 +41,10 @@ Resumo técnico:
   - `Síndico` e `Zelador`
 - Administrativo:
   - `/administrativo/login`
-  - `Administrador` e `Plataforma`
+  - `Administrador profissional`
+- Plataforma:
+  - `/plataforma/login`
+  - `Plataforma`
 
 ## Módulos principais
 
@@ -128,12 +131,22 @@ Workflow:
 
 - estado atual:
   - `docs/current-status.md`
+- demo:
+  - `docs/demo.md`
 - arquitetura:
   - `docs/architecture.md`
 - deploy:
   - `docs/aws-deploy.md`
+- fluxo DevOps:
+  - `docs/devops-flow.md`
+- branching e release:
+  - `docs/github-branching.md`
 - QA:
   - `docs/qa-local.md`
+- homologação funcional:
+  - `docs/homologacao-funcional.md`
+- homologação manual local:
+  - `docs/homologacao-manual-dev.md`
 - mobile:
   - `docs/mobile.md`
 - estrutura:

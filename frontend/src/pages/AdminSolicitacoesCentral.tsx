@@ -12,7 +12,7 @@ import {
 import api from '../services/api';
 import { EstoqueService } from '../services/estoque';
 import { useAuth } from '../context/AuthContext';
-import { getHomeRouteForRole } from '../utils/access';
+import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
 import { FEATURE_ESTOQUE_MODULE } from '../utils/features';
 import { useBackOrFallback } from '../utils/navigation';
 
@@ -30,8 +30,8 @@ type CentralCard = {
 
 export const AdminSolicitacoesCentral = () => {
   const { user } = useAuth();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
-  const isOperationalAuthority = user?.role === 'ADMIN';
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: true });
+  const isOperationalAuthority = isAdminLikeRole(user?.role);
   const [loading, setLoading] = useState(true);
   const [cards, setCards] = useState<CentralCard[]>([]);
 

@@ -33,6 +33,12 @@ export class LazerController {
     return this.lazerService.listAreasComuns(req.user, query);
   }
 
+  @Get('locais-condominio')
+  @Roles('ADMIN', 'MORADOR', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN', 'ZELADOR')
+  listOperationalLocations(@Req() req: any, @Query('tenantId') tenantId?: string) {
+    return this.lazerService.listOperationalLocations(req.user, tenantId);
+  }
+
   @Post('areas-comuns')
   @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SUPER_ADMIN')
   createAreaComum(

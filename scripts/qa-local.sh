@@ -61,6 +61,18 @@ check_code "Condominios public list" "$condominios_public_code" "200"
 front_code=$(curl_front_code /tmp/qa_front.html "$FRONT")
 check_code_in_set "Frontend root" "$front_code" "$FRONT_EXPECTED_CODES"
 
+for front_path in \
+  "/morador/login" \
+  "/meu-condominio" \
+  "/morador/minha-unidade" \
+  "/morador/mural" \
+  "/morador/comunidade" \
+  "/morador/contatos" \
+  "/regimento-interno"; do
+  front_path_code=$(curl_front_code /tmp/qa_front_route.html "$FRONT$front_path")
+  check_code_in_set "Frontend route $front_path" "$front_path_code" "$FRONT_EXPECTED_CODES"
+done
+
 # Auth admin
 admin_login_code=$(curl -s -o /tmp/qa_admin_login.json -w "%{http_code}" -X POST "$API/auth/login" \
   -D /tmp/qa_admin_login.headers \
@@ -144,6 +156,12 @@ fi
 profile_code=$(curl -s -o /tmp/qa_profile.json -w "%{http_code}" "$API/auth/profile" -H "Authorization: Bearer $M_TOKEN")
 check_code "Auth profile morador" "$profile_code" "200"
 
+condominio_current_admin_code=$(curl -s -o /tmp/qa_condominio_current_admin.json -w "%{http_code}" "$API/condominios/current" -H "Authorization: Bearer $ADMIN_TOKEN")
+check_code "Condominio current admin" "$condominio_current_admin_code" "200"
+
+condominio_current_morador_code=$(curl -s -o /tmp/qa_condominio_current_morador.json -w "%{http_code}" "$API/condominios/current" -H "Authorization: Bearer $M_TOKEN")
+check_code "Condominio current morador" "$condominio_current_morador_code" "200"
+
 logout_cookie_code=$(curl -s -o /tmp/qa_logout.json -w "%{http_code}" -X POST "$API/auth/logout" \
   -b /tmp/qa_morador.cookies \
   -c /tmp/qa_morador.cookies)
@@ -200,6 +218,9 @@ if [ "$tel_list_zelador_check" = "1" ]; then
 else
   ko "Telefones uteis nao retornaram categorias criadas para zelador"
 fi
+
+condominio_current_zelador_code=$(curl -s -o /tmp/qa_condominio_current_zelador.json -w "%{http_code}" "$API/condominios/current" -H "Authorization: Bearer $Z_TOKEN")
+check_code "Condominio current zelador" "$condominio_current_zelador_code" "200"
 
 # Users
 users_admin_code=$(curl -s -o /tmp/qa_users_admin.json -w "%{http_code}" "$API/users" -H "Authorization: Bearer $ADMIN_TOKEN")

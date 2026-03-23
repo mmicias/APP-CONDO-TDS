@@ -10,7 +10,7 @@ export const AdminAnuncios = () => {
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const goBack = useBackOrFallback('/admin/dashboard');
+  const goBack = useBackOrFallback('/admin/dashboard', { preferFallback: true });
 
   // Gera o preview da imagem
   useEffect(() => {

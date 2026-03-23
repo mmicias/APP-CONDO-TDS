@@ -1,11 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, Clock3, Droplets, PartyPopper, Sparkles } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import {
+  AREA_COMUM_TYPE_LABELS,
   AreaComumLazerRecord,
   LazerService,
   PiscinaStatusRecord,
   ReservaEspacoLazerRecord,
   StatusPiscina,
+  areaAllowsReservation,
+  isPoolArea,
 } from '../services/lazer';
 import { useAuth } from '../context/AuthContext';
 import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
@@ -16,6 +20,19 @@ const POOL_OPTIONS: Array<{ value: StatusPiscina; label: string; activeClass: st
   { value: 'LIMPEZA', label: 'Limpeza', activeClass: 'bg-red-600 text-white border-red-600' },
   { value: 'MANUTENCAO', label: 'Manutenção', activeClass: 'bg-red-600 text-white border-red-600' },
 ];
+
+const POOL_USAGE_RECOMMENDATIONS = {
+  adulto: [
+    'Respeite a capacidade do espaco e siga a orientacao do status atual antes de entrar.',
+    'Evite recipientes de vidro, alimentos na borda e brincadeiras que coloquem outros moradores em risco.',
+    'Em manutencao ou limpeza, nao utilize a piscina ate a liberacao oficial do condominio.',
+  ],
+  infantil: [
+    'A piscina infantil deve ser usada sempre com acompanhamento de um adulto responsavel.',
+    'Boias e brinquedos devem ser usados sem bloquear a circulacao de outras criancas.',
+    'Ao notar agua turva, sujeira ou qualquer risco, informe a administracao antes de liberar o uso.',
+  ],
+};
 
 function formatMonthValue(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -52,14 +69,19 @@ function formatDateTimeLocal(date: Date) {
   }).format(date);
 }
 
+function formatWeekdayLabel(date: Date) {
+  return new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(date).replace('.', '');
+}
+
 export const LazerCondominio = () => {
   const { user } = useAuth();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: isAdminLikeRole(user?.role) });
   const isAdminScope = isAdminLikeRole(user?.role);
   const isZelador = user?.role === 'ZELADOR';
   const isOperationalScope = isAdminScope || isZelador;
   const [areasComuns, setAreasComuns] = useState<AreaComumLazerRecord[]>([]);
-  const [selectedAreaId, setSelectedAreaId] = useState('');
+  const [selectedAreaId, setSelectedAreaId] = useState(() => searchParams.get('area') || '');
   const [selectedMonth, setSelectedMonth] = useState(() => formatMonthValue(new Date()));
   const [selectedDate, setSelectedDate] = useState('');
   const [poolStatus, setPoolStatus] = useState<PiscinaStatusRecord | null>(null);
@@ -77,10 +99,33 @@ export const LazerCondominio = () => {
   });
 
   const monthData = useMemo(() => getMonthDays(selectedMonth), [selectedMonth]);
+  const reservableAreas = useMemo(
+    () => areasComuns.filter((area) => areaAllowsReservation(area)),
+    [areasComuns],
+  );
+  const poolAreas = useMemo(
+    () => areasComuns.filter((area) => isPoolArea(area)),
+    [areasComuns],
+  );
+  const primaryPoolArea = poolAreas[0] || null;
   const selectedArea = useMemo(
     () => areasComuns.find((item) => item.id === selectedAreaId) || null,
     [areasComuns, selectedAreaId],
   );
+  const selectedAreaIsReservable = selectedArea ? areaAllowsReservation(selectedArea) : false;
+
+  const updateSelectedAreaId = (nextAreaId: string) => {
+    setSelectedAreaId(nextAreaId);
+
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextAreaId) {
+      nextParams.set('area', nextAreaId);
+    } else {
+      nextParams.delete('area');
+    }
+
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const loadData = async () => {
     try {
@@ -94,15 +139,18 @@ export const LazerCondominio = () => {
       setPoolStatus(statusRes.data);
       setPoolNote(statusRes.data.observacao || '');
 
-      let nextSelectedAreaId = selectedAreaId;
+      const nextReservableAreas = nextAreas.filter((area) => areaAllowsReservation(area));
+      const requestedAreaId = searchParams.get('area') || '';
+      let nextSelectedAreaId = requestedAreaId || selectedAreaId;
       if (!nextAreas.some((item) => item.id === nextSelectedAreaId)) {
-        nextSelectedAreaId = nextAreas[0]?.id || '';
+        nextSelectedAreaId = nextReservableAreas[0]?.id || nextAreas[0]?.id || '';
       }
       if (nextSelectedAreaId !== selectedAreaId) {
-        setSelectedAreaId(nextSelectedAreaId);
+        updateSelectedAreaId(nextSelectedAreaId);
       }
 
-      if (!nextSelectedAreaId) {
+      const nextSelectedArea = nextAreas.find((item) => item.id === nextSelectedAreaId) || null;
+      if (!nextSelectedAreaId || !nextSelectedArea || !areaAllowsReservation(nextSelectedArea)) {
         setReservas([]);
         return;
       }
@@ -123,7 +171,13 @@ export const LazerCondominio = () => {
 
   useEffect(() => {
     void loadData();
-  }, [selectedAreaId, selectedMonth]);
+  }, [selectedAreaId, selectedMonth, searchParams]);
+
+  useEffect(() => {
+    const requestedAreaId = searchParams.get('area') || '';
+    if (!requestedAreaId || requestedAreaId === selectedAreaId) return;
+    setSelectedAreaId(requestedAreaId);
+  }, [searchParams, selectedAreaId]);
 
   const reservationsByDay = useMemo(() => {
     const map = new Map<string, ReservaEspacoLazerRecord[]>();
@@ -158,7 +212,7 @@ export const LazerCondominio = () => {
   const handleCreateReservation = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    if (!selectedAreaId) {
+    if (!selectedAreaId || !selectedArea || !selectedAreaIsReservable) {
       alert('Selecione uma área comum disponível.');
       return;
     }
@@ -208,8 +262,8 @@ export const LazerCondominio = () => {
     : 'border-red-200 bg-red-50 text-red-800';
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 md:p-10">
+      <div className="mx-auto max-w-6xl space-y-6">
         <header className="flex items-center gap-3">
           <button
             type="button"
@@ -221,12 +275,12 @@ export const LazerCondominio = () => {
           <div>
             <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
               <PartyPopper size={22} className="text-emerald-600" />
-              Lazer do Condomínio
+              Áreas do Condomínio
             </h1>
             <p className="text-sm text-slate-500">
               {isZelador
-                ? 'Visualização operacional do status da piscina e dos agendamentos das áreas comuns do condomínio.'
-                : 'Status da piscina e calendário de reservas para as áreas comuns habilitadas no seu condomínio.'}
+                ? 'Visualização operacional das áreas comuns, incluindo piscina, áreas informativas e reservas do condomínio.'
+                : 'Consulte a piscina, abra qualquer área cadastrada pelo síndico e reserve apenas os espaços habilitados para agenda.'}
             </p>
           </div>
         </header>
@@ -241,6 +295,25 @@ export const LazerCondominio = () => {
               <p className="text-sm mt-2 leading-relaxed">
                 {poolStatus?.observacao || 'A piscina está disponível para uso no momento.'}
               </p>
+              {primaryPoolArea && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {primaryPoolArea.capacidadeMaxima ? (
+                    <span className="rounded-full bg-white/80 px-3 py-1 text-[10px] font-black uppercase text-slate-700">
+                      Capacidade: {primaryPoolArea.capacidadeMaxima} pessoas
+                    </span>
+                  ) : null}
+                  {primaryPoolArea.localizacao && (
+                    <span className="rounded-full bg-white/80 px-3 py-1 text-[10px] font-black uppercase text-slate-700">
+                      {primaryPoolArea.localizacao}
+                    </span>
+                  )}
+                  {primaryPoolArea.horarioFuncionamento && (
+                    <span className="rounded-full bg-white/80 px-3 py-1 text-[10px] font-black uppercase text-slate-700">
+                      {primaryPoolArea.horarioFuncionamento}
+                    </span>
+                  )}
+                </div>
+              )}
               {poolStatus?.updatedAt && (
                 <p className="text-xs mt-3 opacity-80">
                   Atualizado em {formatDateTimeLocal(new Date(poolStatus.updatedAt))}
@@ -277,14 +350,85 @@ export const LazerCondominio = () => {
           </div>
         </section>
 
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <article className="rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-2 text-slate-700 font-bold">
+              <Droplets size={18} className="text-cyan-700" />
+              Piscina adulto
+            </div>
+            <ul className="mt-4 space-y-3 text-sm text-slate-600">
+              {POOL_USAGE_RECOMMENDATIONS.adulto.map((recommendation) => (
+                <li key={recommendation} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  {recommendation}
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          <article className="rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-2 text-slate-700 font-bold">
+              <Droplets size={18} className="text-cyan-700" />
+              Piscina infantil
+            </div>
+            <ul className="mt-4 space-y-3 text-sm text-slate-600">
+              {POOL_USAGE_RECOMMENDATIONS.infantil.map((recommendation) => (
+                <li key={recommendation} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  {recommendation}
+                </li>
+              ))}
+            </ul>
+          </article>
+        </section>
+
+        {primaryPoolArea && (primaryPoolArea.orientacoesUso || primaryPoolArea.capacidadeMaxima || primaryPoolArea.localizacao || primaryPoolArea.horarioFuncionamento) && (
+          <section className="rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="max-w-2xl">
+                <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-700">Cadastro da Piscina</p>
+                <h2 className="mt-2 text-xl font-black text-slate-800">{primaryPoolArea.nome}</h2>
+                <p className="mt-2 text-sm text-slate-500">
+                  Informações definidas pelo síndico para uso e controle da área da piscina.
+                </p>
+                {primaryPoolArea.orientacoesUso && (
+                  <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                    {primaryPoolArea.orientacoesUso}
+                  </p>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {primaryPoolArea.capacidadeMaxima ? (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Capacidade</p>
+                    <p className="mt-2 font-black text-slate-800">{primaryPoolArea.capacidadeMaxima} pessoas</p>
+                  </div>
+                ) : null}
+                {primaryPoolArea.localizacao ? (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Localização</p>
+                    <p className="mt-2 font-black text-slate-800">{primaryPoolArea.localizacao}</p>
+                  </div>
+                ) : null}
+                {primaryPoolArea.horarioFuncionamento ? (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Horário</p>
+                    <p className="mt-2 font-black text-slate-800">{primaryPoolArea.horarioFuncionamento}</p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm space-y-5">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <p className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                <CalendarDays size={14} /> Agenda de áreas comuns
+                <CalendarDays size={14} /> Áreas cadastradas
               </p>
-              <h2 className="text-xl font-black text-slate-800 mt-2">Reservas por espaço</h2>
-              <p className="text-sm text-slate-500 mt-1">Dias em verde estão livres. Dias com reservas aparecem em cor de indisponibilidade.</p>
+              <h2 className="text-xl font-black text-slate-800 mt-2">Informações e agenda da área selecionada</h2>
+              <p className="text-sm text-slate-500 mt-1">
+                Áreas informativas mostram regras e orientações. Apenas as áreas habilitadas para reserva exibem calendário e formulário de agendamento.
+              </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
               <label className="flex flex-col text-sm font-semibold text-slate-700">
@@ -292,7 +436,7 @@ export const LazerCondominio = () => {
                 <select
                   className="mt-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
                   value={selectedAreaId}
-                  onChange={(e) => setSelectedAreaId(e.target.value)}
+                  onChange={(e) => updateSelectedAreaId(e.target.value)}
                   disabled={areasComuns.length === 0}
                 >
                   {areasComuns.length === 0 && <option value="">Nenhuma área ativa</option>}
@@ -314,16 +458,115 @@ export const LazerCondominio = () => {
           </div>
 
           {loading ? (
-            <div className="text-center py-12 text-slate-400">Carregando agenda do espaço...</div>
+            <div className="text-center py-12 text-slate-400">Carregando dados da área...</div>
           ) : areasComuns.length === 0 ? (
             <div className="rounded-3xl border border-amber-200 bg-amber-50 px-4 py-5 text-sm text-amber-800">
-              Nenhuma área comum de reserva está ativa para este condomínio no momento.
+              Nenhuma área comum está ativa para este condomínio no momento.
               {isAdminScope ? ' Use Configurações do Condomínio para cadastrar ou reativar novas áreas.' : ''}
+            </div>
+          ) : !selectedArea ? (
+            <div className="rounded-3xl border border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-600">
+              Selecione uma área para visualizar os detalhes.
+            </div>
+          ) : !selectedAreaIsReservable ? (
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
+              <article className="rounded-3xl border border-slate-100 bg-slate-50 p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-cyan-100 px-3 py-1 text-[10px] font-black uppercase text-cyan-700">
+                    {AREA_COMUM_TYPE_LABELS[selectedArea.tipo]}
+                  </span>
+                  <span className="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-black uppercase text-amber-700">
+                    Sem reserva
+                  </span>
+                </div>
+                <h3 className="mt-4 text-2xl font-black text-slate-800">{selectedArea.nome}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  {selectedArea.descricao || 'Área cadastrada pelo condomínio para consulta e informações de uso.'}
+                </p>
+                {selectedArea.tipo === 'PISCINA' && (
+                  <div className="mt-4 rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-800">
+                    Esta área utiliza o bloco de status da piscina exibido acima, com recomendações de uso infantil e adulto.
+                  </div>
+                )}
+              </article>
+
+              <div className="space-y-4">
+                <article className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+                  <h4 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Informações da área</h4>
+                  <div className="mt-4 grid gap-3 text-sm text-slate-600">
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                      <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Tipo</span>
+                      <p className="mt-2 font-bold text-slate-800">{AREA_COMUM_TYPE_LABELS[selectedArea.tipo]}</p>
+                    </div>
+                    {selectedArea.localizacao && (
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Localização</span>
+                        <p className="mt-2 font-bold text-slate-800">{selectedArea.localizacao}</p>
+                      </div>
+                    )}
+                    {selectedArea.horarioFuncionamento && (
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Horário</span>
+                        <p className="mt-2 font-bold text-slate-800">{selectedArea.horarioFuncionamento}</p>
+                      </div>
+                    )}
+                    {selectedArea.capacidadeMaxima && (
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Capacidade máxima</span>
+                        <p className="mt-2 font-bold text-slate-800">{selectedArea.capacidadeMaxima} pessoas</p>
+                      </div>
+                    )}
+                  </div>
+                </article>
+
+                {selectedArea.orientacoesUso && (
+                  <article className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+                    <h4 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Orientações de uso</h4>
+                    <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                      {selectedArea.orientacoesUso}
+                    </p>
+                  </article>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)] gap-5">
               <div className="rounded-3xl border border-slate-100 bg-slate-50 p-3 sm:p-4 overflow-hidden">
-                <div className="overflow-x-auto pb-2">
+                <div className="grid grid-cols-3 gap-2 sm:hidden">
+                  {monthData.days.map((day) => {
+                    const reservations = reservationsByDay.get(day.key) || [];
+                    const hasReservations = reservations.length > 0;
+                    const isSelected = selectedDate === day.key;
+                    const isPast = new Date(`${day.key}T23:59:59`).getTime() < Date.now();
+
+                    return (
+                      <button
+                        key={day.key}
+                        type="button"
+                        onClick={() => setSelectedDate(day.key)}
+                        className={`min-h-[84px] rounded-2xl border px-2.5 py-2.5 text-left transition ${
+                          isSelected ? 'border-slate-900 ring-2 ring-slate-900/10' : 'border-slate-200'
+                        } ${
+                          isPast
+                            ? 'bg-slate-100 text-slate-400'
+                            : hasReservations
+                              ? 'bg-red-50 text-red-800 hover:bg-red-100'
+                              : 'bg-green-50 text-green-800 hover:bg-green-100'
+                        }`}
+                      >
+                        <div className="text-[9px] font-black uppercase tracking-[0.14em] opacity-70">
+                          {formatWeekdayLabel(day.date)}
+                        </div>
+                        <div className="mt-2 text-xl font-black leading-none">{day.date.getDate()}</div>
+                        <div className="mt-2 text-[9px] font-bold uppercase tracking-[0.1em] leading-tight">
+                          {isPast ? 'Encerrado' : hasReservations ? 'Agendado' : 'Livre'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden overflow-x-auto pb-2 sm:block">
                   <div className="min-w-[560px]">
                     <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 mb-3">
                       {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((label) => (
@@ -361,11 +604,21 @@ export const LazerCondominio = () => {
 
               <div className="space-y-4 min-w-0">
                 <div className="rounded-3xl border border-slate-100 bg-slate-50 p-4">
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">{selectedArea?.nome || 'Área comum'}</p>
+                  <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">{selectedArea.nome || 'Área comum'}</p>
                   <h3 className="text-lg font-black text-slate-800 mt-2">
                     {selectedDate ? `Agenda do dia ${new Date(`${selectedDate}T12:00:00`).toLocaleDateString('pt-BR')}` : 'Selecione um dia no calendário'}
                   </h3>
-                  {selectedArea?.descricao && <p className="mt-2 text-sm text-slate-500">{selectedArea.descricao}</p>}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <span className="rounded-full bg-cyan-100 px-3 py-1 text-[10px] font-black uppercase text-cyan-700">
+                      {AREA_COMUM_TYPE_LABELS[selectedArea.tipo]}
+                    </span>
+                    {selectedArea.localizacao && (
+                      <span className="rounded-full bg-slate-200 px-3 py-1 text-[10px] font-black uppercase text-slate-600">
+                        {selectedArea.localizacao}
+                      </span>
+                    )}
+                  </div>
+                  {selectedArea.descricao && <p className="mt-2 text-sm text-slate-500">{selectedArea.descricao}</p>}
                   <div className="mt-3 space-y-2">
                     {selectedDate && reservationsForSelectedDay.length === 0 && (
                       <div className="rounded-2xl border border-green-200 bg-green-50 p-3 text-sm text-green-700">
@@ -393,7 +646,7 @@ export const LazerCondominio = () => {
                   </div>
                 </div>
 
-                {user?.role === 'MORADOR' && areasComuns.length > 0 && (
+                {user?.role === 'MORADOR' && reservableAreas.length > 0 && (
                   <form onSubmit={handleCreateReservation} className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm space-y-4">
                     <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
                       <Sparkles size={14} /> Novo agendamento
@@ -463,6 +716,11 @@ export const LazerCondominio = () => {
                     <p className="text-xs text-slate-500">
                       O sistema envia lembretes automáticos 72 horas e 24 horas antes da sua reserva.
                     </p>
+                    {selectedArea.orientacoesUso && (
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
+                        {selectedArea.orientacoesUso}
+                      </div>
+                    )}
                   </form>
                 )}
               </div>

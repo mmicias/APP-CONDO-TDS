@@ -12,20 +12,20 @@ export class AreasController {
   constructor(private readonly areasService: AreasService) {}
 
   @Post()
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   create(@Body() dto: CreateAreaDto, @Req() req: any) {
-    return this.areasService.create(dto, req.user.tenantId);
+    return this.areasService.create(req.user, dto);
   }
 
   @Get()
   @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   findAll(@Req() req: any) {
-    return this.areasService.findAll(req.user.tenantId);
+    return this.areasService.findAll(req.user);
   }
 
   @Delete(':id')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   remove(@Param('id') id: string, @Req() req: any) {
-    return this.areasService.remove(id, req.user.tenantId);
+    return this.areasService.remove(req.user, id);
   }
 }

@@ -87,7 +87,7 @@ export class OcorrenciasController {
 
     const payload = await this.authService.verifySseToken(token);
     const role = payload.role.toUpperCase();
-    if (!['ADMIN', 'MORADOR', 'ZELADOR'].includes(role)) {
+    if (!['ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR', 'ZELADOR'].includes(role)) {
       throw new ForbiddenException('Acesso restrito.');
     }
 
@@ -150,7 +150,7 @@ export class OcorrenciasController {
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
   @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR', 'ZELADOR')
   findAll(@Req() req: any) {
-    if (req.user.role === 'ADMIN' || req.user.role === 'ZELADOR') {
+    if (req.user.role === 'ADMIN' || req.user.role === 'SINDICO_PROFISSIONAL' || req.user.role === 'ZELADOR') {
       return this.ocorrenciasService.findAll(req.user.tenantId);
     }
     return this.ocorrenciasService.findByUser(req.user.tenantId, req.user.sub);
@@ -172,7 +172,7 @@ export class OcorrenciasController {
 
   @Delete(':id')
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   async remove(@Param('id') id: string, @Req() req: any) {
     return this.ocorrenciasService.remove(id, req.user.tenantId);
   }

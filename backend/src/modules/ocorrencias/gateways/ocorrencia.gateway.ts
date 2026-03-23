@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Subject, filter } from 'rxjs';
 
-export type OcorrenciaRole = 'ADMIN' | 'MORADOR' | 'ZELADOR';
+export type OcorrenciaRole = 'ADMIN' | 'SINDICO_PROFISSIONAL' | 'MORADOR' | 'ZELADOR';
 export type OcorrenciaEvento = 'OCORRENCIA_CRIADA' | 'OCORRENCIA_STATUS_ATUALIZADO';
 
 export interface OcorrenciaStreamEvent {

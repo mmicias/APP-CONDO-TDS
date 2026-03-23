@@ -26,7 +26,7 @@ export class NotificacaoOcorrenciaService {
     const recipients = await this.prisma.user.findMany({
       where: {
         tenantId: input.tenantId,
-        role: { in: ['ADMIN', 'ZELADOR'] },
+        role: { in: ['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR'] },
       },
       select: { id: true },
     });
@@ -47,7 +47,7 @@ export class NotificacaoOcorrenciaService {
 
     this.gateway.emitEvento({
       tenantId: input.tenantId,
-      targetRoles: ['ADMIN', 'ZELADOR'],
+      targetRoles: ['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR'],
       ocorrenciaId: input.ocorrencia.id,
       titulo: input.ocorrencia.titulo,
       status: input.ocorrencia.status,
@@ -66,7 +66,7 @@ export class NotificacaoOcorrenciaService {
     const teamRecipients = await this.prisma.user.findMany({
       where: {
         tenantId: input.tenantId,
-        role: { in: ['ADMIN', 'ZELADOR'] },
+        role: { in: ['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR'] },
       },
       select: { id: true },
     });
@@ -99,7 +99,7 @@ export class NotificacaoOcorrenciaService {
 
     this.gateway.emitEvento({
       tenantId: input.tenantId,
-      targetRoles: ['ADMIN', 'ZELADOR'],
+      targetRoles: ['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR'],
       ocorrenciaId: input.ocorrencia.id,
       titulo: input.ocorrencia.titulo,
       status: input.ocorrencia.status,

@@ -51,7 +51,8 @@ dev-migrate:
 	$(COMPOSE_DEV) exec -T backend npx prisma migrate deploy
 
 dev-seed:
-	$(COMPOSE_DEV) exec -T backend npx ts-node prisma/seed.ts
+	$(COMPOSE_DEV) exec -T backend npx prisma generate
+	$(COMPOSE_DEV) exec -T backend npx ts-node --transpile-only prisma/seed.ts
 
 test-up:
 	$(COMPOSE_TEST) up -d --build
@@ -66,7 +67,8 @@ test-migrate:
 	$(COMPOSE_TEST) exec -T backend npx prisma migrate deploy
 
 test-seed:
-	$(COMPOSE_TEST) exec -T backend npx ts-node prisma/seed.ts
+	$(COMPOSE_TEST) exec -T backend npx prisma generate
+	$(COMPOSE_TEST) exec -T backend npx ts-node --transpile-only prisma/seed.ts
 
 test-user:
 	./scripts/create-system-test-user.sh

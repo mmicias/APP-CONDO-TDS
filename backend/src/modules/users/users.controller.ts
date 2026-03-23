@@ -14,25 +14,25 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   findAll(@Req() req: any) {
     return this.usersService.findAll(req.user.tenantId);
   }
 
   @Post()
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   create(@Body() data: CreateUserDto, @Req() req: any) {
     return this.usersService.create(data, req.user.tenantId);
   }
 
   @Patch(':id')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   update(@Param('id') id: string, @Body() updateData: UpdateUserDto, @Req() req: any) {
     return this.usersService.update(id, updateData, req.user.tenantId);
   }
 
   @Delete(':id')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   remove(@Param('id') id: string, @Req() req: any) {
     return this.usersService.remove(id, req.user.tenantId);
   }

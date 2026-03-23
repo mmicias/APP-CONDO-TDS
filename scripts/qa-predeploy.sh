@@ -31,6 +31,20 @@ run_step() {
   fi
 }
 
+run_frontend_build() {
+  (
+    cd frontend &&
+    npm run build
+  )
+}
+
+run_backend_typecheck() {
+  (
+    cd backend &&
+    npx tsc -p tsconfig.json --noEmit --incremental false
+  )
+}
+
 wait_for_api() {
   local elapsed=0
   while [ "$elapsed" -lt "$WAIT_TIMEOUT_SEC" ]; do
@@ -52,6 +66,8 @@ echo "API_URL=$API"
 echo "WAIT_TIMEOUT_SEC=$WAIT_TIMEOUT_SEC"
 
 run_step "Aguardar API /health" wait_for_api
+run_step "Build frontend" run_frontend_build
+run_step "Typecheck backend" run_backend_typecheck
 run_step "Criar/validar usuario sistemico" ./scripts/create-system-test-user.sh
 run_step "QA funcional base" ./scripts/qa-local.sh
 run_step "QA CRUD expandido" ./scripts/qa-crud-expandido.sh

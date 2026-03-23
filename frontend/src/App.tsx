@@ -1,61 +1,48 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppRole, getHomeRouteForRole } from './utils/access';
 import { FEATURE_CAMERA_MODULE, FEATURE_ESTOQUE_MODULE, FEATURE_MORADOR_MODULE } from './utils/features';
-
-const MoradorLoginPage = lazy(() => import('./pages/Login').then((module) => ({ default: module.MoradorLoginPage })));
-const LoginPage = lazy(() => import('./pages/Login').then((module) => ({ default: module.LoginPage })));
-const PlatformLoginPage = lazy(() => import('./pages/Login').then((module) => ({ default: module.PlatformLoginPage })));
-const RegisterPage = lazy(() => import('./pages/Register').then((module) => ({ default: module.RegisterPage })));
-const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
-const Ocorrencias = lazy(() => import('./pages/Ocorrencias').then((module) => ({ default: module.Ocorrencias })));
-const AdminUsers = lazy(() => import('./pages/AdminUsers').then((module) => ({ default: module.AdminUsers })));
-const AdminComunicados = lazy(() => import('./pages/AdminComunicados').then((module) => ({ default: module.AdminComunicados })));
-const Ouvidoria = lazy(() => import('./pages/Ouvidoria').then((module) => ({ default: module.Ouvidoria })));
-const RecuperarSenha = lazy(() => import('./pages/RecuperarSenha').then((module) => ({ default: module.RecuperarSenha })));
-const ResetPassword = lazy(() => import('./pages/ResetPassword').then((module) => ({ default: module.ResetPassword })));
-const Anuncios = lazy(() => import('./pages/Anuncios').then((module) => ({ default: module.Anuncios })));
-const AdminAnuncios = lazy(() => import('./pages/AdminAnuncios').then((module) => ({ default: module.AdminAnuncios })));
-const Zeladoria = lazy(() => import('./pages/Zeladoria').then((module) => ({ default: module.Zeladoria })));
-const MoradorAvisos = lazy(() => import('./pages/MoradorAvisos').then((module) => ({ default: module.MoradorAvisos })));
-const Cameras = lazy(() => import('./pages/Cameras').then((module) => ({ default: module.Cameras })));
-const LazerCondominio = lazy(() =>
-  import('./pages/LazerCondominio').then((module) => ({ default: module.LazerCondominio })),
-);
-const ZeladorDashboard = lazy(() =>
-  import('./pages/ZeladorDashboard').then((module) => ({ default: module.ZeladorDashboard })),
-);
-const ZeladorSolicitacoes = lazy(() =>
-  import('./pages/ZeladorSolicitacoes').then((module) => ({ default: module.ZeladorSolicitacoes })),
-);
-const AdminSolicitacoesZelador = lazy(() =>
-  import('./pages/AdminSolicitacoesZelador').then((module) => ({ default: module.AdminSolicitacoesZelador })),
-);
-const AdminSolicitacoesCentral = lazy(() =>
-  import('./pages/AdminSolicitacoesCentral').then((module) => ({ default: module.AdminSolicitacoesCentral })),
-);
-const ServicosAgendados = lazy(() =>
-  import('./pages/ServicosAgendados').then((module) => ({ default: module.ServicosAgendados })),
-);
-const AdminEstoque = lazy(() => import('./pages/AdminEstoque').then((module) => ({ default: module.AdminEstoque })));
-const ZeladorEstoque = lazy(() =>
-  import('./pages/ZeladorEstoque').then((module) => ({ default: module.ZeladorEstoque })),
-);
-const AdminCondominio = lazy(() =>
-  import('./pages/AdminCondominio').then((module) => ({ default: module.AdminCondominio })),
-);
-const AdminTelefonesUteis = lazy(() =>
-  import('./pages/AdminTelefonesUteis').then((module) => ({ default: module.AdminTelefonesUteis })),
-);
-const PlatformCondominios = lazy(() =>
-  import('./pages/PlatformCondominios').then((module) => ({ default: module.PlatformCondominios })),
-);
+import { MoradorLoginPage, LoginPage, PlatformLoginPage } from './pages/Login';
+import { RegisterPage } from './pages/Register';
+import { MoradorPortalHome } from './pages/MoradorPortalHome';
+import { Dashboard } from './pages/Dashboard';
+import { Ocorrencias } from './pages/Ocorrencias';
+import { AdminUsers } from './pages/AdminUsers';
+import { AdminComunicados } from './pages/AdminComunicados';
+import { Ouvidoria } from './pages/Ouvidoria';
+import { RecuperarSenha } from './pages/RecuperarSenha';
+import { ResetPassword } from './pages/ResetPassword';
+import { Anuncios } from './pages/Anuncios';
+import { AdminAnuncios } from './pages/AdminAnuncios';
+import { Zeladoria } from './pages/Zeladoria';
+import { MoradorAvisos } from './pages/MoradorAvisos';
+import { Cameras } from './pages/Cameras';
+import { LazerCondominio } from './pages/LazerCondominio';
+import { RegimentoInterno } from './pages/RegimentoInterno';
+import { ZeladorDashboard } from './pages/ZeladorDashboard';
+import { ZeladorSolicitacoes } from './pages/ZeladorSolicitacoes';
+import { AdminSolicitacoesZelador } from './pages/AdminSolicitacoesZelador';
+import { AdminSolicitacoesCentral } from './pages/AdminSolicitacoesCentral';
+import { ServicosAgendados } from './pages/ServicosAgendados';
+import { AdminEstoque } from './pages/AdminEstoque';
+import { ZeladorEstoque } from './pages/ZeladorEstoque';
+import { AdminCondominio } from './pages/AdminCondominio';
+import { AdminTelefonesUteis } from './pages/AdminTelefonesUteis';
+import { PlatformCondominios } from './pages/PlatformCondominios';
 
 const AppRouteFallback = () => (
   <div className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-100">
     <div className="rounded-2xl border border-slate-800 bg-slate-900 px-5 py-3 text-sm font-medium">
       Carregando módulo...
+    </div>
+  </div>
+);
+
+const AuthRouteFallback = () => (
+  <div className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-100">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900 px-5 py-3 text-center text-sm font-medium">
+      Restaurando sessão...
     </div>
   </div>
 );
@@ -70,7 +57,7 @@ const PrivateRoute = ({
   loginPath?: string;
 }) => {
   const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
+  if (loading) return <AuthRouteFallback />;
   if (!signed) return <Navigate to={loginPath} replace />;
   if (roles && user && !roles.includes(user.role)) {
     return <Navigate to={getHomeRouteForRole(user.role)} replace />;
@@ -80,7 +67,7 @@ const PrivateRoute = ({
 
 const LoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
+  if (loading) return <AuthRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -89,7 +76,7 @@ const LoginEntry = () => {
 
 const OperationalLoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
+  if (loading) return <AuthRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -98,7 +85,7 @@ const OperationalLoginEntry = () => {
 
 const AdministrativeLoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
+  if (loading) return <AuthRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -107,7 +94,7 @@ const AdministrativeLoginEntry = () => {
 
 const PlatformLoginEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
+  if (loading) return <AuthRouteFallback />;
   if (signed) {
     return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   }
@@ -116,21 +103,25 @@ const PlatformLoginEntry = () => {
 
 const RoleHomeRedirect = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
+  if (loading) return <AuthRouteFallback />;
   if (!signed) return <Navigate to="/operacional/login" replace />;
   return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
 };
 
 const RegisterEntry = () => {
   const { signed, user, loading } = useAuth();
-  if (loading) return <AppRouteFallback />;
+  if (loading) return <AuthRouteFallback />;
   if (signed) return <Navigate to={getHomeRouteForRole(user?.role)} replace />;
   if (!FEATURE_MORADOR_MODULE) return <Navigate to="/" replace />;
   return <RegisterPage />;
 };
 
-const ocorrenciasRoles: AppRole[] = FEATURE_MORADOR_MODULE ? ['ADMIN', 'MORADOR', 'ZELADOR'] : ['ADMIN', 'ZELADOR'];
-const ouvidoriaRoles: AppRole[] = FEATURE_MORADOR_MODULE ? ['ADMIN', 'MORADOR'] : ['ADMIN'];
+const ocorrenciasRoles: AppRole[] = FEATURE_MORADOR_MODULE
+  ? ['ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR', 'ZELADOR']
+  : ['ADMIN', 'SINDICO_PROFISSIONAL', 'ZELADOR'];
+const ouvidoriaRoles: AppRole[] = FEATURE_MORADOR_MODULE
+  ? ['ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR']
+  : ['ADMIN', 'SINDICO_PROFISSIONAL'];
 const anunciosRoles: AppRole[] = FEATURE_MORADOR_MODULE ? ['ADMIN', 'MORADOR'] : ['ADMIN'];
 const moradorAvisosRoles: AppRole[] = FEATURE_MORADOR_MODULE ? ['ADMIN', 'MORADOR'] : ['ADMIN'];
 
@@ -138,8 +129,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Suspense fallback={<AppRouteFallback />}>
-          <Routes>
+        <Routes>
             <Route path="/" element={<LoginEntry />} />
             <Route path="" element={<LoginEntry />} />
             <Route path="/login" element={<Navigate to="/operacional/login" replace />} />
@@ -163,9 +153,7 @@ export default function App() {
               path="/dashboard"
               element={
                 FEATURE_MORADOR_MODULE ? (
-                  <PrivateRoute roles={['MORADOR']} loginPath="/">
-                    <Dashboard />
-                  </PrivateRoute>
+                  <Navigate to="/meu-condominio" replace />
                 ) : (
                   <RoleHomeRedirect />
                 )
@@ -294,7 +282,7 @@ export default function App() {
             <Route
               path="/lazer"
               element={
-                <PrivateRoute roles={['ADMIN', 'MORADOR', 'SINDICO_PROFISSIONAL']}>
+                <PrivateRoute roles={['ADMIN', 'MORADOR', 'SINDICO_PROFISSIONAL', 'ZELADOR']}>
                   <LazerCondominio />
                 </PrivateRoute>
               }
@@ -328,10 +316,66 @@ export default function App() {
               }
             />
             <Route
+              path="/meu-condominio"
+              element={
+                <PrivateRoute roles={moradorAvisosRoles} loginPath="/">
+                  <MoradorPortalHome />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/morador/portal"
+              element={
+                <PrivateRoute roles={moradorAvisosRoles} loginPath="/">
+                  <MoradorPortalHome />
+                </PrivateRoute>
+              }
+            />
+            <Route
               path="/morador/avisos"
               element={
                 <PrivateRoute roles={moradorAvisosRoles} loginPath="/">
                   <MoradorAvisos />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/morador/minha-unidade"
+              element={
+                <PrivateRoute roles={moradorAvisosRoles} loginPath="/">
+                  <MoradorAvisos pageMode="minha-unidade" />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/morador/mural"
+              element={
+                <PrivateRoute roles={moradorAvisosRoles} loginPath="/">
+                  <MoradorAvisos pageMode="mural" />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/morador/comunidade"
+              element={
+                <PrivateRoute roles={moradorAvisosRoles} loginPath="/">
+                  <MoradorAvisos pageMode="comunidade" />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/morador/contatos"
+              element={
+                <PrivateRoute roles={moradorAvisosRoles} loginPath="/">
+                  <MoradorAvisos pageMode="contatos" />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/regimento-interno"
+              element={
+                <PrivateRoute roles={moradorAvisosRoles} loginPath="/">
+                  <RegimentoInterno />
                 </PrivateRoute>
               }
             />
@@ -362,8 +406,7 @@ export default function App() {
             />
 
             <Route path="*" element={<RoleHomeRedirect />} />
-          </Routes>
-        </Suspense>
+        </Routes>
       </AuthProvider>
     </BrowserRouter>
   );

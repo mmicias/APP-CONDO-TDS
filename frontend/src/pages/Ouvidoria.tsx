@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { getHomeRouteForRole } from '../utils/access';
+import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
 import { useBackOrFallback } from '../utils/navigation';
 import {
   ALLOWED_MESSAGES,
@@ -38,7 +38,8 @@ const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/,
 export const Ouvidoria = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: isAdminLikeRole(user?.role) });
+  const isAdminScope = isAdminLikeRole(user?.role);
   const [mensagens, setMensagens] = useState<Ouvidoria[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ assunto: '', mensagem: '', tipo: 'SUGESTAO' });
@@ -238,7 +239,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                       {item.tipo}
                     </span>
                     <h3 className="text-xl font-bold text-slate-800">{item.assunto}</h3>
-                    {user?.role === 'ADMIN' && (
+                    {isAdminScope && (
                       <p className="text-[11px] font-bold text-blue-600 mt-1 uppercase flex items-center gap-1">
                         <User size={12} />
                         {item.morador?.nome} | {item.morador?.role === 'ZELADOR' ? 'Zelador' : 'Apto'} {item.morador?.apto}
@@ -268,7 +269,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                     </div>
                     <p className="text-slate-700 text-sm italic">{item.respostaAdmin}</p>
                   </div>
-                ) : user?.role === 'ADMIN' ? (
+                ) : isAdminScope ? (
                   <div className="mt-4 pt-4 border-t border-slate-50">
                     <div className="flex gap-2">
                       <input 

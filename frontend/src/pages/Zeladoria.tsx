@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { getHomeRouteForRole } from '../utils/access';
+import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
 import {
   AvaliarTarefaInput,
   CreateRotinaInput,
@@ -17,7 +17,7 @@ import {
   ZeladoriaTarefa,
 } from '../services/zeladoria';
 import { ArrowLeft, CheckCircle2, ClipboardCheck, PlayCircle, Wrench } from 'lucide-react';
-import { LOCAL_TAREFA_OPTIONS } from '../constants/condominio';
+import { useCondominioLocais } from '../hooks/useCondominioLocais';
 import { useBackOrFallback } from '../utils/navigation';
 
 const statusColorMap: Record<StatusTarefa, string> = {
@@ -136,9 +136,13 @@ const getCurrentWeekStartDateInput = () => {
 
 type ZeladoriaViewMode = 'geral' | 'minhas' | 'solicitacoes';
 
-const getStatusFromQuery = (): StatusTarefa | undefined => {
-  if (typeof window === 'undefined') return undefined;
-  const rawStatus = new URLSearchParams(window.location.search).get('status');
+const VIEW_MODE_OPTIONS: Array<{ value: ZeladoriaViewMode; label: string }> = [
+  { value: 'geral', label: 'Visão Geral' },
+  { value: 'minhas', label: 'Rotinas e Histórico' },
+  { value: 'solicitacoes', label: 'Solicitações da Administração' },
+];
+
+const getStatusFromQuery = (rawStatus: string | null): StatusTarefa | undefined => {
   if (!rawStatus) return undefined;
   return TASK_STATUS_VALUES.includes(rawStatus as StatusTarefa) ? (rawStatus as StatusTarefa) : undefined;
 };
@@ -175,9 +179,7 @@ const validateEvidenceFiles = (files: File[], stageLabel: string) => {
 
 const mergeEvidenceFiles = (currentFiles: File[], nextFiles: File[]) => [...currentFiles, ...nextFiles];
 
-const getViewModeFromQuery = (): ZeladoriaViewMode => {
-  if (typeof window === 'undefined') return 'geral';
-  const rawView = new URLSearchParams(window.location.search).get('view');
+const getViewModeFromQuery = (rawView: string | null): ZeladoriaViewMode => {
   if (rawView === 'minhas' || rawView === 'solicitacoes') {
     return rawView;
   }
@@ -186,11 +188,13 @@ const getViewModeFromQuery = (): ZeladoriaViewMode => {
 
 export const Zeladoria = () => {
   const { user } = useAuth();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: isAdminLikeRole(user?.role) });
+  const { loadingLocations, locationOptions } = useCondominioLocais();
   const isAdmin = user?.role === 'ADMIN';
   const isZelador = user?.role === 'ZELADOR';
-  const [viewMode] = useState<ZeladoriaViewMode>(() => getViewModeFromQuery());
-  const [initialStatus] = useState<StatusTarefa | undefined>(() => getStatusFromQuery());
+  const viewMode = useMemo(() => getViewModeFromQuery(searchParams.get('view')), [searchParams]);
+  const initialStatus = useMemo(() => getStatusFromQuery(searchParams.get('status')), [searchParams]);
   const [tarefas, setTarefas] = useState<ZeladoriaTarefa[]>([]);
   const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState<ListTarefasParams>({
@@ -393,6 +397,19 @@ export const Zeladoria = () => {
     const next = enforceViewFilters(merged);
     setFilters(next);
     await loadTarefas(next);
+  };
+
+  const handleViewModeChange = (nextView: ZeladoriaViewMode) => {
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (nextView === 'geral') {
+      nextParams.delete('view');
+    } else {
+      nextParams.set('view', nextView);
+      nextParams.delete('status');
+    }
+
+    setSearchParams(nextParams, { replace: true });
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -1282,9 +1299,10 @@ export const Zeladoria = () => {
               className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
               value={newTask.local}
               onChange={(e) => setNewTask((s) => ({ ...s, local: e.target.value }))}
+              disabled={loadingLocations || locationOptions.length === 0}
             >
-              <option value="">Selecione o local da tarefa</option>
-              {LOCAL_TAREFA_OPTIONS.map((local) => (
+              <option value="">{loadingLocations ? 'Carregando locais...' : 'Selecione o local da tarefa'}</option>
+              {locationOptions.map((local) => (
                 <option key={local} value={local}>
                   {local}
                 </option>
@@ -1465,6 +1483,36 @@ export const Zeladoria = () => {
         )}
 
         {isAdmin && <div className="mb-6">{renderChecklistSemanal()}</div>}
+
+        {isZelador && (
+          <section className="bg-white border border-slate-100 rounded-3xl p-5 mb-6 shadow-sm">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Visões do módulo</p>
+                <h2 className="mt-1 text-base font-black text-slate-800">Escolha como deseja acompanhar a zeladoria</h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {VIEW_MODE_OPTIONS.map((option) => {
+                  const isActive = viewMode === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => handleViewModeChange(option.value)}
+                      className={`rounded-full border px-4 py-2 text-xs font-black transition-all ${
+                        isActive
+                          ? 'border-blue-600 bg-blue-600 text-white'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="bg-white border border-slate-100 rounded-3xl p-5 mb-6 shadow-sm">
           <div className={`grid grid-cols-1 ${hasFixedStatusByView ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-3`}>

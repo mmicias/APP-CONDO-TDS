@@ -55,6 +55,36 @@ Sequência recomendada:
 4. build Android de homologação
 5. rodada de validação em dispositivo real
 
+## Build local Android
+
+Quando for necessário validar o app Android na máquina local:
+
+1. garantir JDK 21 e Android SDK configurados
+2. preparar o shell Capacitor
+3. gerar o APK debug
+
+Script recomendado:
+
+```bash
+bash scripts/mobile/build-android-debug-local.sh
+```
+
+Variáveis úteis:
+
+- `JAVA_HOME`
+- `ANDROID_SDK_ROOT`
+- `ANDROID_HOME`
+- `GRADLE_USER_HOME`
+- `SKIP_SYNC=true` para reaproveitar o sync atual
+
+Saída esperada:
+
+- `frontend/android/app/build/outputs/apk/debug/app-debug.apk`
+
+Observação:
+
+- `frontend/android/local.properties` é gerado localmente pelo fluxo e não deve ser versionado
+
 ## Limitações atuais
 
 - ainda não há pipeline completo de publicação em loja

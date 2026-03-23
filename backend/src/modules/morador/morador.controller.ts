@@ -28,9 +28,12 @@ import { MoradorModuleGuard } from '../auth/morador-module.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateMoradorAvisoDto } from './dto/create-morador-aviso.dto';
+import { CreateMoradorMuralPostDto } from './dto/create-morador-mural-post.dto';
 import { ListMoradorAvisosDto } from './dto/list-morador-avisos.dto';
+import { ListMoradorMuralPostsDto } from './dto/list-morador-mural-posts.dto';
 import { UpdateMoradorAvisoStatusDto } from './dto/update-morador-aviso-status.dto';
 import { UpdateMoradorAvisoDto } from './dto/update-morador-aviso.dto';
+import { UpdateMoradorMuralPostStatusDto } from './dto/update-morador-mural-post-status.dto';
 import { MoradorGateway } from './gateways/morador.gateway';
 import { MoradorService } from './morador.service';
 
@@ -125,11 +128,30 @@ export class MoradorController {
     return this.moradorService.create(req.user, dto, files || {});
   }
 
+  @Post('mural')
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'imagem', maxCount: 1 }], uploadOptions))
+  createMuralPost(
+    @Req() req: any,
+    @Body() dto: CreateMoradorMuralPostDto,
+    @UploadedFiles() files: { imagem?: Express.Multer.File[] },
+  ) {
+    return this.moradorService.createMuralPost(req.user, dto, files || {});
+  }
+
   @Get()
   @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
   @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   findAll(@Req() req: any, @Query() filters: ListMoradorAvisosDto) {
     return this.moradorService.findAll(req.user, filters);
+  }
+
+  @Get('mural')
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
+  findAllMuralPosts(@Req() req: any, @Query() filters: ListMoradorMuralPostsDto) {
+    return this.moradorService.findAllMuralPosts(req.user, filters);
   }
 
   @Patch(':id')
@@ -158,5 +180,16 @@ export class MoradorController {
   @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
   updateStatus(@Req() req: any, @Param('id') avisoId: string, @Body() dto: UpdateMoradorAvisoStatusDto) {
     return this.moradorService.updateStatus(req.user, avisoId, dto.status);
+  }
+
+  @Patch('mural/:id/status')
+  @UseGuards(AuthGuard, MoradorModuleGuard, RolesGuard)
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'MORADOR')
+  updateMuralPostStatus(
+    @Req() req: any,
+    @Param('id') postId: string,
+    @Body() dto: UpdateMoradorMuralPostStatusDto,
+  ) {
+    return this.moradorService.updateMuralPostStatus(req.user, postId, dto.status);
   }
 }

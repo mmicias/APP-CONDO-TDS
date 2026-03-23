@@ -85,7 +85,7 @@ const buildEmptyForm = (role: UserRole, condominio = ''): UserFormData => ({
 
 export const AdminUsers = () => {
   const navigate = useNavigate();
-  const goBack = useBackOrFallback('/admin/dashboard');
+  const goBack = useBackOrFallback('/admin/dashboard', { preferFallback: true });
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [users, setUsers] = useState<AdminUser[]>([]);

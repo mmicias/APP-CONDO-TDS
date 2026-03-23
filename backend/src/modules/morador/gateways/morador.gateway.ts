@@ -2,8 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Subject, filter } from 'rxjs';
 
 export interface MoradorAvisoEvent {
+  kind: 'aviso' | 'mural';
   action: 'created' | 'updated' | 'status_changed';
-  avisoId: string;
+  resourceId: string;
   status: string;
   tenantId: string;
 }
@@ -15,6 +16,11 @@ export class MoradorGateway {
 
   emitAvisoEvent(payload: MoradorAvisoEvent): void {
     this.logger.debug(`Evento morador_aviso: ${JSON.stringify(payload)}`);
+    this.updates$.next(payload);
+  }
+
+  emitMuralEvent(payload: MoradorAvisoEvent): void {
+    this.logger.debug(`Evento morador_mural: ${JSON.stringify(payload)}`);
     this.updates$.next(payload);
   }
 

@@ -75,9 +75,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const storagedToken = readStorage(STORAGE_KEYS.token);
       const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
       const shouldUnblockPublicRoute = !storagedUser && !storagedToken && isPublicEntryPath(currentPath);
+      let timeoutId: number | null = null;
 
       if (shouldUnblockPublicRoute) {
         setLoading(false);
+        return;
       }
 
       try {
@@ -93,24 +95,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
+        const controller = new AbortController();
+        timeoutId = window.setTimeout(() => controller.abort(), 5000);
+
         const sessionResponse = await api.post(
           '/auth/session',
           undefined,
-          storagedToken
-            ? {
-                headers: {
-                  Authorization: `Bearer ${storagedToken}`,
-                },
-              }
-            : undefined,
+          {
+            ...(storagedToken
+              ? {
+                  headers: {
+                    Authorization: `Bearer ${storagedToken}`,
+                  },
+                }
+              : undefined),
+            signal: controller.signal,
+          },
         );
 
         persistSession(sessionResponse.data);
-      } catch {
+      } catch (error) {
+        if ((error as { name?: string })?.name === 'CanceledError') {
+          console.warn('Bootstrap de sessão expirou no frontend; limpando estado local para destravar a navegação.');
+        }
         removeStorage(STORAGE_KEYS.token);
         removeStorage(STORAGE_KEYS.user);
         setUser(null);
       } finally {
+        if (typeof window !== 'undefined' && timeoutId !== null) {
+          window.clearTimeout(timeoutId);
+        }
         setLoading(false);
       }
     };

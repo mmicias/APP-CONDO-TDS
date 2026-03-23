@@ -1,22 +1,20 @@
+import { sanitizeSlug } from '../../../common/sanitize.util';
+
 export const LOCAIS_CONDOMINIO = [
-  'Salão de Festas 1',
-  'Salão de Festas 2',
+  'Salão de festas',
+  'Churrasqueira',
+  'Piscina',
   'Playground',
   'Academia',
-  'Coworking',
-  'Espaço Pet',
-  'Car Wash',
-  'Piscina',
-  'Quadra de esportes',
-  'Redário',
-  'Horta Vertical',
+  'Quadra esportiva',
   'Estacionamento',
-  "Caixa d'água",
-  'Compartimento de Gás 1',
-  'Compartimento de Gás 2',
-  'Compartimento de Gás 3',
-  'Portaria Pedestre',
-  'Portaria Veículos',
+  'Portaria social',
+  'Portaria de veículos',
+  'Casa de bombas',
+  'Reservatório superior',
+  'Central de gás',
+  'Lixeira central',
+  'Jardim interno',
   'Bloco A',
   'Bloco B',
   'Bloco C',
@@ -27,3 +25,28 @@ export const LOCAIS_CONDOMINIO = [
 ] as const;
 
 export const LOCAIS_CONDOMINIO_SET = new Set<string>(LOCAIS_CONDOMINIO);
+
+export function mergeCondominioLocations(...groups: Array<readonly string[] | string[]>) {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+
+  groups.flat().forEach((value) => {
+    const label = String(value || '').trim();
+    if (!label) return;
+
+    const key = sanitizeSlug(label);
+    if (!key || seen.has(key)) return;
+
+    seen.add(key);
+    merged.push(label);
+  });
+
+  return merged;
+}
+
+export function isKnownCondominioLocation(value: string, knownLocations: readonly string[]) {
+  const normalizedValue = sanitizeSlug(String(value || ''));
+  if (!normalizedValue) return false;
+
+  return knownLocations.some((location) => sanitizeSlug(location) === normalizedValue);
+}
