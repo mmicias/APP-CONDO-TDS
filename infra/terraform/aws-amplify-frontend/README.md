@@ -17,7 +17,7 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
 3. Domínio delegado no Route53 (se for usar domínio customizado)
 4. API já publicada (exemplo: `https://api.techuser.com.br`)
 5. Repositório atual na organização:
-   - `https://github.com/mmicias/APP-CONDO-TDS`
+   - `https://github.com/TECHUSER-TECHNOLOGY/APP-CONDO-DARLY`
 6. Token GitHub com acesso ao repositório (PAT fine-grained ou classic), apenas se optar por Terraform para criar/recriar a app
 
 ## Deploy

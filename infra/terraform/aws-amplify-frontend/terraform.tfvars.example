@@ -2,7 +2,7 @@ aws_region   = "us-east-1"
 project_name = "app-condo-darly"
 environment  = "staging"
 
-repository_url = "https://github.com/mmicias/APP-CONDO-TDS"
+repository_url = "https://github.com/TECHUSER-TECHNOLOGY/APP-CONDO-DARLY"
 branch_name    = "main"
 branch_stage   = "DEVELOPMENT"
 
