@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@capacitor/core": "^8.1.0",
-    "@hookform/resolvers": "^3.9.0",
+    "@hookform/resolvers": "^5.2.2",
     "axios": "^1.7.7",
     "clsx": "^2.1.1",
     "lucide-react": "^0.446.0",
