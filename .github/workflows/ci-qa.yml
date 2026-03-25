@@ -137,14 +137,14 @@ jobs:
 
       - name: Upload failure logs
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: docker-compose-logs
           path: artifacts/docker-compose.log
 
       - name: Upload QA predeploy log
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: qa-predeploy-log
           path: artifacts/qa-predeploy.log

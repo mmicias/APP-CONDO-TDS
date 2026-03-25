@@ -82,7 +82,7 @@ jobs:
 
       - name: Upload gitleaks artifact
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: gitleaks-sarif
           path: artifacts/gitleaks.sarif
@@ -137,7 +137,7 @@ jobs:
 
       - name: Upload trivy artifact
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-fs-sarif
           path: artifacts/trivy-fs.sarif

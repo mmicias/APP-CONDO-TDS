@@ -242,7 +242,7 @@ jobs:
           sha256sum artifacts/android/* > artifacts/android/SHA256SUMS.txt
 
       - name: Upload Android artifacts
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: condo-tds-android-staging-${{ github.run_number }}
           path: artifacts/android
