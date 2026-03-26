@@ -42,7 +42,7 @@ O fluxo recomendado do time passa a ser:
 - `CI QA` rodando em `dev`
 - `CI QA` rodando em `qa`
 - Pull Request de `dev` para `main`
-- deploy AWS de `staging` disparado pelo PR mergeado em `main`
+- deploy AWS de `staging` acionado manualmente a partir de `main`
 - PR automatico de `qa -> main` apos `CI QA` verde em `qa`, quando a workflow de promocao ja estiver presente na branch padrao
 
 `main` continua sendo a origem oficial de promocao, mas a promocao deixa de depender de acionamento manual solto.
@@ -70,7 +70,7 @@ O fluxo recomendado do time passa a ser:
 - criar `feature/*` ou `hotfix/*` preferencialmente a partir de `dev`
 - integrar em `dev`
 - abrir Pull Request de `dev` para `main`
-- usar PR mergeado em `main` como gatilho de deploy para `staging`
+- usar `main` como fonte unica para disparar manualmente o deploy de `staging`
 - manter `prod` com promocao manual controlada
 
 ## Fluxo Web recomendado
@@ -118,7 +118,7 @@ O PR deve ser considerado pronto apenas quando:
 
 ### 4. Deploy para staging
 
-Depois do merge do PR em `main`, o deploy de `staging` deve ser disparado pelo próprio workflow do PR mergeado:
+Depois do merge do PR em `main`, o deploy de `staging` deve ser disparado manualmente:
 
 - mudanca de backend:
   - `Staging | ECS App Deploy`
@@ -126,6 +126,12 @@ Depois do merge do PR em `main`, o deploy de `staging` deve ser disparado pelo p
   - `Staging | ECS App Deploy`
 - mudanca full-stack:
   1. `Staging | ECS App Deploy`
+
+Regras do deploy manual de `staging`:
+
+- selecionar a branch `main`
+- confirmar explicitamente com `STAGING`
+- usar `image_tag` manual apenas quando houver rollback controlado
 
 Checklist operacional curta:
 

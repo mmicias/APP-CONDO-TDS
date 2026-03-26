@@ -28,7 +28,7 @@
 5. Aguardar `Security Baseline`
 6. Revisar impacto funcional
 7. Fazer merge em `main`
-8. Deixar o workflow de deploy em `main` executar quando o PR for mergeado
+8. Disparar manualmente o deploy de `staging` a partir de `main`
 9. Validar `staging`
 
 ## Regras por trilha
@@ -74,6 +74,7 @@ Os workflows operacionais do projeto foram ajustados para:
 
 - executar `QA Gate` antes do deploy
 - permitir deploy apenas quando a branch da execucao for `main`
+- exigir acionamento manual para `staging`
 - evitar rerun completo de `CI QA` em `push` para `main`
 
 Isso reduz o risco de publicar em `staging` codigo vindo de branch temporaria.
@@ -86,7 +87,7 @@ Isso reduz o risco de publicar em `staging` codigo vindo de branch temporaria.
   - `hotfix/*`
 - homologacao:
   - merge em `main`
-  - deploy ECS para `staging`
+  - deploy ECS manual para `staging`
 - producao:
   - deploy manual a partir de `main`
   - com aprovacao explicita no environment `prod`

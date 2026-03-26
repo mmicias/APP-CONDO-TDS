@@ -1,20 +1,16 @@
 name: Staging | ECS App Deploy
 
 on:
-  pull_request:
-    branches:
-      - main
-    types:
-      - closed
-    paths:
-      - 'frontend/**'
-      - 'backend/**'
-      - 'scripts/aws/**'
-      - 'infra/terraform/aws-ecs-alb/**'
-      - '.github/workflows/aws-deploy-ecs.yml'
-      - '.github/workflows/aws-deploy-ecs-production.yml'
-      - 'frontend/Dockerfile'
-      - 'backend/Dockerfile'
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Tag da imagem (vazio = tag unica automatica)"
+        type: string
+        required: false
+      confirm_staging:
+        description: "Digite STAGING para confirmar o deploy"
+        type: string
+        required: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -30,7 +26,6 @@ concurrency:
 jobs:
   deploy:
     name: Build, Push and Deploy (staging)
-    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: staging
@@ -54,19 +49,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
-      - name: Validate merged PR to main
+      - name: Validate staging confirmation
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ github.event.pull_request.merged }}" != "true" ]; then
-            echo "Deploy de staging permitido apenas para PR mergeado em main."
+          if [ "${{ github.event.inputs.confirm_staging }}" != "STAGING" ]; then
+            echo "Confirmacao invalida. Digite exatamente STAGING para liberar o deploy."
             exit 1
           fi
-          if [ "${{ github.event.pull_request.base.ref }}" != "main" ]; then
-            echo "Deploy de staging permitido apenas para PR com base em main."
+
+      - name: Validate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "Deploy de staging permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
             exit 1
           fi
 
@@ -109,7 +107,12 @@ jobs:
           TARGET_ENV="staging"
           BACKEND_REPO_NAME="${PROJECT}/backend"
           FRONTEND_REPO_NAME="${PROJECT}/frontend"
-          IMAGE_TAG="${TARGET_ENV}-${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+
+          if [ -n "${{ github.event.inputs.image_tag }}" ]; then
+            IMAGE_TAG="${{ github.event.inputs.image_tag }}"
+          else
+            IMAGE_TAG="${TARGET_ENV}-${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          fi
 
           if aws ecr describe-images \
             --repository-name "$BACKEND_REPO_NAME" \
@@ -204,7 +207,7 @@ jobs:
           {
             echo "## Deploy concluido"
             echo "- Ambiente: staging"
-            echo "- PR mergeado: #${{ github.event.pull_request.number }}"
+            echo "- Branch: ${GITHUB_REF_NAME}"
             echo "- Image tag: ${{ steps.prep.outputs.image_tag }}"
             echo "- ECS cluster: ${{ steps.prep.outputs.ecs_cluster }}"
             echo "- Backend service: ${{ steps.prep.outputs.ecs_service_backend }}"

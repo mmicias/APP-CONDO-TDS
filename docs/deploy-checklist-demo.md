@@ -106,7 +106,7 @@ Regra prática para demo atual:
 2. abrir PR de `dev` para `main`
 3. aguardar `CI QA` e `Security Baseline` no PR
 4. fazer merge em `main`
-5. deixar o deploy de `staging` rodar via workflow do PR mergeado
+5. rodar manualmente `Staging | ECS App Deploy` a partir de `main`
 6. executar `Staging | Android App Build` apenas se houver rodada mobile
 7. validar roteiro da demo em `staging`
 
