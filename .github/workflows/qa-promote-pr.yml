@@ -1,0 +1,104 @@
+name: Promote QA to Main PR
+
+on:
+  workflow_run:
+    workflows:
+      - CI QA
+    types:
+      - completed
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: qa-promote-pr
+  cancel-in-progress: false
+
+jobs:
+  open-pr:
+    name: Open or update qa -> main PR
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'qa'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create or update PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const base = 'main';
+            const head = 'qa';
+            const run = context.payload.workflow_run;
+            const shortSha = run.head_sha.substring(0, 8);
+            const compareUrl = `https://github.com/${owner}/${repo}/compare/${base}...${head}?expand=1`;
+            const title = 'Promote QA snapshot to main';
+            const body = [
+              '## Objetivo',
+              '',
+              'Promover para `main` o snapshot validado em `qa`, após sucesso do workflow `CI QA`.',
+              '',
+              '## Contexto da rodada',
+              '',
+              `- Branch validada: \`${head}\``,
+              `- Workflow run: ${run.html_url}`,
+              `- Head SHA: \`${run.head_sha}\``,
+              `- Compare: ${compareUrl}`,
+              '',
+              '## Regras operacionais',
+              '',
+              '- este PR é criado automaticamente após `CI QA` verde em `qa`',
+              '- o merge continua manual e revisado',
+              '- o deploy oficial permanece na trilha `ECS App Deploy`',
+            ].join('\n');
+
+            const { data: pulls } = await github.rest.pulls.list({
+              owner,
+              repo,
+              state: 'open',
+              base,
+              head: `${owner}:${head}`,
+            });
+
+            if (pulls.length === 0) {
+              const { data: pr } = await github.rest.pulls.create({
+                owner,
+                repo,
+                title,
+                head,
+                base,
+                body,
+                maintainer_can_modify: true,
+              });
+
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body: `PR criado automaticamente após \`CI QA\` verde para \`${head}\` no commit \`${shortSha}\`.`,
+              });
+
+              core.info(`PR criado: #${pr.number}`);
+              return;
+            }
+
+            const pr = pulls[0];
+
+            await github.rest.pulls.update({
+              owner,
+              repo,
+              pull_number: pr.number,
+              title,
+              body,
+            });
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: pr.number,
+              body: `Novo sucesso de \`CI QA\` detectado em \`${head}\` no commit \`${shortSha}\`: ${run.html_url}`,
+            });
+
+            core.info(`PR existente atualizado: #${pr.number}`);

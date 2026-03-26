@@ -42,6 +42,7 @@ O fluxo recomendado do time passa a ser:
 - `CI QA` rodando em `dev`
 - Pull Request de `dev` para `main`
 - deploy AWS de `staging` disparado pelo PR mergeado em `main`
+- PR automatico de `qa -> main` apos `CI QA` verde em `qa`, quando a workflow de promocao ja estiver presente na branch padrao
 
 `main` continua sendo a origem oficial de promocao, mas a promocao deixa de depender de acionamento manual solto.
 
