@@ -129,8 +129,7 @@ Scripts operacionais:
 - `scripts/aws/start-staging.sh`
 
 Workflow GitHub Actions:
-
-- `Staging | Suspend and Resume`
+- removido do caminho operacional ativo
 
 Uso recomendado:
 
@@ -144,9 +143,7 @@ Para religar:
 bash scripts/aws/start-staging.sh
 ```
 
-Também pode ser executado pelo GitHub Actions:
-
-- manualmente com `workflow_dispatch`
+No freeze atual, preferir apenas os scripts locais para essa operação.
 
 Observação operacional:
 

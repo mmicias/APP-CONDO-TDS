@@ -166,8 +166,7 @@ Se o problema for backend ou full-stack:
 
 Se o incidente for só de custo/operação em `staging`:
 
-1. usar `Staging | Suspend and Resume`
-2. ou usar:
+1. usar:
 
 ```bash
 bash scripts/aws/stop-staging.sh
