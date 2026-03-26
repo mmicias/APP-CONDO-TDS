@@ -40,6 +40,8 @@ Recomendação já assumida:
 ### Staging
 
 - `Staging | ECS App Deploy`
+  - acionamento manual via `workflow_dispatch`
+  - permitido apenas a partir de `main`
 
 ### Produção
 
@@ -70,6 +72,12 @@ Checklist operacional recomendada:
 ### Mudança full-stack
 
 1. `Staging | ECS App Deploy`
+
+Regras operacionais do workflow de `staging`:
+
+- disparo manual
+- confirmação explícita com `STAGING`
+- execução apenas quando a branch selecionada for `main`
 
 ## Terraform
 

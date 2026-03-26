@@ -111,7 +111,7 @@ Estado de referência atual:
 ### Staging
 
 - app completo:
-  - `Staging | ECS App Deploy`
+  - `Staging | ECS App Deploy` (manual, a partir de `main`)
 
 ### Produção
 
