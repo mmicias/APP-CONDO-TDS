@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Condo TDS">
+  <defs>
+    <linearGradient id="bg" x1="18" y1="16" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2d1b07"/>
+      <stop offset="0.52" stop-color="#5c390d"/>
+      <stop offset="1" stop-color="#120b03"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="26" y1="18" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f7d774"/>
+      <stop offset="0.5" stop-color="#e9b949"/>
+      <stop offset="1" stop-color="#b87718"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)"/>
+  <circle cx="92" cy="34" r="11" fill="#f7d774" opacity="0.92"/>
+  <path d="M30 57L64 28l34 29H30z" fill="url(#gold)"/>
+  <rect x="37" y="51" width="54" height="43" rx="8" fill="#f8edcf"/>
+  <rect x="46" y="63" width="8" height="14" rx="2" fill="#2f1d08"/>
+  <rect x="74" y="63" width="8" height="14" rx="2" fill="#2f1d08"/>
+  <rect x="58" y="63" width="12" height="31" rx="3" fill="#2f1d08"/>
+  <rect x="36" y="98" width="56" height="5" rx="2.5" fill="#d79b34"/>
+</svg>

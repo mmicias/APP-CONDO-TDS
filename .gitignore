@@ -9,7 +9,7 @@ frontend/dist/
 frontend/android/.gradle/
 frontend/android/.idea/
 frontend/android/local.properties
-frontend/android/
+frontend/android/**/build/
 frontend/ios/App/Pods/
 frontend/ios/App/App.xcworkspace/
 .idea/
