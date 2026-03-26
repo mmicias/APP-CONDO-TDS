@@ -188,6 +188,16 @@ jobs:
           set -euo pipefail
           ./scripts/aws/deploy-ecs-services.sh
 
+      - name: Seed demo access users (staging)
+        if: steps.prep.outputs.enable_morador == 'true'
+        shell: bash
+        env:
+          ECS_CLUSTER: ${{ steps.prep.outputs.ecs_cluster }}
+          ECS_SERVICE_BACKEND: ${{ steps.prep.outputs.ecs_service_backend }}
+        run: |
+          set -euo pipefail
+          ./scripts/aws/seed-demo-access.sh
+
       - name: Summary
         shell: bash
         run: |
