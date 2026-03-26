@@ -40,6 +40,7 @@ O fluxo recomendado do time passa a ser:
 
 - `dev` como branch operacional de integracao continua
 - `CI QA` rodando em `dev`
+- `CI QA` rodando em `qa`
 - Pull Request de `dev` para `main`
 - deploy AWS de `staging` disparado pelo PR mergeado em `main`
 - PR automatico de `qa -> main` apos `CI QA` verde em `qa`, quando a workflow de promocao ja estiver presente na branch padrao
@@ -315,3 +316,7 @@ Sim, a estrategia abaixo e coerente com o projeto:
 - APP mobile local -> GitHub QA -> build oficial no GitHub -> homologacao -> pacote/release
 
 Essa e a melhor direcao para o momento atual do repositorio, porque respeita a arquitetura existente e organiza a entrega com menos risco operacional.
+Observacao operacional:
+
+- `CI QA` deve rodar em `push` para `dev`, `qa` e `feature/*`
+- `CI QA` nao deve rerodar em `push` para `main`; a validacao principal acontece no PR antes do merge
