@@ -1,5 +1,7 @@
 # Runbook de Nova Conta AWS com Terraform
 
+> Documento legado de migracao. O freeze operacional atual da demo usa `ECS/ALB` como trilha publica principal.
+
 ## Objetivo
 
 Usar Terraform como trilha principal para recriar a infraestrutura do projeto em uma conta AWS nova, com o mínimo possível de configuração manual espalhada.
@@ -339,8 +341,8 @@ Continuam manuais:
 
 Referências:
 
-- [github-actions-new-repo-bootstrap.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/github-actions-new-repo-bootstrap.md)
-- [github-vars-secrets-migration-checklist.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/github-vars-secrets-migration-checklist.md)
+- [github-actions-new-repo-bootstrap.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/legacy/migration/github-actions-new-repo-bootstrap.md)
+- [github-vars-secrets-migration-checklist.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/legacy/migration/github-vars-secrets-migration-checklist.md)
 
 ### OIDC
 
@@ -396,5 +398,5 @@ Se isso ainda não existir na conta nova, o primeiro ciclo pode usar state local
 
 - [infra/terraform/aws-ecs-alb/README.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/infra/terraform/aws-ecs-alb/README.md)
 - [infra/terraform/aws-amplify-frontend/README.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/infra/terraform/aws-amplify-frontend/README.md)
-- [github-actions-new-repo-bootstrap.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/github-actions-new-repo-bootstrap.md)
+- [github-actions-new-repo-bootstrap.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/legacy/migration/github-actions-new-repo-bootstrap.md)
 - [deploy-checklist-demo.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/deploy-checklist-demo.md)

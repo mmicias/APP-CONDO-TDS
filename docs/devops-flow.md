@@ -129,7 +129,7 @@ Depois do merge do PR em `main`, o deploy de `staging` deve ser disparado pelo p
 Checklist operacional curta:
 
 - `docs/deploy-checklist-demo.md`
-- `docs/github-actions-new-repo-bootstrap.md`
+- `docs/legacy/migration/github-actions-new-repo-bootstrap.md`
 
 ### 5. Homologacao em staging
 

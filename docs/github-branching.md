@@ -56,11 +56,15 @@ Configurar em `Settings > Branches > Branch protection rules` para a branch `mai
 - bloquear push direto
 - exigir Pull Request antes de merge
 - exigir status checks:
-  - `qa-full` (workflow `CI QA`)
-  - `Secret Scan (Gitleaks)`
-  - `Vulnerability Scan (Trivy)`
-  - `Dependency Review (PR)` quando disponivel
-  - `CodeQL (SAST)` quando habilitado
+  - `CI QA / frontend`
+  - `CI QA / smoke`
+  - `CI QA / backend`
+  - `CI QA / security`
+  - `CI QA / functional`
+  - `Security Baseline / Secret Scan (Gitleaks)`
+  - `Security Baseline / Vulnerability Scan (Trivy)`
+  - `Security Baseline / Dependency Review (PR)` quando disponivel
+  - `Security Baseline / CodeQL (SAST)` quando habilitado
 - exigir branch atualizada antes do merge
 - restringir quem pode aprovar bypass
 

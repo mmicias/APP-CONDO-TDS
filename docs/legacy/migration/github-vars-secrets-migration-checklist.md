@@ -1,5 +1,7 @@
 # Migração de Vars e Secrets para o Repo Novo
 
+> Documento legado de migracao. No freeze atual da demo, `AMPLIFY_APP_ID` nao faz parte do conjunto minimo obrigatorio para operacao publica.
+
 ## Objetivo
 
 Usar esta checklist para copiar a configuração do repositório antigo para o novo repositório:
@@ -297,6 +299,6 @@ Em repo privado, `Security Baseline` só roda `dependency-review` e `codeql` se 
 
 ## Referências
 
-- `docs/github-actions-new-repo-bootstrap.md`
+- `docs/legacy/migration/github-actions-new-repo-bootstrap.md`
 - `docs/deploy-checklist-demo.md`
 - `docs/devops-flow.md`

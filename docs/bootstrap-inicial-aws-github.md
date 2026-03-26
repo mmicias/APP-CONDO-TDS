@@ -175,8 +175,8 @@ No freeze atual, `AMPLIFY_APP_ID` deixa de ser variável obrigatória para opera
 
 Referências:
 
-- [github-actions-new-repo-bootstrap.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/github-actions-new-repo-bootstrap.md)
-- [github-vars-secrets-migration-checklist.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/github-vars-secrets-migration-checklist.md)
+- [github-actions-new-repo-bootstrap.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/legacy/migration/github-actions-new-repo-bootstrap.md)
+- [github-vars-secrets-migration-checklist.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/legacy/migration/github-vars-secrets-migration-checklist.md)
 
 ## 8. Token GitHub para Amplify/Terraform
 
@@ -243,5 +243,5 @@ Depois que este bootstrap inicial estiver pronto, o caminho certo é:
 
 Referências:
 
-- [aws-new-account-terraform-runbook.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/aws-new-account-terraform-runbook.md)
-- [github-actions-new-repo-bootstrap.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/github-actions-new-repo-bootstrap.md)
+- [aws-new-account-terraform-runbook.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/legacy/migration/aws-new-account-terraform-runbook.md)
+- [github-actions-new-repo-bootstrap.md](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/docs/legacy/migration/github-actions-new-repo-bootstrap.md)

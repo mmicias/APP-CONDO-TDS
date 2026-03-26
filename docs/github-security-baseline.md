@@ -23,7 +23,11 @@ Este projeto adota um baseline minimo de seguranca na esteira GitHub.
 ## Criterios minimos (recomendado)
 
 - Branch protection/ruleset na branch principal exigindo checks:
-  - `CI QA / qa-full`
+  - `CI QA / frontend`
+  - `CI QA / smoke`
+  - `CI QA / backend`
+  - `CI QA / security`
+  - `CI QA / functional`
   - `Security Baseline / Dependency Review (PR)`
   - `Security Baseline / Secret Scan (Gitleaks)`
   - `Security Baseline / Vulnerability Scan (Trivy)`

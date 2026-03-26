@@ -1,5 +1,7 @@
 # Bootstrap do GitHub Actions no Repo Novo
 
+> Documento legado de migracao. O freeze operacional atual da demo usa `Staging | ECS App Deploy` como trilha principal e mantem o Amplify pausado.
+
 ## Objetivo
 
 Padronizar a recriação das pipelines do projeto no repositório `mmicias/APP-CONDO-TDS`, incluindo:
@@ -15,8 +17,8 @@ Use este runbook quando o código já tiver sido publicado no repo novo e precis
 
 Complemento operacional:
 
-- `docs/github-vars-secrets-migration-checklist.md`
-- `docs/aws-new-account-terraform-runbook.md`
+- `docs/legacy/migration/github-vars-secrets-migration-checklist.md`
+- `docs/legacy/migration/aws-new-account-terraform-runbook.md`
 
 ## Topologia de pipelines
 
@@ -114,18 +116,22 @@ Configurar em `Settings -> Branches`:
 - exigir pull request
 - bloquear push direto
 - exigir status checks:
-  - `CI QA / qa-full`
-  - `Security Baseline / secret-scan`
-  - `Security Baseline / trivy-fs`
+  - `CI QA / frontend`
+  - `CI QA / smoke`
+  - `CI QA / backend`
+  - `CI QA / security`
+  - `CI QA / functional`
+  - `Security Baseline / Secret Scan (Gitleaks)`
+  - `Security Baseline / Vulnerability Scan (Trivy)`
 - se `ENABLE_GITHUB_CODEQL=true`, exigir também:
-  - `Security Baseline / dependency-review`
-  - `Security Baseline / codeql`
+  - `Security Baseline / Dependency Review (PR)`
+  - `Security Baseline / CodeQL (SAST)`
 
 #### `dev`
 
 Opcional, mas recomendado:
 
-- exigir `CI QA / qa-full`
+- exigir os checks de contexto do `CI QA`
 - bloquear push direto, se o time quiser usar PR também para integração
 
 ## Environments do GitHub

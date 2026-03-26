@@ -103,7 +103,8 @@ Será necessário:
 Hoje:
 
 - API única em ECS
-- frontend em Amplify
+- frontend público da demo em ECS/ALB
+- Amplify mantido como trilha pausada de investigação
 
 Com microserviços:
 

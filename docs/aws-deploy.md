@@ -60,8 +60,8 @@ Recomendação já assumida:
 Checklist operacional recomendada:
 
 - `docs/deploy-checklist-demo.md`
-- `docs/github-actions-new-repo-bootstrap.md`
-- `docs/aws-new-account-terraform-runbook.md`
+- `docs/legacy/migration/github-actions-new-repo-bootstrap.md`
+- `docs/legacy/migration/aws-new-account-terraform-runbook.md`
 
 ## Regra operacional correta
 

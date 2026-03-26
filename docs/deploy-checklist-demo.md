@@ -140,7 +140,7 @@ Referências de apoio:
 - `docs/homologacao-funcional.md`
 - `docs/homologacao-manual-dev.md`
 - `docs/demo.md`
-- `docs/github-actions-new-repo-bootstrap.md`
+- `docs/legacy/migration/github-actions-new-repo-bootstrap.md`
 
 ## Freeze atual
 

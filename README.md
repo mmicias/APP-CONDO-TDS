@@ -29,7 +29,8 @@ Resumo técnico:
 - mobile: Capacitor
 - deploy web:
   - API em ECS
-  - frontend em Amplify
+  - frontend publico da demo em ECS/ALB
+  - Amplify pausado para investigacao dedicada
 
 ## Entradas de login
 
@@ -109,17 +110,17 @@ Estado de referência atual:
 
 ### Staging
 
-- API:
-  - `Staging | ECS API Deploy`
-- frontend:
-  - `Staging | Amplify Frontend Deploy`
+- app completo:
+  - `Staging | ECS App Deploy`
+- frontend em Amplify:
+  - `Staging | Amplify Frontend Deploy (Paused)`
 
 ### Produção
 
-- API:
-  - `Production | ECS API Deploy`
-- frontend:
-  - `Production | Amplify Frontend Deploy`
+- app completo:
+  - `Production | ECS App Deploy`
+- frontend em Amplify:
+  - `Production | Amplify Frontend Deploy (Paused)`
 
 ## Android
 
