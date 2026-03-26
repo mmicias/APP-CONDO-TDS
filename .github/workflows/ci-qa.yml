@@ -69,8 +69,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd frontend
-          npm ci
+          WORKSPACES=frontend ./scripts/ci/install-node-workspaces.sh
 
       - name: Run frontend QA suite
         shell: bash
@@ -109,15 +108,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd frontend
-          npm ci
+          WORKSPACES=frontend ./scripts/ci/install-node-workspaces.sh
 
       - name: Install backend dependencies
         shell: bash
         run: |
           set -euo pipefail
-          cd backend
-          npm ci
+          WORKSPACES=backend ./scripts/ci/install-node-workspaces.sh
 
       - name: Prepare test env
         shell: bash
