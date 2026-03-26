@@ -10,6 +10,7 @@ Este projeto adota um baseline minimo de seguranca na esteira GitHub.
     - Em repositorio privado, habilitar com `vars.ENABLE_GITHUB_CODEQL=true`
   - `Gitleaks` em `push` e `pull_request` (segredos expostos)
   - `Trivy` em `push` e `pull_request` (vulnerabilidades `HIGH/CRITICAL`)
+    - Upload SARIF depende de Code Scanning habilitado no repo
   - `CodeQL` (SAST) para `javascript-typescript`
     - Executa automaticamente em repositorio publico
     - Em repositorio privado, habilitar com `vars.ENABLE_GITHUB_CODEQL=true`
