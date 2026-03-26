@@ -39,11 +39,16 @@ ADMIN_EMAIL="${ADMIN_EMAIL:-admin@condo.com}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-Admin@12345678}"
 TENANT_ID="${TENANT_ID:-tenant-default}"
 RUN_ADMIN_SEED="${RUN_ADMIN_SEED:-true}"
+RUN_DEMO_ACCESS_SEED="${RUN_DEMO_ACCESS_SEED:-true}"
 RUN_TERRAFORM="${RUN_TERRAFORM:-true}"
 RUN_SMOKE_TEST="${RUN_SMOKE_TEST:-true}"
 LOGIN_PORTAL="${LOGIN_PORTAL:-ADMIN}"
 LOGIN_ENDPOINT="${LOGIN_ENDPOINT:-${VITE_API_URL}/auth/login}"
 HEALTH_ENDPOINT="${HEALTH_ENDPOINT:-${VITE_API_URL}/health}"
+
+DEMO_MORADOR_EMAIL="${DEMO_MORADOR_EMAIL:-marina.moradora@condo.com}"
+DEMO_MORADOR_PASSWORD="${DEMO_MORADOR_PASSWORD:-Morador@123}"
+DEMO_ZELADOR_PASSWORD="${DEMO_ZELADOR_PASSWORD:-Zelador@123}"
 
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || {
@@ -158,8 +163,22 @@ else
   echo "[skip] RUN_ADMIN_SEED=false"
 fi
 
+if [ "$RUN_DEMO_ACCESS_SEED" = "true" ]; then
+  echo "== 7) seed de acessos demo =="
+  AWS_REGION="$AWS_REGION" \
+  ECS_CLUSTER="$ECS_CLUSTER" \
+  ECS_SERVICE_BACKEND="$ECS_SERVICE_BACKEND" \
+  TENANT_ID="$TENANT_ID" \
+  DEMO_MORADOR_EMAIL="$DEMO_MORADOR_EMAIL" \
+  DEMO_MORADOR_PASSWORD="$DEMO_MORADOR_PASSWORD" \
+  DEMO_ZELADOR_PASSWORD="$DEMO_ZELADOR_PASSWORD" \
+  ./scripts/aws/seed-demo-access.sh
+else
+  echo "[skip] RUN_DEMO_ACCESS_SEED=false"
+fi
+
 if [ "$RUN_SMOKE_TEST" = "true" ]; then
-  echo "== 7) smoke test health =="
+  echo "== 8) smoke test health =="
   health_http="$(curl -sS -o /tmp/health.out -w "%{http_code}" "$HEALTH_ENDPOINT" || true)"
   cat /tmp/health.out || true
   echo
@@ -168,7 +187,7 @@ if [ "$RUN_SMOKE_TEST" = "true" ]; then
     exit 1
   fi
 
-  echo "== 8) smoke test login admin =="
+  echo "== 9) smoke test login admin =="
   login_payload="$(jq -nc \
     --arg email "$ADMIN_EMAIL" \
     --arg password "$ADMIN_PASSWORD" \
