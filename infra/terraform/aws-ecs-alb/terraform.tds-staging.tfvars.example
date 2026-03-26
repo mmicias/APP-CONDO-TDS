@@ -1,0 +1,87 @@
+aws_region   = "us-east-1"
+project_name = "app-condo-tds"
+environment  = "staging"
+
+# Rede base
+az_count           = 2
+vpc_cidr           = "10.30.0.0/16"
+single_nat_gateway = true
+
+# Dominio recomendado para a conta nova:
+# frontend: app.tds.techuser.com.br
+# api:      api.tds.techuser.com.br
+app_domain      = "app.tds.techuser.com.br"
+api_domain      = "api.tds.techuser.com.br"
+certificate_arn = "arn:aws:acm:us-east-1:535337619866:certificate/5b2d3e2a-df8e-4321-9199-b0e9c006abf6"
+
+# Route53 pode ser habilitado depois que a hosted zone/subzone estiver pronta.
+create_route53_records    = false
+create_app_route53_record = false
+create_api_route53_record = false
+route53_zone_id           = ""
+
+# Imagens publicadas no ECR da conta nova
+backend_container_image  = "535337619866.dkr.ecr.us-east-1.amazonaws.com/app-condo-tds/backend:staging-001"
+# Ignorado quando enable_frontend_ecs = false
+frontend_container_image = "535337619866.dkr.ecr.us-east-1.amazonaws.com/app-condo-tds/frontend:staging-001"
+
+enable_frontend_ecs  = false
+backend_desired_count  = 1
+frontend_desired_count = 0
+
+enable_morador_module = true
+
+cors_origin  = "https://app.tds.techuser.com.br"
+frontend_url = "https://app.tds.techuser.com.br"
+
+backend_extra_environment = {
+  MAIL_MODE                   = "ses"
+  MAIL_FROM                   = "no-reply@techuser.com.br"
+  BODY_SIZE_LIMIT             = "2mb"
+  MAX_ANUNCIO_UPLOAD_SIZE     = "10485760"
+  MAX_OCCORRENCIA_UPLOAD_SIZE = "52428800"
+  ENABLE_CAMERA_MODULE        = "false"
+  CAMERA_GATEWAY_BASE_URL     = ""
+  CAMERA_STREAM_MODE          = "hls"
+  CAMERA_STREAM_TOKEN_TTL     = "60s"
+  CAMERA_CONNECT_TIMEOUT_MS   = "5000"
+  CAMERA_VENDOR_DEFAULT       = "intelbras"
+}
+
+backend_secret_arns = {
+  DATABASE_URL = "arn:aws:ssm:us-east-1:535337619866:parameter/app-condo-tds/staging/backend/DATABASE_URL"
+  JWT_SECRET   = "arn:aws:ssm:us-east-1:535337619866:parameter/app-condo-tds/staging/backend/JWT_SECRET"
+  MAIL_HOST    = "arn:aws:ssm:us-east-1:535337619866:parameter/app-condo-tds/staging/backend/MAIL_HOST"
+  MAIL_PORT    = "arn:aws:ssm:us-east-1:535337619866:parameter/app-condo-tds/staging/backend/MAIL_PORT"
+  MAIL_USER    = "arn:aws:ssm:us-east-1:535337619866:parameter/app-condo-tds/staging/backend/MAIL_USER"
+  MAIL_PASS    = "arn:aws:ssm:us-east-1:535337619866:parameter/app-condo-tds/staging/backend/MAIL_PASS"
+}
+
+extra_ssm_parameter_arns = []
+push_topic_arns          = ["*"]
+
+db_name                        = "appdb"
+db_username                    = "appadmin"
+db_password                    = "CHANGE_ME_STRONG_DB_PASSWORD"
+db_engine_version              = "16.3"
+db_instance_class              = "db.t3.micro"
+db_allocated_storage           = 20
+db_max_allocated_storage       = 20
+db_multi_az                    = false
+db_backup_retention_days       = 0
+db_deletion_protection         = false
+db_skip_final_snapshot         = true
+db_enable_performance_insights = false
+
+media_bucket_name          = "app-condo-tds-staging-atividade-midias"
+media_bucket_force_destroy = false
+activity_retention_days    = 30
+
+logs_retention_days     = 30
+alb_deletion_protection = true
+
+tags = {
+  Owner      = "mmicias"
+  CostCenter = "condo-saas"
+  Compliance = "lgpd"
+}

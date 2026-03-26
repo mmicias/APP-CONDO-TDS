@@ -64,13 +64,9 @@ Configurar no ambiente `staging` do GitHub:
 Executar `workflow_dispatch` com:
 - `enable_morador_module=false` (Onda 1)
 
-Para operar suspensão/retomada do ambiente `staging`, usar o workflow:
-- `.github/workflows/staging-suspend-resume.yml`
-
-Inputs do `workflow_dispatch`:
-- `action=start` ou `action=stop`
-- `stop_rds=true` para parar/iniciar o RDS junto com a operação
-- `wait_for_ready=true` para aguardar estabilização do ambiente
+Para operar suspensão/retomada do ambiente `staging`, usar os scripts locais:
+- `scripts/aws/stop-staging.sh`
+- `scripts/aws/start-staging.sh`
 
 ## 5. Criterio de saida da fase
 

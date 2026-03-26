@@ -7,7 +7,7 @@ import { NotificacaoOcorrenciaService } from './services/notificacao-ocorrencia.
 
 type OcorrenciaActor = {
   id: string;
-  role: 'ADMIN' | 'MORADOR' | 'ZELADOR';
+  role: 'ADMIN' | 'SINDICO_PROFISSIONAL' | 'MORADOR' | 'ZELADOR';
 };
 
 @Injectable()
@@ -53,7 +53,7 @@ export class OcorrenciasService {
       },
     });
 
-    if (actor.role === 'MORADOR' || actor.role === 'ADMIN') {
+    if (actor.role === 'MORADOR' || actor.role === 'ADMIN' || actor.role === 'SINDICO_PROFISSIONAL') {
       await this.notificacaoService.notificarOcorrenciaCriada({
         tenantId: data.tenantId,
         ocorrencia: {
@@ -90,7 +90,7 @@ export class OcorrenciasService {
     tenantId: string,
     atendenteId?: string,
     observacaoAtendimento?: string,
-    atendenteRole?: 'ADMIN' | 'ZELADOR' | 'MORADOR',
+    atendenteRole?: 'ADMIN' | 'SINDICO_PROFISSIONAL' | 'ZELADOR' | 'MORADOR',
   ) {
     const existing = await this.prisma.ocorrencia.findFirst({ where: { id, tenantId } });
     if (!existing) {
@@ -143,7 +143,7 @@ export class OcorrenciasService {
       data,
     });
 
-    if (atendenteRole === 'ADMIN' || atendenteRole === 'ZELADOR') {
+    if (atendenteRole === 'ADMIN' || atendenteRole === 'SINDICO_PROFISSIONAL' || atendenteRole === 'ZELADOR') {
       await this.notificacaoService.notificarStatusAtualizado({
         tenantId,
         ocorrencia: {

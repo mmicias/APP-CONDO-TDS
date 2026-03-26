@@ -29,7 +29,8 @@ Resumo técnico:
 - mobile: Capacitor
 - deploy web:
   - API em ECS
-  - frontend em Amplify
+  - frontend publico da demo em ECS/ALB
+  - Amplify pausado para investigacao dedicada
 
 ## Entradas de login
 
@@ -41,7 +42,10 @@ Resumo técnico:
   - `Síndico` e `Zelador`
 - Administrativo:
   - `/administrativo/login`
-  - `Administrador` e `Plataforma`
+  - `Administrador profissional`
+- Plataforma:
+  - `/plataforma/login`
+  - `Plataforma`
 
 ## Módulos principais
 
@@ -106,17 +110,13 @@ Estado de referência atual:
 
 ### Staging
 
-- API:
-  - `Staging | ECS API Deploy`
-- frontend:
-  - `Staging | Amplify Frontend Deploy`
+- app completo:
+  - `Staging | ECS App Deploy`
 
 ### Produção
 
-- API:
-  - `Production | ECS API Deploy`
-- frontend:
-  - `Production | Amplify Frontend Deploy`
+- app completo:
+  - `Production | ECS App Deploy`
 
 ## Android
 
@@ -128,12 +128,22 @@ Workflow:
 
 - estado atual:
   - `docs/current-status.md`
+- demo:
+  - `docs/demo.md`
 - arquitetura:
   - `docs/architecture.md`
 - deploy:
   - `docs/aws-deploy.md`
+- fluxo DevOps:
+  - `docs/devops-flow.md`
+- branching e release:
+  - `docs/github-branching.md`
 - QA:
   - `docs/qa-local.md`
+- homologação funcional:
+  - `docs/homologacao-funcional.md`
+- homologação manual local:
+  - `docs/homologacao-manual-dev.md`
 - mobile:
   - `docs/mobile.md`
 - estrutura:
@@ -155,14 +165,8 @@ O streaming real depende de gateway local e integração com DVR/NVR.
 
 ## Apresentações e materiais
 
-Subdomínio:
+Esse material saiu da trilha ativa do repositório e ficou como acervo legado.
 
-- `https://presentations.techuser.com.br`
+Referência:
 
-Publicação:
-
-- `Presentations | Publish Static Materials`
-
-Proteção:
-
-- `Presentations | Configure Basic Auth`
+- `docs/legacy/presentations/`

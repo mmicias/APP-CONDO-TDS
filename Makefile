@@ -4,7 +4,7 @@ ENV_FILE_TEST ?= .env.test
 COMPOSE_DEV := docker compose --env-file $(ENV_FILE) -f docker-compose.dev.yml
 COMPOSE_TEST := docker compose --env-file $(ENV_FILE_TEST) -f docker-compose.test.yml
 
-.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-ui-login qa-lazer qa-camera qa-predeploy qa-predeploy-docker test-user qa-full docs-serve mobile-prepare-android mobile-prepare-all mobile-build-android-release
+.PHONY: help dev-up dev-down dev-logs dev-migrate dev-seed test-up test-down test-logs test-migrate test-seed qa qa-crud qa-regression qa-security qa-all qa-onda1 qa-otp qa-ui qa-ui-login qa-lazer qa-camera qa-smoke qa-frontend qa-backend qa-functional qa-predeploy qa-predeploy-docker test-user qa-full docs-serve mobile-prepare-android mobile-prepare-all mobile-build-android-release
 
 help:
 	@echo "Targets disponiveis:"
@@ -30,9 +30,13 @@ help:
 	@echo "  make qa-ui-login  # valida contrato da tela de login e modulo de tema"
 	@echo "  make qa-lazer     # valida contrato e fluxo base do modulo de lazer"
 	@echo "  make qa-camera    # valida contrato estatico do modulo de cameras"
+	@echo "  make qa-smoke     # valida saude geral, rotas base, login admin e build/typecheck"
+	@echo "  make qa-frontend  # valida contratos e build do frontend"
+	@echo "  make qa-backend   # valida fluxos principais de API/backend"
+	@echo "  make qa-functional# valida fluxos integrados da demo"
 	@echo "  make qa-predeploy # executa bateria completa pre-deploy"
 	@echo "  make qa-predeploy-docker # executa bateria pre-deploy dentro da rede docker de teste"
-	@echo "  make qa-full      # cria usuario sistemico e roda QA base"
+	@echo "  make qa-full      # executa smoke, frontend, backend, seguranca e funcional"
 	@echo "  make docs-serve   # serve docs localmente em http://localhost:8090"
 	@echo "  make mobile-prepare-android   # prepara frontend para Android (Capacitor)"
 	@echo "  make mobile-prepare-all       # prepara frontend para Android e iOS (Capacitor)"
@@ -51,7 +55,8 @@ dev-migrate:
 	$(COMPOSE_DEV) exec -T backend npx prisma migrate deploy
 
 dev-seed:
-	$(COMPOSE_DEV) exec -T backend npx ts-node prisma/seed.ts
+	$(COMPOSE_DEV) exec -T backend npx prisma generate
+	$(COMPOSE_DEV) exec -T backend npx ts-node --transpile-only prisma/seed.ts
 
 test-up:
 	$(COMPOSE_TEST) up -d --build
@@ -66,7 +71,8 @@ test-migrate:
 	$(COMPOSE_TEST) exec -T backend npx prisma migrate deploy
 
 test-seed:
-	$(COMPOSE_TEST) exec -T backend npx ts-node prisma/seed.ts
+	$(COMPOSE_TEST) exec -T backend npx prisma generate
+	$(COMPOSE_TEST) exec -T backend npx ts-node --transpile-only prisma/seed.ts
 
 test-user:
 	./scripts/create-system-test-user.sh
@@ -103,13 +109,25 @@ qa-lazer:
 qa-camera:
 	./scripts/qa-camera-module.sh
 
+qa-smoke:
+	./scripts/qa-smoke.sh
+
+qa-frontend:
+	./scripts/qa-frontend.sh
+
+qa-backend:
+	./scripts/qa-backend.sh
+
+qa-functional:
+	./scripts/qa-functional.sh
+
 qa-predeploy:
 	./scripts/qa-predeploy.sh
 
 qa-predeploy-docker:
 	./scripts/qa-docker-runner.sh
 
-qa-full: test-user qa
+qa-full: qa-smoke qa-frontend qa-backend qa-security qa-functional
 
 docs-serve:
 	python3 -m http.server 8090 --directory docs

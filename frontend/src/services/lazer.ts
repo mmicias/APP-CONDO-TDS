@@ -2,13 +2,28 @@ import api from './api';
 
 export type StatusPiscina = 'LIVRE' | 'MANUTENCAO' | 'LIMPEZA';
 export type StatusReservaEspacoLazer = 'AGENDADA' | 'CANCELADA';
+export type TipoAreaComumLazer = 'RESERVAVEL' | 'PISCINA' | 'SERVICO' | 'OUTRA';
+
+export const AREA_COMUM_TYPE_LABELS: Record<TipoAreaComumLazer, string> = {
+  RESERVAVEL: 'Reservável',
+  PISCINA: 'Piscina',
+  SERVICO: 'Serviço',
+  OUTRA: 'Outra',
+};
 
 export interface AreaComumLazerRecord {
   id: string;
   tenantId: string;
   slug: string;
   nome: string;
+  tipo: TipoAreaComumLazer;
+  tipoLabel: string;
   descricao?: string | null;
+  localizacao?: string | null;
+  horarioFuncionamento?: string | null;
+  orientacoesUso?: string | null;
+  capacidadeMaxima?: number | null;
+  permiteReserva: boolean;
   ativo: boolean;
   ordemExibicao: number;
   createdAt: string;
@@ -74,13 +89,38 @@ export interface CreateReservaLazerInput {
 
 export interface CreateAreaComumLazerInput {
   nome: string;
+  tipo?: TipoAreaComumLazer;
   descricao?: string;
+  localizacao?: string;
+  horarioFuncionamento?: string;
+  orientacoesUso?: string;
+  capacidadeMaxima?: number;
+  permiteReserva?: boolean;
+}
+
+export interface CondominioLocationOption {
+  value: string;
+  label: string;
 }
 
 export interface UpdateAreaComumLazerInput {
   nome?: string;
+  tipo?: TipoAreaComumLazer;
   descricao?: string;
+  localizacao?: string;
+  horarioFuncionamento?: string;
+  orientacoesUso?: string;
+  capacidadeMaxima?: number;
+  permiteReserva?: boolean;
   ativo?: boolean;
+}
+
+export function isPoolArea(area: Pick<AreaComumLazerRecord, 'tipo'>) {
+  return area.tipo === 'PISCINA';
+}
+
+export function areaAllowsReservation(area: Pick<AreaComumLazerRecord, 'permiteReserva'>) {
+  return area.permiteReserva;
 }
 
 export const LazerService = {
@@ -98,6 +138,11 @@ export const LazerService = {
 
   listarAreasComuns: (params?: ListAreasComunsLazerParams) =>
     api.get<AreaComumLazerRecord[]>('/lazer/areas-comuns', { params }),
+
+  listarLocaisCondominio: (tenantId?: string) =>
+    api.get<CondominioLocationOption[]>('/lazer/locais-condominio', {
+      params: tenantId ? { tenantId } : undefined,
+    }),
 
   criarAreaComum: (input: CreateAreaComumLazerInput, tenantId?: string) =>
     api.post<AreaComumLazerRecord>('/lazer/areas-comuns', input, {

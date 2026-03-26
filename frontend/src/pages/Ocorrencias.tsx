@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { getHomeRouteForRole } from '../utils/access';
+import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
 import { useBackOrFallback } from '../utils/navigation';
 import {
   ALLOWED_MESSAGES,
@@ -18,11 +18,29 @@ import {
   Film, X, Mic, Paperclip
 } from 'lucide-react';
 
+type OcorrenciaStatusFilter = 'TODOS' | 'ABERTO' | 'EM_ANDAMENTO' | 'RESOLVIDO';
+
+const STATUS_FILTER_OPTIONS: Array<{ value: OcorrenciaStatusFilter; label: string }> = [
+  { value: 'TODOS', label: 'Todas' },
+  { value: 'ABERTO', label: 'Abertas' },
+  { value: 'EM_ANDAMENTO', label: 'Em andamento' },
+  { value: 'RESOLVIDO', label: 'Resolvidas' },
+];
+
+const normalizeStatusFilter = (value: string | null): OcorrenciaStatusFilter => {
+  if (value === 'ABERTO' || value === 'EM_ANDAMENTO' || value === 'RESOLVIDO') {
+    return value;
+  }
+  return 'TODOS';
+};
+
 export const Ocorrencias = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: isAdminLikeRole(user?.role) });
+  const isOperationalScope = isAdminLikeRole(user?.role) || user?.role === 'ZELADOR';
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [statusFilter, setStatusFilter] = useState<OcorrenciaStatusFilter>(() => normalizeStatusFilter(searchParams.get('status')));
   
   const [lista, setLista] = useState([]);
   const [arquivo, setArquivo] = useState<File | null>(null);
@@ -46,6 +64,10 @@ export const Ocorrencias = () => {
   };
 
   useEffect(() => { loadData(); }, []);
+
+  useEffect(() => {
+    setStatusFilter(normalizeStatusFilter(searchParams.get('status')));
+  }, [searchParams]);
 
   useEffect(() => {
     let eventSource: EventSource | null = null;
@@ -121,6 +143,34 @@ export const Ocorrencias = () => {
     } finally {
       setStatusLoadingId(null);
     }
+  };
+
+  const ocorrenciasFiltradas = useMemo(() => {
+    if (statusFilter === 'TODOS') return lista;
+    return lista.filter((item: any) => item.status === statusFilter);
+  }, [lista, statusFilter]);
+
+  const statusCounts = useMemo(
+    () => ({
+      TODAS: lista.length,
+      ABERTO: lista.filter((item: any) => item.status === 'ABERTO').length,
+      EM_ANDAMENTO: lista.filter((item: any) => item.status === 'EM_ANDAMENTO').length,
+      RESOLVIDO: lista.filter((item: any) => item.status === 'RESOLVIDO').length,
+    }),
+    [lista],
+  );
+
+  const handleStatusFilterChange = (nextFilter: OcorrenciaStatusFilter) => {
+    setStatusFilter(nextFilter);
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (nextFilter === 'TODOS') {
+      nextParams.delete('status');
+    } else {
+      nextParams.set('status', nextFilter);
+    }
+
+    setSearchParams(nextParams, { replace: true });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -218,14 +268,17 @@ export const Ocorrencias = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="app-page-shell">
+      <div className="app-page-container">
         
-        <header className="mb-8 flex items-center gap-4">
-          <button onClick={goBack} className="p-2 bg-white rounded-xl shadow-sm hover:text-blue-600 transition-all">
+        <header className="app-page-header-card mb-8 flex items-center gap-4">
+          <button onClick={goBack} className="app-page-back-button">
             <ArrowLeft size={20} />
           </button>
-          <h1 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Ocorrências</h1>
+          <div className="min-w-0">
+            <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Atendimento do Condomínio</p>
+            <h1 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Ocorrências</h1>
+          </div>
           <span
             className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${
               realtimeConnected ? 'bg-green-100 text-green-700' : 'bg-slate-200 text-slate-600'
@@ -235,8 +288,45 @@ export const Ocorrencias = () => {
           </span>
         </header>
 
+        <section className="mb-6 rounded-[1.8rem] border border-slate-100 bg-white p-4 shadow-sm">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Filtro de status</p>
+              <h2 className="mt-1 text-sm font-black text-slate-800">Selecione a fila que deseja acompanhar</h2>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {STATUS_FILTER_OPTIONS.map((option) => {
+                const isActive = statusFilter === option.value;
+                const count =
+                  option.value === 'TODOS'
+                    ? statusCounts.TODAS
+                    : option.value === 'ABERTO'
+                      ? statusCounts.ABERTO
+                      : option.value === 'EM_ANDAMENTO'
+                        ? statusCounts.EM_ANDAMENTO
+                        : statusCounts.RESOLVIDO;
+
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => handleStatusFilterChange(option.value)}
+                    className={`rounded-full border px-4 py-2 text-xs font-black transition-all ${
+                      isActive
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {option.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         {user?.role === 'MORADOR' && (
-          <section className="bg-white rounded-[2rem] p-6 shadow-sm mb-10 border border-slate-100">
+          <section className="app-page-section mb-10 rounded-[2rem] border-slate-100 p-6">
             <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div>
@@ -246,7 +336,7 @@ export const Ocorrencias = () => {
                     type="text"
                     maxLength={FIELD_LIMITS.titulo}
                     placeholder="Título"
-                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500"
+                    className="app-field-control-soft rounded-xl p-4"
                     value={form.titulo}
                     onChange={e => updateField('titulo', e.target.value, FIELD_LIMITS.titulo, sanitizeText, ALLOWED_MESSAGES.texto)}
                   />
@@ -259,7 +349,7 @@ export const Ocorrencias = () => {
                     type="text"
                     maxLength={FIELD_LIMITS.local}
                     placeholder="Local"
-                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500"
+                    className="app-field-control-soft rounded-xl p-4"
                     value={form.local}
                     onChange={e => updateField('local', e.target.value, FIELD_LIMITS.local, sanitizeLocation, ALLOWED_MESSAGES.apto)}
                   />
@@ -271,7 +361,7 @@ export const Ocorrencias = () => {
                     required
                     maxLength={FIELD_LIMITS.descricaoMedia}
                     placeholder="Descrição..."
-                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 h-28"
+                    className="app-field-control-soft h-28 rounded-xl p-4"
                     value={form.descricao}
                     onChange={e => updateField('descricao', e.target.value, FIELD_LIMITS.descricaoMedia, sanitizeText, ALLOWED_MESSAGES.texto)}
                   />
@@ -285,11 +375,11 @@ export const Ocorrencias = () => {
                   {preview ? (
                     <div className="w-full h-full relative">
                       {renderMedia(preview, true)}
-                      <button type="button" onClick={() => {setPreview(null); setArquivo(null)}} className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full shadow-lg z-10"><X size={16}/></button>
+                      <button type="button" onClick={() => {setPreview(null); setArquivo(null)}} className="absolute top-2 right-2 z-10 rounded-full bg-red-500 p-1.5 text-white shadow-lg"><X size={16}/></button>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 gap-2 p-4 w-full">
-                      <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-slate-100 hover:bg-blue-50 transition-all">
+                      <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center justify-center rounded-xl border border-slate-100 bg-white p-3 transition-all hover:bg-blue-50">
                         <Camera size={24} className="text-slate-400" />
                         <span className="text-[9px] font-bold mt-2 uppercase">Capturar evidência</span>
                         <span className="text-[10px] font-medium mt-1 text-slate-500 text-center">
@@ -300,15 +390,21 @@ export const Ocorrencias = () => {
                   )}
                   <input ref={fileInputRef} type="file" className="hidden" accept="image/*,video/*,audio/*" capture="environment" onChange={handleFileChange} />
                 </div>
-                <button type="submit" className="w-full bg-blue-600 text-white py-4 rounded-xl font-black uppercase tracking-widest hover:bg-blue-700 shadow-lg shadow-blue-100 transition-all">Publicar</button>
+                <button type="submit" className="app-page-primary-button w-full rounded-xl py-4 uppercase tracking-widest">Publicar</button>
               </div>
             </form>
           </section>
         )}
 
         <div className="space-y-6">
-          {lista.map((item: any) => (
-            <div key={item.id} className="bg-white rounded-[2rem] overflow-hidden shadow-sm border border-slate-100 flex flex-col md:flex-row h-auto md:h-64">
+          {ocorrenciasFiltradas.length === 0 && (
+            <div className="app-page-empty-state rounded-[2rem] bg-white text-slate-400">
+              Nenhuma ocorrência encontrada para o filtro selecionado.
+            </div>
+          )}
+
+          {ocorrenciasFiltradas.map((item: any) => (
+            <div key={item.id} className="app-page-section flex h-auto flex-col overflow-hidden rounded-[2rem] border-slate-100 md:h-64 md:flex-row">
               
               {/* ÁREA DA MÍDIA (CARD ANTIGO E NOVO) */}
               <div className="w-full md:w-80 h-56 md:h-full bg-slate-900 shrink-0 flex items-center justify-center overflow-hidden border-r border-slate-50">
@@ -358,7 +454,7 @@ export const Ocorrencias = () => {
                   )}
                 </div>
 
-                {(user?.role === 'ADMIN' || user?.role === 'ZELADOR') && (
+                {isOperationalScope && (
                   <div className="mt-4 pt-4 border-t border-slate-50">
                     <div className="grid grid-cols-1 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)] gap-3 lg:gap-4 items-start">
                       <div className="space-y-2">

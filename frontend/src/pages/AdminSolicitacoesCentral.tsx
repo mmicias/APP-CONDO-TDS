@@ -12,7 +12,7 @@ import {
 import api from '../services/api';
 import { EstoqueService } from '../services/estoque';
 import { useAuth } from '../context/AuthContext';
-import { getHomeRouteForRole } from '../utils/access';
+import { getHomeRouteForRole, isAdminLikeRole } from '../utils/access';
 import { FEATURE_ESTOQUE_MODULE } from '../utils/features';
 import { useBackOrFallback } from '../utils/navigation';
 
@@ -30,8 +30,8 @@ type CentralCard = {
 
 export const AdminSolicitacoesCentral = () => {
   const { user } = useAuth();
-  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
-  const isOperationalAuthority = user?.role === 'ADMIN';
+  const goBack = useBackOrFallback(getHomeRouteForRole(user?.role), { preferFallback: true });
+  const isOperationalAuthority = isAdminLikeRole(user?.role);
   const [loading, setLoading] = useState(true);
   const [cards, setCards] = useState<CentralCard[]>([]);
 
@@ -131,18 +131,19 @@ export const AdminSolicitacoesCentral = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div className="app-page-shell">
+      <div className="app-page-container">
+        <header className="app-page-header-card flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={goBack}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-100"
+              className="app-page-back-button"
             >
               <ArrowLeft size={18} />
             </button>
             <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Operação Administrativa</p>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Central de Solicitações</h1>
               <p className="text-sm text-slate-500">
                 Separei os fluxos operacionais por contexto para evitar mistura com gestão de usuários.
@@ -151,7 +152,7 @@ export const AdminSolicitacoesCentral = () => {
           </div>
         </header>
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="app-page-section p-5">
           <div className="flex items-start gap-3">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-slate-700">
               <ClipboardList size={20} />
@@ -171,7 +172,7 @@ export const AdminSolicitacoesCentral = () => {
             const Icon = card.icon;
 
             return (
-              <article key={card.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+              <article key={card.id} className="app-page-section p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl border ${card.accentClass}`}>
                     <Icon size={20} />
@@ -190,7 +191,7 @@ export const AdminSolicitacoesCentral = () => {
                 <div className="mt-5">
                   <Link
                     to={card.route}
-                    className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700 transition-all hover:bg-slate-100"
+                    className="app-page-secondary-button px-4 py-2"
                   >
                     Acessar fluxo
                     <ArrowRight size={15} />

@@ -18,10 +18,12 @@ route53_zone_id     = "Z1234567890ABC"
 
 # Imagens publicadas no ECR
 backend_container_image  = "123456789012.dkr.ecr.us-east-1.amazonaws.com/app-condo-darly/backend:staging-001"
+# Ignorado quando enable_frontend_ecs = false
 frontend_container_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/app-condo-darly/frontend:staging-001"
 
+enable_frontend_ecs  = false
 backend_desired_count  = 2
-frontend_desired_count = 2
+frontend_desired_count = 0
 
 # Onda 1: Admin/Zelador ativos, Morador em dark launch
 enable_morador_module = false

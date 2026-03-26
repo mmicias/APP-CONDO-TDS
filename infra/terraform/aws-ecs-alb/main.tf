@@ -202,6 +202,8 @@ resource "aws_cloudwatch_log_group" "backend" {
 }
 
 resource "aws_cloudwatch_log_group" "frontend" {
+  count = var.enable_frontend_ecs ? 1 : 0
+
   name              = "/ecs/${local.name_prefix}/frontend"
   retention_in_days = var.logs_retention_days
 }
@@ -240,6 +242,8 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_security_group" "frontend" {
+  count = var.enable_frontend_ecs ? 1 : 0
+
   name        = "${local.resource_prefix}-front-sg"
   description = "Frontend ECS security group"
   vpc_id      = aws_vpc.this.id
@@ -393,9 +397,27 @@ resource "aws_lb_listener" "https" {
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = var.certificate_arn
 
-  default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.frontend.arn
+  dynamic "default_action" {
+    for_each = var.enable_frontend_ecs ? [1] : []
+
+    content {
+      type             = "forward"
+      target_group_arn = aws_lb_target_group.frontend.arn
+    }
+  }
+
+  dynamic "default_action" {
+    for_each = var.enable_frontend_ecs ? [] : [1]
+
+    content {
+      type = "fixed-response"
+
+      fixed_response {
+        content_type = "text/plain"
+        message_body = "Frontend served outside ECS."
+        status_code  = "404"
+      }
+    }
   }
 }
 
@@ -416,7 +438,7 @@ resource "aws_lb_listener_rule" "api_host" {
 }
 
 resource "aws_route53_record" "frontend" {
-  count = (var.create_route53_records || var.create_app_route53_record) ? 1 : 0
+  count = (var.enable_frontend_ecs && (var.create_route53_records || var.create_app_route53_record)) ? 1 : 0
 
   zone_id = var.route53_zone_id
   name    = var.app_domain
@@ -669,6 +691,8 @@ resource "aws_iam_role" "backend_task" {
 }
 
 resource "aws_iam_role" "frontend_task" {
+  count = var.enable_frontend_ecs ? 1 : 0
+
   name               = "${local.resource_prefix}-frontend-task-role"
   assume_role_policy = data.aws_iam_policy_document.ecs_task_execution_assume_role.json
 }
@@ -753,13 +777,15 @@ resource "aws_ecs_task_definition" "backend" {
 }
 
 resource "aws_ecs_task_definition" "frontend" {
+  count = var.enable_frontend_ecs ? 1 : 0
+
   family                   = "${local.name_prefix}-frontend"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = tostring(var.frontend_cpu)
   memory                   = tostring(var.frontend_memory)
   execution_role_arn       = aws_iam_role.ecs_execution.arn
-  task_role_arn            = aws_iam_role.frontend_task.arn
+  task_role_arn            = aws_iam_role.frontend_task[0].arn
 
   container_definitions = jsonencode([
     {
@@ -776,7 +802,7 @@ resource "aws_ecs_task_definition" "frontend" {
       logConfiguration = {
         logDriver = "awslogs"
         options = {
-          awslogs-group         = aws_cloudwatch_log_group.frontend.name
+          awslogs-group         = aws_cloudwatch_log_group.frontend[0].name
           awslogs-region        = data.aws_region.current.name
           awslogs-stream-prefix = "ecs"
         }
@@ -818,9 +844,11 @@ resource "aws_ecs_service" "backend" {
 }
 
 resource "aws_ecs_service" "frontend" {
+  count = var.enable_frontend_ecs ? 1 : 0
+
   name            = "${local.name_prefix}-frontend-svc"
   cluster         = aws_ecs_cluster.this.id
-  task_definition = aws_ecs_task_definition.frontend.arn
+  task_definition = aws_ecs_task_definition.frontend[0].arn
   desired_count   = var.frontend_desired_count
   launch_type     = "FARGATE"
 
@@ -829,7 +857,7 @@ resource "aws_ecs_service" "frontend" {
 
   network_configuration {
     subnets          = aws_subnet.private_app[*].id
-    security_groups  = [aws_security_group.frontend.id]
+    security_groups  = [aws_security_group.frontend[0].id]
     assign_public_ip = false
   }
 

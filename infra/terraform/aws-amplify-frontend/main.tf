@@ -34,11 +34,52 @@ locals {
   }
 }
 
+data "aws_caller_identity" "current" {}
+
+data "aws_iam_policy_document" "amplify_assume_role" {
+  statement {
+    effect = "Allow"
+
+    principals {
+      type        = "Service"
+      identifiers = [
+        "amplify.amazonaws.com",
+        "amplify.${var.aws_region}.amazonaws.com",
+      ]
+    }
+
+    actions = ["sts:AssumeRole"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:amplify:${var.aws_region}:${data.aws_caller_identity.current.account_id}:apps/*"]
+    }
+  }
+}
+
+resource "aws_iam_role" "amplify_service" {
+  name               = "${local.name_prefix}-amplify-service-role"
+  assume_role_policy = data.aws_iam_policy_document.amplify_assume_role.json
+}
+
+resource "aws_iam_role_policy_attachment" "amplify_admin" {
+  role       = aws_iam_role.amplify_service.name
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess-Amplify"
+}
+
 resource "aws_amplify_app" "frontend" {
-  name         = "${local.name_prefix}-frontend"
-  repository   = var.repository_url
-  access_token = var.github_access_token
-  platform     = "WEB"
+  name                 = "${local.name_prefix}-frontend"
+  repository           = var.repository_url
+  access_token         = var.github_access_token
+  iam_service_role_arn = aws_iam_role.amplify_service.arn
+  platform             = "WEB"
 
   enable_branch_auto_build    = var.enable_auto_build
   enable_branch_auto_deletion = true

@@ -673,17 +673,17 @@ flowchart TD
         <span class="index">Diagrama 16</span>
         <h2>Modulo areas - Cadastro de areas comuns</h2>
       </div>
-      <p class="desc">ADMIN gerencia cadastro e moradores consultam a lista.</p>
+      <p class="desc">Fluxo legado de compatibilidade. O cadastro principal agora vive em <code>/lazer/areas-comuns</code>, e <code>/areas</code> funciona como alias para a mesma fonte de dados.</p>
       <pre class="mermaid">
 flowchart TD
     A[Admin] --> B[POST /areas]
-    B --> C[Cria area]
+    B --> C[Alias para POST /lazer/areas-comuns]
 
     D[Morador/Admin] --> E[GET /areas]
-    E --> F[Retorna areas cadastradas]
+    E --> F[Alias para GET /lazer/areas-comuns]
 
     G[Admin] --> H[DELETE /areas/:id]
-    H --> I[Remove area]
+    H --> I[Desativa area comum no cadastro principal]
       </pre>
     </section>
 
@@ -692,14 +692,14 @@ flowchart TD
         <span class="index">Diagrama 17</span>
         <h2>Modulo transparencia - Publicacoes oficiais</h2>
       </div>
-      <p class="desc">ADMIN publica registros e moradores acompanham a transparencia do condominio.</p>
+      <p class="desc">Fluxo legado de compatibilidade. Novas publicacoes oficiais convergem para o mural de comunicados, e <code>/transparencia</code> permanece como alias historico sem tabela propria.</p>
       <pre class="mermaid">
 flowchart TD
     A[Admin] --> B[POST /transparencia]
-    B --> C[Cria registro de transparencia]
+    B --> C[Cria comunicado oficial compativel]
 
     D[Morador/Admin] --> E[GET /transparencia]
-    E --> F[Lista registros]
+    E --> F[Lista publicacoes consolidadas em Comunicados]
       </pre>
       <p class="footer-note">Arquivo complementar: <code>docs/architecture.md</code></p>
     </section>

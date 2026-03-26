@@ -1,43 +1,72 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CreateAreaDto } from './dto/create-area.dto';
-import { PrismaService } from '../../database/prisma.service';
+import { LazerService } from '../lazer/lazer.service';
+
+type AuthUser = {
+  sub: string;
+  role: string;
+  tenantId: string;
+};
 
 @Injectable()
 export class AreasService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly lazerService: LazerService) {}
 
-  async create(dto: CreateAreaDto, tenantId: string) {
-    try {
-      return await this.prisma.area.create({
-        data: {
-          tenantId,
-          nome: dto.nome,
-          descricao: dto.descricao,
-        },
-      });
-    } catch (error) {
-      if (error.code === 'P2002') {
-        throw new ConflictException('Já existe uma área com esse nome.');
-      }
-      throw error;
-    }
+  async create(user: AuthUser, dto: CreateAreaDto) {
+    const created = await this.lazerService.createAreaComum(user, dto);
+    return this.toLegacyAreaResponse(created);
   }
 
-  async findAll(tenantId: string) {
-    return this.prisma.area.findMany({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
+  async findAll(user: AuthUser) {
+    const areas = await this.lazerService.listAreasComuns(user, {
+      includeInactive: this.canManageLegacyAreaAlias(user.role),
+      tenantId: user.tenantId,
     });
+    return areas.map((area) => this.toLegacyAreaResponse(area));
   }
 
-  async remove(id: string, tenantId: string) {
-    const existing = await this.prisma.area.findFirst({ where: { id, tenantId } });
-    if (!existing) {
-      throw new NotFoundException('Área não encontrada');
-    }
+  async remove(user: AuthUser, id: string) {
+    const updated = await this.lazerService.updateAreaComum(user, id, { ativo: false });
+    return this.toLegacyAreaResponse(updated);
+  }
 
-    return this.prisma.area.delete({
-      where: { id },
-    });
+  private canManageLegacyAreaAlias(role: string) {
+    const normalizedRole = String(role || '').trim().toUpperCase();
+    return normalizedRole === 'ADMIN' || normalizedRole === 'SINDICO_PROFISSIONAL' || normalizedRole === 'SUPER_ADMIN';
+  }
+
+  private toLegacyAreaResponse(area: {
+    id: string;
+    tenantId: string;
+    nome: string;
+    tipo?: string;
+    descricao?: string | null;
+    localizacao?: string | null;
+    horarioFuncionamento?: string | null;
+    orientacoesUso?: string | null;
+    capacidadeMaxima?: number | null;
+    permiteReserva?: boolean;
+    createdAt: Date | string;
+    updatedAt: Date | string;
+    ativo?: boolean;
+    slug?: string;
+  }) {
+    return {
+      id: area.id,
+      tenantId: area.tenantId,
+      nome: area.nome,
+      tipo: area.tipo || 'OUTRA',
+      descricao: area.descricao || null,
+      localizacao: area.localizacao || null,
+      horarioFuncionamento: area.horarioFuncionamento || null,
+      orientacoesUso: area.orientacoesUso || null,
+      capacidadeMaxima: area.capacidadeMaxima ?? null,
+      permiteReserva: area.permiteReserva ?? area.tipo === 'RESERVAVEL',
+      createdAt: area.createdAt,
+      updatedAt: area.updatedAt,
+      ativo: area.ativo ?? true,
+      slug: area.slug,
+      legacyAlias: true,
+    };
   }
 }

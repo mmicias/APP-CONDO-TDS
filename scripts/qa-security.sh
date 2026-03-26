@@ -140,7 +140,7 @@ else
 fi
 
 code=$(curl -s -o /tmp/qa_sec_jwt_invalid.json -w "%{http_code}" "$API/auth/profile" \
-  -H "Authorization: Bearer token.invalid.signature")
+  -H "Authorization: Bearer ${INVALID_JWT_TOKEN:-token.invalid.signature}")
 check_code "JWT invalido bloqueado" "$code" "401"
 
 # varredura simples de segredos no repositorio

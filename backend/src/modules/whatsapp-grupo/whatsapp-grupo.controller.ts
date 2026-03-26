@@ -20,7 +20,7 @@ export class WhatsappGrupoController {
   }
 
   @Get('solicitacoes')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   listarSolicitacoesAdmin(@Req() req: any, @Query() filters: ListWhatsappGrupoSolicitacoesDto) {
     return this.whatsappGrupoService.listarSolicitacoesAdmin(req.user, filters);
   }
@@ -32,7 +32,7 @@ export class WhatsappGrupoController {
   }
 
   @Patch('solicitacoes/:id/status')
-  @Roles('ADMIN', 'SINDICO_PROFISSIONAL', 'SINDICO_PROFISSIONAL')
+  @Roles('ADMIN', 'SINDICO_PROFISSIONAL')
   atualizarStatus(@Param('id') id: string, @Body() dto: UpdateWhatsappGrupoSolicitacaoStatusDto, @Req() req: any) {
     return this.whatsappGrupoService.atualizarStatus(id, dto, req.user);
   }

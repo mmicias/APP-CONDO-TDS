@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, ClipboardList, Clock3, PackagePlus, Send } from 'lucide-react';
 import api from '../services/api';
-import { LOCAL_TAREFA_OPTIONS } from '../constants/condominio';
+import { useCondominioLocais } from '../hooks/useCondominioLocais';
 import { useBackOrFallback } from '../utils/navigation';
 
 type StatusSolicitacao = 'PENDENTE' | 'RESPONDIDO';
@@ -26,7 +26,7 @@ interface SolicitacaoForm {
 }
 
 const EMPTY_FORM: SolicitacaoForm = {
-  area: LOCAL_TAREFA_OPTIONS[0],
+  area: '',
   item: '',
   quantidade: '',
   prioridade: 'MEDIA',
@@ -38,6 +38,7 @@ const API_URL = (api.defaults.baseURL || 'http://localhost:3001').replace(/\/$/,
 export const ZeladorSolicitacoes = () => {
   const navigate = useNavigate();
   const goBack = useBackOrFallback('/zelador/dashboard');
+  const { loadingLocations, locationOptions } = useCondominioLocais();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [solicitacoes, setSolicitacoes] = useState<SolicitacaoZelador[]>([]);
@@ -67,6 +68,11 @@ export const ZeladorSolicitacoes = () => {
   useEffect(() => {
     void loadSolicitacoes();
   }, []);
+
+  useEffect(() => {
+    if (!locationOptions.length) return;
+    setForm((current) => (current.area ? current : { ...current, area: locationOptions[0] }));
+  }, [locationOptions]);
 
   useEffect(() => {
     let eventSource: EventSource | null = null;
@@ -122,6 +128,11 @@ export const ZeladorSolicitacoes = () => {
       return;
     }
 
+    if (!form.area.trim()) {
+      alert('Selecione a área relacionada à solicitação.');
+      return;
+    }
+
     const assunto = `Solicitacao Zelador - ${form.area}: ${form.item.trim()}`;
     const mensagem = [
       `Area comum: ${form.area}`,
@@ -149,7 +160,7 @@ export const ZeladorSolicitacoes = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
+    <div className="app-page-shell">
       <div className="max-w-5xl mx-auto">
         <header className="flex items-center gap-4 mb-8">
           <button
@@ -184,8 +195,12 @@ export const ZeladorSolicitacoes = () => {
               className="p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
               value={form.area}
               onChange={(e) => setForm((prev) => ({ ...prev, area: e.target.value }))}
+              disabled={loadingLocations || locationOptions.length === 0}
             >
-              {LOCAL_TAREFA_OPTIONS.map((local) => (
+              <option value="">
+                {loadingLocations ? 'Carregando locais...' : 'Selecione a área'}
+              </option>
+              {locationOptions.map((local) => (
                 <option key={local} value={local}>
                   {local}
                 </option>

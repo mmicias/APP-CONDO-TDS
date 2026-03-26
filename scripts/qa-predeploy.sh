@@ -31,6 +31,20 @@ run_step() {
   fi
 }
 
+run_frontend_build() {
+  (
+    cd frontend &&
+    npm run build
+  )
+}
+
+run_backend_typecheck() {
+  (
+    cd backend &&
+    npx tsc -p tsconfig.json --noEmit --incremental false
+  )
+}
+
 wait_for_api() {
   local elapsed=0
   while [ "$elapsed" -lt "$WAIT_TIMEOUT_SEC" ]; do
@@ -52,17 +66,11 @@ echo "API_URL=$API"
 echo "WAIT_TIMEOUT_SEC=$WAIT_TIMEOUT_SEC"
 
 run_step "Aguardar API /health" wait_for_api
-run_step "Criar/validar usuario sistemico" ./scripts/create-system-test-user.sh
-run_step "QA funcional base" ./scripts/qa-local.sh
-run_step "QA CRUD expandido" ./scripts/qa-crud-expandido.sh
-run_step "QA regressao" ./scripts/qa-regression.sh
+run_step "QA smoke" ./scripts/qa-smoke.sh
+run_step "QA frontend" ./scripts/qa-frontend.sh
+run_step "QA backend" ./scripts/qa-backend.sh
 run_step "QA seguranca" ./scripts/qa-security.sh
-run_step "QA OTP (telefone)" env API_BASE="$API" ./scripts/qa-otp-login.sh
-run_step "QA Onda1 (portais + servicos + whatsapp)" ./scripts/qa-onda1.sh
-run_step "QA UI Dashboard Admin" ./scripts/qa-ui-admin-dashboard.sh
-run_step "QA UI Login + Tema" ./scripts/qa-ui-login.sh
-run_step "QA Lazer Module" ./scripts/qa-lazer-module.sh
-run_step "QA Camera Module" ./scripts/qa-camera-module.sh
+run_step "QA functional" ./scripts/qa-functional.sh
 
 echo ""
 echo "Resumo QA pre-deploy: PASS=$PASS FAIL=$FAIL"

@@ -2,14 +2,18 @@
 
 ## Estado atual
 
-O projeto opera hoje com separação clara entre API e frontend:
+Freeze operacional atual para `staging` e demo:
 
 - API/backend:
   - ECS/Fargate
 - frontend web:
-  - AWS Amplify
-- apresentações e materiais comerciais:
-  - S3 + CloudFront
+  - ECS/Fargate
+  - servido pelo mesmo ALB publico
+
+Observação importante:
+
+- a trilha `Amplify` não faz parte do caminho operacional atual
+- as workflows de Amplify foram removidas da trilha ativa após o impedimento técnico no bootstrap
 
 ## Estratégia por ambiente
 
@@ -17,8 +21,10 @@ O projeto opera hoje com separação clara entre API e frontend:
 
 - conta AWS atual
 - API em ECS
-- frontend em Amplify
-- domínio web principal já validado
+- frontend em ECS
+- domínios ativos:
+  - `https://app.tds.techuser.com.br`
+  - `https://api.tds.techuser.com.br`
 
 ### Produção
 
@@ -33,36 +39,37 @@ Recomendação já assumida:
 
 ### Staging
 
-- `Staging | ECS API Deploy`
-- `Staging | Amplify Frontend Deploy`
+- `Staging | ECS App Deploy`
 
 ### Produção
 
-- `Production | ECS API Deploy`
-- `Production | Amplify Frontend Deploy`
+- `Production | ECS App Deploy`
 
 ### Outros
 
 - `CI QA`
 - `Security Baseline`
-- `Presentations | Publish Static Materials`
-- `Presentations | Configure Basic Auth`
 - `Staging | Android App Build`
+
+Checklist operacional recomendada:
+
+- `docs/deploy-checklist-demo.md`
+- `docs/legacy/migration/github-actions-new-repo-bootstrap.md`
+- `docs/legacy/migration/aws-new-account-terraform-runbook.md`
 
 ## Regra operacional correta
 
 ### Mudança só de backend
 
-- rodar `Staging | ECS API Deploy`
+- rodar `Staging | ECS App Deploy`
 
 ### Mudança só de frontend
 
-- rodar `Staging | Amplify Frontend Deploy`
+- rodar `Staging | ECS App Deploy`
 
 ### Mudança full-stack
 
-1. API
-2. frontend
+1. `Staging | ECS App Deploy`
 
 ## Terraform
 
@@ -70,6 +77,11 @@ Pacotes ativos:
 
 - `infra/terraform/aws-ecs-alb/`
 - `infra/terraform/aws-amplify-frontend/`
+
+Observação de freeze:
+
+- `aws-ecs-alb` é o módulo operacional ativo da demo
+- `aws-amplify-frontend` permanece no repositório apenas como trilha futura de investigação
 
 Scripts de render:
 
@@ -95,16 +107,6 @@ Não usar CloudShell como peça central para:
 - publicação principal de frontend
 - operação crítica de go-live
 
-## Presentations
-
-Subdomínio dedicado:
-
-- `https://presentations.techuser.com.br`
-
-Proteção:
-
-- CloudFront + basic auth
-
 ## Suspender staging fora do horário
 
 Scripts operacionais:
@@ -113,8 +115,7 @@ Scripts operacionais:
 - `scripts/aws/start-staging.sh`
 
 Workflow GitHub Actions:
-
-- `Staging | Suspend and Resume`
+- removido do caminho operacional ativo
 
 Uso recomendado:
 
@@ -128,9 +129,7 @@ Para religar:
 bash scripts/aws/start-staging.sh
 ```
 
-Também pode ser executado pelo GitHub Actions:
-
-- manualmente com `workflow_dispatch`
+No freeze atual, preferir apenas os scripts locais para essa operação.
 
 Observação operacional:
 
@@ -145,11 +144,9 @@ O que esses scripts fazem:
 
 Observação importante:
 
-- o frontend principal atual roda no Amplify
-- o serviço `frontend-svc` no ECS é legado e não faz parte do fluxo normal
-- por padrão, o workflow de suspensão/retomada não gerencia mais o frontend ECS
-- se algum dia esse serviço precisar voltar ao fluxo, use:
-  - `MANAGE_ECS_FRONTEND=true` no environment `staging`
+- no freeze atual, o frontend principal roda no ECS
+- o serviço `frontend-svc` faz parte do caminho oficial da demo
+- ao suspender `staging`, considerar backend e frontend juntos
 
 O que continua gerando custo:
 
@@ -180,5 +177,5 @@ Isso afeta deploy e operação:
 - criar conta AWS de produção
 - provisionar infra `prod`
 - configurar environment `prod` no GitHub
-- configurar app Amplify de produção
+- decidir hosting final de frontend antes de automatizar `prod`
 - executar checklist final de go-live

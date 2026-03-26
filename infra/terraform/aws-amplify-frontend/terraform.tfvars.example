@@ -2,15 +2,14 @@ aws_region   = "us-east-1"
 project_name = "app-condo-darly"
 environment  = "staging"
 
-repository_url = "https://github.com/TECHUSER-TECHNOLOGY/APP-CONDO-DARLY"
+repository_url = "https://github.com/mmicias/APP-CONDO-TDS"
 branch_name    = "main"
 branch_stage   = "DEVELOPMENT"
 
 # Não versionar token real. Use TF_VAR_github_access_token no shell.
-# export TF_VAR_github_access_token='ghp_xxx'
-github_access_token = "CHANGE_ME"
+# export TF_VAR_github_access_token='<github_pat_token>'
 
-vite_api_url               = "https://api.techuser.com.br"
+vite_api_url               = "https://api.tds.techuser.com.br"
 vite_enable_theme_toggle   = true
 vite_enable_estoque_module = true
 vite_enable_camera_module  = false
@@ -22,14 +21,14 @@ vite_weather_lat             = "-23.5425"
 vite_weather_lon             = "-46.3108"
 vite_weather_location_label  = "Suzano/SP"
 
-custom_domain_name   = "techuser.com.br"
+custom_domain_name   = "tds.techuser.com.br"
 custom_domain_prefix = "app"
 
 enable_auto_build           = true
 enable_pull_request_preview = false
 
 tags = {
-  Owner      = "techuser"
+  Owner      = "mmicias"
   CostCenter = "condo-saas"
   Compliance = "lgpd"
 }

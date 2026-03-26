@@ -7,6 +7,7 @@ SUFFIX="$(date +%s)"
 PHONE="+55119${SUFFIX: -8}"
 EMAIL="otp.${SUFFIX}@mailinator.com"
 CPF="${SUFFIX:0:3}${SUFFIX:3:3}${SUFFIX:6:3}00"
+OTP_TEST_PASSWORD="${OTP_TEST_PASSWORD:-SenhaForte123}"
 
 echo "[OTP-QA] API_BASE=${API_BASE}"
 echo "[OTP-QA] Registrando morador de teste: ${EMAIL} / ${PHONE}"
@@ -19,7 +20,7 @@ register_payload=$(cat <<JSON
   "cpf": "${CPF}",
   "apto": "${SUFFIX: -3}",
   "bloco": "A",
-  "password": "SenhaForte123"
+  "password": "${OTP_TEST_PASSWORD}"
 }
 JSON
 )

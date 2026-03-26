@@ -10,7 +10,7 @@ export const AdminAnuncios = () => {
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const goBack = useBackOrFallback('/admin/dashboard');
+  const goBack = useBackOrFallback('/admin/dashboard', { preferFallback: true });
 
   // Gera o preview da imagem
   useEffect(() => {
@@ -58,7 +58,7 @@ export const AdminAnuncios = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="app-page-shell">
       <div className="max-w-2xl mx-auto">
         <button
           onClick={goBack}

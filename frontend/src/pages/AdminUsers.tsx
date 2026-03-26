@@ -85,7 +85,7 @@ const buildEmptyForm = (role: UserRole, condominio = ''): UserFormData => ({
 
 export const AdminUsers = () => {
   const navigate = useNavigate();
-  const goBack = useBackOrFallback('/admin/dashboard');
+  const goBack = useBackOrFallback('/admin/dashboard', { preferFallback: true });
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -327,7 +327,7 @@ export const AdminUsers = () => {
   const isZeladorForm = formData.role === 'ZELADOR';
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="app-page-shell">
       <div className="max-w-6xl mx-auto">
         <button
           onClick={goBack}

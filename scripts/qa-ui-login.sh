@@ -8,6 +8,8 @@ PLATFORM_FILE="${PLATFORM_FILE:-frontend/src/pages/PlatformCondominios.tsx}"
 PAGES_DIR="${PAGES_DIR:-frontend/src/pages}"
 ADMIN_DASHBOARD_FILE="${ADMIN_DASHBOARD_FILE:-frontend/src/pages/Dashboard.tsx}"
 ZELADOR_DASHBOARD_FILE="${ZELADOR_DASHBOARD_FILE:-frontend/src/pages/ZeladorDashboard.tsx}"
+MORADOR_PORTAL_FILE="${MORADOR_PORTAL_FILE:-frontend/src/pages/MoradorPortalHome.tsx}"
+MORADOR_AVISOS_FILE="${MORADOR_AVISOS_FILE:-frontend/src/pages/MoradorAvisos.tsx}"
 THEME_TOGGLE_FILE="${THEME_TOGGLE_FILE:-frontend/src/components/ThemeToggle.tsx}"
 FEATURES_FILE="${FEATURES_FILE:-frontend/src/utils/features.ts}"
 WEATHER_WIDGET_FILE="${WEATHER_WIDGET_FILE:-frontend/src/components/WeatherClockWidget.tsx}"
@@ -116,6 +118,8 @@ for required_file in \
   "$PLATFORM_FILE" \
   "$ADMIN_DASHBOARD_FILE" \
   "$ZELADOR_DASHBOARD_FILE" \
+  "$MORADOR_PORTAL_FILE" \
+  "$MORADOR_AVISOS_FILE" \
   "$THEME_TOGGLE_FILE" \
   "$FEATURES_FILE" \
   "$WEATHER_WIDGET_FILE" \
@@ -139,13 +143,13 @@ echo "== QA UI Login + Tema =="
 
 check_contains "$LOGIN_FILE" "Perfil sindico no card de login" "Perfil SÍNDICO"
 check_contains "$LOGIN_FILE" "Perfil administrativo no card de login" "Perfil ADMINISTRATIVO"
-check_contains "$LOGIN_FILE" "Perfil plataforma no card de login" "Perfil PLATAFORMA"
+check_contains "$LOGIN_FILE" "Perfil sysadmin no card de login" "Perfil SYSADMIN"
 check_contains "$LOGIN_FILE" "Login operacional com titulo proprio" "Acesso operacional"
 check_contains "$LOGIN_FILE" "Login administrativo com titulo proprio" "Acesso administrativo"
-check_contains "$LOGIN_FILE" "Login da plataforma com titulo proprio" "Acesso exclusivo da plataforma"
+check_contains "$LOGIN_FILE" "Login do sysadmin com titulo proprio" "Acesso exclusivo do sysadmin"
 check_contains "$LOGIN_FILE" "Login da plataforma usa tela exclusiva" "platform-login-shell auth-shell"
-check_contains "$LOGIN_FILE" "Login da plataforma usa hero exclusiva" "Condo TDS Platform"
-check_contains "$LOGIN_FILE" "Login da plataforma usa cabecalho exclusivo" "Acesso exclusivo da plataforma"
+check_contains "$LOGIN_FILE" "Login da plataforma usa hero exclusiva" "Console SysAdmin"
+check_contains "$LOGIN_FILE" "Login da plataforma usa cabecalho exclusivo" "Acesso exclusivo do sysadmin"
 check_contains "$LOGIN_FILE" "Login exclusivo de morador com titulo proprio" "Acesso do morador"
 check_not_contains "$LOGIN_FILE" "Login nao importa toggle de tema" "import { ThemeToggle } from '../components/ThemeToggle';"
 check_not_contains "$LOGIN_FILE" "Login nao renderiza toggle de tema" "<ThemeToggle className=\"justify-end self-start\" />"
@@ -155,7 +159,7 @@ check_contains "$LOGIN_FILE" "Login usa painel dedicado de autenticacao" "classN
 check_contains "$LOGIN_FILE" "Login possui seletor de condominio" "Condomínio"
 check_contains "$LOGIN_FILE" "Login operacional explica dependencia de condominio" "Selecione o condomínio para liberar o acesso da equipe local."
 check_contains "$LOGIN_FILE" "Login administrativo explica dependencia administrativa" "Selecione o condomínio para entrar no módulo administrativo."
-check_contains "$LOGIN_FILE" "Login informa escopo global para plataforma" "Acesso global, sem dependência do condomínio selecionado."
+check_contains "$LOGIN_FILE" "Login informa escopo global para plataforma" "Acesso global, sem dependência de condomínio."
 check_contains "$LOGIN_FILE" "Card interno informa dependencia de condominio" "Condomínio obrigatório"
 check_contains "$LOGIN_FILE" "Card da plataforma informa escopo global" "Escopo global"
 check_contains "$LOGIN_FILE" "Login carrega condominios publicos" "listarCondominiosPublicos()"
@@ -174,6 +178,13 @@ check_contains "$APP_FILE" "Rota de login da plataforma declarada" "path=\"/plat
 check_contains "$APP_FILE" "Rota de login exclusivo do morador declarada" "path=\"/morador/login\""
 check_contains "$APP_FILE" "Raiz publica usa login do morador" "return <MoradorLoginPage />;"
 check_contains "$APP_FILE" "Plataforma usa tela exclusiva de login" "return <PlatformLoginPage />;"
+check_contains "$APP_FILE" "Portal inicial do morador permanece em /meu-condominio" "path=\"/meu-condominio\""
+check_contains "$APP_FILE" "Rota focada Minha Unidade declarada" "path=\"/morador/minha-unidade\""
+check_contains "$APP_FILE" "Rota focada Mural declarada" "path=\"/morador/mural\""
+check_contains "$APP_FILE" "Rota focada Comunidade declarada" "path=\"/morador/comunidade\""
+check_contains "$APP_FILE" "Rota focada Contatos declarada" "path=\"/morador/contatos\""
+check_not_contains "$APP_FILE" "App nao usa mais lazy nas rotas principais" "lazy("
+check_not_contains "$APP_FILE" "App nao usa mais Suspense nas rotas principais" "<Suspense"
 check_contains "$APP_FILE" "Rota de gestao central de condominios da plataforma declarada" "path=\"/plataforma/condominios\""
 check_contains "$APP_FILE" "Rota do dashboard do administrador declarada" "path=\"/profissional/dashboard\""
 check_contains "$PLATFORM_FILE" "Pagina da plataforma declarada" "Gestão Central de Condomínios"
@@ -186,15 +197,21 @@ check_contains "$PLATFORM_FILE" "Pagina da plataforma permite reativar condomini
 check_not_contains "$LOGIN_FILE" "Texto antigo de otimização removido" "Interface otimizada para web e app mobile, sem quebra de campos."
 check_not_contains "$LOGIN_FILE" "Texto antigo de separação removido" "Separação de acesso por perfil com validação no backend."
 check_not_contains "$LOGIN_FILE" "Rotulo antigo outros acessos removido dos layouts compartilhados" "<p className=\"text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2\">Outros acessos</p>"
-check_contains "$LOGIN_FILE" "Login da plataforma usa rotulo de outros acessos no layout exclusivo" "Outros acessos"
+check_not_contains "$LOGIN_FILE" "Login da plataforma nao usa mais rotulo legado de outros acessos" "Outros acessos"
 check_contains "$LOGIN_FILE" "Login usa rotulo mais claro para alternar contexto" "Trocar acesso"
 check_contains "$LOGIN_FILE" "Login tem proposta curta de valor" "Seu condomínio em um só lugar, com acesso seguro, comunicação clara e suporte organizado."
 check_contains "$LOGIN_FILE" "Login renderiza trust message dedicada" "className=\"auth-trust-card mb-5 rounded-2xl"
 check_contains "$LOGIN_FILE" "Login morador usa mensagem curta de confiança" "Seu condomínio em um só lugar, com acesso seguro e respostas mais rápidas no dia a dia."
 check_contains "$LOGIN_FILE" "Login operacional usa mensagem curta de confiança" "Acompanhe a operação com mais controle, menos ruído e respostas mais rápidas."
 check_contains "$LOGIN_FILE" "Login administrativo usa mensagem curta de confiança" "Centralize a gestão administrativa com mais previsibilidade, contexto e segurança."
-check_contains "$LOGIN_FILE" "Login plataforma usa mensagem curta de confiança" "Gerencie a plataforma com visão centralizada, acesso confiável e operação consistente."
+check_contains "$LOGIN_FILE" "Login plataforma usa mensagem curta de confiança" "Este acesso é separado dos portais do condomínio e deve ser usado apenas pela administração central da plataforma."
 check_contains "$LOGIN_FILE" "Login plataforma nao exibe seletor de condominio no layout exclusivo" "tenantId=\"\""
+check_contains "$MORADOR_PORTAL_FILE" "Portal do morador direciona Minha Unidade" "to: '/morador/minha-unidade'"
+check_contains "$MORADOR_PORTAL_FILE" "Portal do morador direciona Mural" "to: '/morador/mural'"
+check_contains "$MORADOR_PORTAL_FILE" "Portal do morador direciona Contatos" "to: '/morador/contatos'"
+check_contains "$MORADOR_PORTAL_FILE" "Portal do morador direciona Comunidade" "to: '/morador/comunidade'"
+check_contains "$MORADOR_AVISOS_FILE" "Tela do morador suporta modo Minha Unidade" "pageMode === 'minha-unidade'"
+check_contains "$MORADOR_AVISOS_FILE" "Tela do morador suporta grupos focados" "data-morador-group"
 
 check_contains "$FEATURES_FILE" "Feature flag de tema declarada" "FEATURE_THEME_TOGGLE"
 check_contains "$ADMIN_DASHBOARD_FILE" "Tema abaixo do botao sair (dashboard principal)" "{FEATURE_THEME_TOGGLE && <ThemeToggle />}"
@@ -243,14 +260,16 @@ check_pattern_only_in_pages \
   "$ADMIN_DASHBOARD_FILE" \
   "$ZELADOR_DASHBOARD_FILE"
 check_pattern_only_in_pages \
-  "Widget de clima usado apenas nos dashboards principais" \
+  "Widget de clima usado nos dashboards principais e em Meu Condomínio" \
   "WeatherClockWidget" \
   "$ADMIN_DASHBOARD_FILE" \
+  "frontend/src/pages/MoradorAvisos.tsx" \
   "$ZELADOR_DASHBOARD_FILE"
 check_pattern_only_in_pages \
-  "Acao de logout presente apenas nos dashboards principais" \
+  "Acao de logout presente apenas nas telas principais com sessao" \
   "logout" \
   "$ADMIN_DASHBOARD_FILE" \
+  "$MORADOR_PORTAL_FILE" \
   "$PLATFORM_FILE" \
   "$ZELADOR_DASHBOARD_FILE"
 check_pattern_only_in_pages \
@@ -259,8 +278,8 @@ check_pattern_only_in_pages \
   "$ADMIN_DASHBOARD_FILE" \
   "$ZELADOR_DASHBOARD_FILE"
 
-check_contains "$DEPLOY_WORKFLOW_FILE" "Workflow usa input de modulo morador" "enable_morador_module:"
-check_contains "$DEPLOY_WORKFLOW_FILE" "Workflow com modulo morador ativo por padrao" "default: true"
+check_contains "$DEPLOY_WORKFLOW_FILE" "Workflow injeta flag do portal morador no ambiente" 'VITE_ENABLE_MORADOR_PORTAL: ${{ vars.VITE_ENABLE_MORADOR_PORTAL }}'
+check_contains "$DEPLOY_WORKFLOW_FILE" "Workflow injeta flag do modulo morador no ambiente" 'ENABLE_MORADOR_MODULE: ${{ vars.VITE_ENABLE_MORADOR_MODULE }}'
 check_contains "$BUILD_PUSH_SCRIPT" "Build ECR default com portal morador ativo" "VITE_ENABLE_MORADOR_PORTAL=\"\${VITE_ENABLE_MORADOR_PORTAL:-true}\""
 check_contains "$BUILD_PUSH_SCRIPT" "Build ECR default com modulo morador ativo" "VITE_ENABLE_MORADOR_MODULE=\"\${VITE_ENABLE_MORADOR_MODULE:-true}\""
 check_contains "$DEPLOY_ECS_SCRIPT" "Deploy ECS default com modulo morador ativo" "ENABLE_MORADOR_MODULE=\"\${ENABLE_MORADOR_MODULE:-true}\""

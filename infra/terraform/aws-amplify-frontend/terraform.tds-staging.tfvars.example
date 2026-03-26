@@ -1,0 +1,36 @@
+aws_region   = "us-east-1"
+project_name = "app-condo-tds"
+environment  = "staging"
+
+repository_url = "https://github.com/mmicias/APP-CONDO-TDS"
+branch_name    = "main"
+branch_stage   = "DEVELOPMENT"
+
+# Nao versionar token real. Use TF_VAR_github_access_token no shell.
+# export TF_VAR_github_access_token='<github_pat_token>'
+
+vite_api_url                  = "https://api.tds.techuser.com.br"
+vite_enable_theme_toggle      = true
+vite_enable_estoque_module    = true
+vite_enable_camera_module     = false
+vite_enable_morador_portal    = true
+vite_enable_morador_module    = true
+vite_whatsapp_grupo_moradores = ""
+vite_whatsapp_casa_plan       = ""
+vite_weather_lat              = "-23.5425"
+vite_weather_lon              = "-46.3108"
+vite_weather_location_label   = "Suzano/SP"
+
+# Para obter app.tds.techuser.com.br no Amplify, use a subzone como dominio base
+# e o prefixo "app". Assim nao precisamos alterar o modulo atual.
+custom_domain_name   = "tds.techuser.com.br"
+custom_domain_prefix = "app"
+
+enable_auto_build           = true
+enable_pull_request_preview = false
+
+tags = {
+  Owner      = "mmicias"
+  CostCenter = "condo-saas"
+  Compliance = "lgpd"
+}

@@ -51,6 +51,11 @@ if [ -z "$EXPECT_MORADOR_LOGIN_CODE" ]; then
   fi
 fi
 
+# tiny 1x1 png fixture for upload tests
+base64 -d > /tmp/qa_pixel.png <<'B64'
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WnN6P8AAAAASUVORK5CYII=
+B64
+
 # Health básico
 api_health_code=$(curl -s -o /tmp/qa_o1_health.json -w "%{http_code}" "$API/health")
 check_code "API /health" "$api_health_code" "200"
@@ -314,7 +319,7 @@ SERVICO_DATA=$(node -e "const d=new Date(Date.now()+24*60*60*1000);process.stdou
 servico_create_code=$(curl -s -o /tmp/qa_o1_servico_create.json -w "%{http_code}" -X POST "$API/servicos-agendados" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d "{\"tipo\":\"LIMPEZA\",\"areas\":[\"Portaria Pedestre\"],\"agendadoPara\":\"$SERVICO_DATA\",\"fornecedorNome\":\"Empresa QA\",\"descricao\":\"Servico agendado em QA\"}")
+  -d "{\"tipo\":\"LIMPEZA\",\"areas\":[\"Portaria social\"],\"agendadoPara\":\"$SERVICO_DATA\",\"fornecedorNome\":\"Empresa QA\",\"descricao\":\"Servico agendado em QA\"}")
 check_code "Servicos agendados criar" "$servico_create_code" "201"
 
 SERVICO_ID=$(node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/qa_o1_servico_create.json','utf8'));process.stdout.write(j.id||'')")

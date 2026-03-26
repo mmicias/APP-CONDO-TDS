@@ -3,6 +3,7 @@ name: CI QA
 on:
   push:
     branches:
+      - dev
       - main
       - master
       - develop
@@ -18,10 +19,9 @@ on:
       - 'scripts/generate_terra_do_sol_materials.py'
       - 'scripts/aws/publish-presentations-to-s3.sh'
       - 'scripts/aws/apply-presentations-basic-auth.sh'
-      - '.github/workflows/publish-presentations.yml'
-      - '.github/workflows/presentations-basic-auth.yml'
   pull_request:
     branches:
+      - dev
       - main
       - master
       - develop
@@ -36,25 +36,81 @@ on:
       - 'scripts/generate_terra_do_sol_materials.py'
       - 'scripts/aws/publish-presentations-to-s3.sh'
       - 'scripts/aws/apply-presentations-basic-auth.sh'
-      - '.github/workflows/publish-presentations.yml'
-      - '.github/workflows/presentations-basic-auth.yml'
   workflow_dispatch:
 
 concurrency:
   group: ci-qa-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NODE_VERSION: "20"
+
 jobs:
-  qa-full:
+  frontend:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: UI contract checks (login + tema)
-        run: ./scripts/qa-ui-login.sh
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKSPACES=frontend ./scripts/ci/install-node-workspaces.sh
+
+      - name: Run frontend QA suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          make qa-frontend 2>&1 | tee artifacts/qa-frontend.log
+
+      - name: Upload QA frontend log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-frontend-log
+          path: artifacts/qa-frontend.log
+          if-no-files-found: ignore
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Install frontend dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKSPACES=frontend ./scripts/ci/install-node-workspaces.sh
+
+      - name: Install backend dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKSPACES=backend ./scripts/ci/install-node-workspaces.sh
 
       - name: Prepare test env
         shell: bash
@@ -65,30 +121,32 @@ jobs:
           elif [ -f .env.example ]; then
             cp .env.example .env.test
           else
-            cat > .env.test <<'ENV'
-          NODE_ENV=test
-          POSTGRES_USER=app_test
-          POSTGRES_PASSWORD=app_test123
-          POSTGRES_DB=appdb_test
-          DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test
-          JWT_SECRET=test_only_change_me
-          BACKEND_PORT=3001
-          CORS_ORIGIN=http://localhost:5173
-          CORS_ALLOW_PRIVATE_NETWORK=true
-          ENABLE_SWAGGER=true
-          TRUST_PROXY=1
-          FRONTEND_URL=http://localhost:5173
-          SSE_TOKEN_TTL=10m
-          MAIL_MODE=log
-          MAIL_FROM=no-reply@localhost
-          MAIL_SECURE=false
-          OTP_PROVIDER=mock
-          OTP_DEV_EXPOSE_CODE=true
-          FRONTEND_PORT=5173
-          VITE_API_URL=http://localhost:3001
-          VITE_ENABLE_THEME_TOGGLE=true
-          ENV
+            printf '%s\n' \
+              'NODE_ENV=test' \
+              'POSTGRES_USER=app_test' \
+              'POSTGRES_PASSWORD=app_test123' \
+              'POSTGRES_DB=appdb_test' \
+              'DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test' \
+              'JWT_SECRET=test_only_change_me' \
+              'BACKEND_PORT=3001' \
+              'CORS_ORIGIN=http://localhost:5173' \
+              'CORS_ALLOW_PRIVATE_NETWORK=true' \
+              'ENABLE_SWAGGER=true' \
+              'TRUST_PROXY=1' \
+              'FRONTEND_URL=http://localhost:5173' \
+              'SSE_TOKEN_TTL=10m' \
+              'MAIL_MODE=log' \
+              'MAIL_FROM=no-reply@localhost' \
+              'MAIL_SECURE=false' \
+              'OTP_PROVIDER=mock' \
+              'OTP_DEV_EXPOSE_CODE=true' \
+              'FRONTEND_PORT=5173' \
+              'VITE_API_URL=http://localhost:3001' \
+              'VITE_ENABLE_THEME_TOGGLE=true' \
+              > .env.test
           fi
+          test -f .env.test
+          sed -n '1,5p' .env.test
 
       - name: Start test stack
         run: docker compose --env-file .env.test -f docker-compose.test.yml up -d --build
@@ -109,8 +167,131 @@ jobs:
           docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color backend
           exit 1
 
-      - name: Frontend production build smoke
-        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T frontend npm run build
+      - name: Run migrations
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx prisma migrate deploy
+
+      - name: Seed base user
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx ts-node prisma/seed.ts
+
+      - name: Run smoke QA suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          make qa-smoke 2>&1 | tee artifacts/qa-smoke.log
+
+      - name: Docker compose ps
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml ps
+          fi
+
+      - name: Collect logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color > artifacts/docker-compose.log || true
+          fi
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: docker-compose-logs-smoke
+          path: artifacts/docker-compose.log
+          if-no-files-found: ignore
+
+      - name: Upload QA smoke log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-smoke-log
+          path: artifacts/qa-smoke.log
+          if-no-files-found: ignore
+
+      - name: Teardown
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml down -v
+          fi
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: smoke
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Prepare test env
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test.example ]; then
+            cp .env.test.example .env.test
+          elif [ -f .env.example ]; then
+            cp .env.example .env.test
+          else
+            printf '%s\n' \
+              'NODE_ENV=test' \
+              'POSTGRES_USER=app_test' \
+              'POSTGRES_PASSWORD=app_test123' \
+              'POSTGRES_DB=appdb_test' \
+              'DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test' \
+              'JWT_SECRET=test_only_change_me' \
+              'BACKEND_PORT=3001' \
+              'CORS_ORIGIN=http://localhost:5173' \
+              'CORS_ALLOW_PRIVATE_NETWORK=true' \
+              'ENABLE_SWAGGER=true' \
+              'TRUST_PROXY=1' \
+              'FRONTEND_URL=http://localhost:5173' \
+              'SSE_TOKEN_TTL=10m' \
+              'MAIL_MODE=log' \
+              'MAIL_FROM=no-reply@localhost' \
+              'MAIL_SECURE=false' \
+              'OTP_PROVIDER=mock' \
+              'OTP_DEV_EXPOSE_CODE=true' \
+              'FRONTEND_PORT=5173' \
+              'VITE_API_URL=http://localhost:3001' \
+              'VITE_ENABLE_THEME_TOGGLE=true' \
+              > .env.test
+          fi
+          test -f .env.test
+
+      - name: Start test stack
+        run: docker compose --env-file .env.test -f docker-compose.test.yml up -d --build
+
+      - name: Wait backend health
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..90}; do
+            if curl -fsS http://localhost:3001/health >/dev/null; then
+              echo "Backend pronto"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose --env-file .env.test -f docker-compose.test.yml ps
+          docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color backend
+          exit 1
 
       - name: Run migrations
         run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx prisma migrate deploy
@@ -118,37 +299,227 @@ jobs:
       - name: Seed base user
         run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx ts-node prisma/seed.ts
 
-      - name: Run predeploy QA suite (functional + regression + security)
+      - name: Run backend QA suite
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          make qa-predeploy 2>&1 | tee artifacts/qa-predeploy.log
+          make qa-backend 2>&1 | tee artifacts/qa-backend.log
 
-      - name: Docker compose ps
-        if: always()
-        run: docker compose --env-file .env.test -f docker-compose.test.yml ps
-
-      - name: Collect logs on failure
-        if: failure()
-        run: |
-          mkdir -p artifacts
-          docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color > artifacts/docker-compose.log
-
-      - name: Upload failure logs
-        if: failure()
-        uses: actions/upload-artifact@v6
-        with:
-          name: docker-compose-logs
-          path: artifacts/docker-compose.log
-
-      - name: Upload QA predeploy log
+      - name: Upload QA backend log
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: qa-predeploy-log
-          path: artifacts/qa-predeploy.log
+          name: qa-backend-log
+          path: artifacts/qa-backend.log
+          if-no-files-found: ignore
 
       - name: Teardown
         if: always()
-        run: docker compose --env-file .env.test -f docker-compose.test.yml down -v
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml down -v
+          fi
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: smoke
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Prepare test env
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test.example ]; then
+            cp .env.test.example .env.test
+          elif [ -f .env.example ]; then
+            cp .env.example .env.test
+          else
+            printf '%s\n' \
+              'NODE_ENV=test' \
+              'POSTGRES_USER=app_test' \
+              'POSTGRES_PASSWORD=app_test123' \
+              'POSTGRES_DB=appdb_test' \
+              'DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test' \
+              'JWT_SECRET=test_only_change_me' \
+              'BACKEND_PORT=3001' \
+              'CORS_ORIGIN=http://localhost:5173' \
+              'CORS_ALLOW_PRIVATE_NETWORK=true' \
+              'ENABLE_SWAGGER=true' \
+              'TRUST_PROXY=1' \
+              'FRONTEND_URL=http://localhost:5173' \
+              'SSE_TOKEN_TTL=10m' \
+              'MAIL_MODE=log' \
+              'MAIL_FROM=no-reply@localhost' \
+              'MAIL_SECURE=false' \
+              'OTP_PROVIDER=mock' \
+              'OTP_DEV_EXPOSE_CODE=true' \
+              'FRONTEND_PORT=5173' \
+              'VITE_API_URL=http://localhost:3001' \
+              'VITE_ENABLE_THEME_TOGGLE=true' \
+              > .env.test
+          fi
+          test -f .env.test
+
+      - name: Start test stack
+        run: docker compose --env-file .env.test -f docker-compose.test.yml up -d --build
+
+      - name: Wait backend health
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..90}; do
+            if curl -fsS http://localhost:3001/health >/dev/null; then
+              echo "Backend pronto"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose --env-file .env.test -f docker-compose.test.yml ps
+          docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color backend
+          exit 1
+
+      - name: Run migrations
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx prisma migrate deploy
+
+      - name: Seed base user
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx ts-node prisma/seed.ts
+
+      - name: Run security QA suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          make qa-security 2>&1 | tee artifacts/qa-security.log
+
+      - name: Upload QA security log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-security-log
+          path: artifacts/qa-security.log
+          if-no-files-found: ignore
+
+      - name: Teardown
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml down -v
+          fi
+
+  functional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs:
+      - smoke
+      - backend
+      - security
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Prepare test env
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test.example ]; then
+            cp .env.test.example .env.test
+          elif [ -f .env.example ]; then
+            cp .env.example .env.test
+          else
+            printf '%s\n' \
+              'NODE_ENV=test' \
+              'POSTGRES_USER=app_test' \
+              'POSTGRES_PASSWORD=app_test123' \
+              'POSTGRES_DB=appdb_test' \
+              'DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test' \
+              'JWT_SECRET=test_only_change_me' \
+              'BACKEND_PORT=3001' \
+              'CORS_ORIGIN=http://localhost:5173' \
+              'CORS_ALLOW_PRIVATE_NETWORK=true' \
+              'ENABLE_SWAGGER=true' \
+              'TRUST_PROXY=1' \
+              'FRONTEND_URL=http://localhost:5173' \
+              'SSE_TOKEN_TTL=10m' \
+              'MAIL_MODE=log' \
+              'MAIL_FROM=no-reply@localhost' \
+              'MAIL_SECURE=false' \
+              'OTP_PROVIDER=mock' \
+              'OTP_DEV_EXPOSE_CODE=true' \
+              'FRONTEND_PORT=5173' \
+              'VITE_API_URL=http://localhost:3001' \
+              'VITE_ENABLE_THEME_TOGGLE=true' \
+              > .env.test
+          fi
+          test -f .env.test
+
+      - name: Start test stack
+        run: docker compose --env-file .env.test -f docker-compose.test.yml up -d --build
+
+      - name: Wait backend health
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..90}; do
+            if curl -fsS http://localhost:3001/health >/dev/null; then
+              echo "Backend pronto"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose --env-file .env.test -f docker-compose.test.yml ps
+          docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color backend
+          exit 1
+
+      - name: Run migrations
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx prisma migrate deploy
+
+      - name: Seed base user
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx ts-node prisma/seed.ts
+
+      - name: Run functional QA suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          make qa-functional 2>&1 | tee artifacts/qa-functional.log
+
+      - name: Upload QA functional log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-functional-log
+          path: artifacts/qa-functional.log
+          if-no-files-found: ignore
+
+      - name: Teardown
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml down -v
+          fi

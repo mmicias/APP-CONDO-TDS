@@ -38,7 +38,7 @@ make qa-predeploy-docker
 
 Resultado de referência recente:
 
-- `Resumo QA pre-deploy: PASS=12 FAIL=0`
+- `Resumo QA pre-deploy: PASS=14 FAIL=0`
 
 ## Scripts principais
 

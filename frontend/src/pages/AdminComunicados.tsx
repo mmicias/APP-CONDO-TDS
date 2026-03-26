@@ -23,7 +23,7 @@ interface Comunicado {
 
 export const AdminComunicados = () => {
   const navigate = useNavigate();
-  const goBack = useBackOrFallback('/admin/dashboard');
+  const goBack = useBackOrFallback('/admin/dashboard', { preferFallback: true });
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -101,7 +101,7 @@ export const AdminComunicados = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="app-page-shell">
       <div className="max-w-5xl mx-auto">
         <button 
           onClick={goBack}

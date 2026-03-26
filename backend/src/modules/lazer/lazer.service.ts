@@ -8,7 +8,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { Prisma, StatusPiscina } from '@prisma/client';
+import { Prisma, StatusPiscina, TipoAreaComumLazer } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { sanitizePlainText, sanitizeSlug } from '../../common/sanitize.util';
 import { UpdatePiscinaStatusDto } from './dto/update-piscina-status.dto';
@@ -17,6 +17,7 @@ import { CreateReservaLazerDto } from './dto/create-reserva-lazer.dto';
 import { ListAreasComunsLazerDto } from './dto/list-areas-comuns-lazer.dto';
 import { CreateAreaComumLazerDto } from './dto/create-area-comum-lazer.dto';
 import { UpdateAreaComumLazerDto } from './dto/update-area-comum-lazer.dto';
+import { LOCAIS_CONDOMINIO, mergeCondominioLocations } from '../zeladoria/constants/locais-condominio';
 
 const STATUS_PISCINA_LABEL: Record<StatusPiscina, string> = {
   LIVRE: 'Livre',
@@ -25,9 +26,21 @@ const STATUS_PISCINA_LABEL: Record<StatusPiscina, string> = {
 };
 
 const DEFAULT_AREAS_COMUNS = [
-  { slug: 'churrasqueira', nome: 'Churrasqueira', ordemExibicao: 10 },
-  { slug: 'salao-festas', nome: 'Salão de festas', ordemExibicao: 20 },
+  { slug: 'churrasqueira', nome: 'Churrasqueira', ordemExibicao: 10, tipo: 'RESERVAVEL' as const, permiteReserva: true },
+  { slug: 'salao-festas', nome: 'Salão de festas', ordemExibicao: 20, tipo: 'RESERVAVEL' as const, permiteReserva: true },
 ] as const;
+
+function isPiscinaAreaCandidate(input?: string | null) {
+  const normalized = sanitizeSlug(String(input || ''));
+  return normalized.includes('piscina');
+}
+
+const AREA_TYPE_LABEL: Record<TipoAreaComumLazer, string> = {
+  RESERVAVEL: 'Reservável',
+  PISCINA: 'Piscina',
+  SERVICO: 'Serviço',
+  OUTRA: 'Outra',
+};
 
 type AuthUser = {
   sub: string;
@@ -122,12 +135,22 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
     return items.map((item) => this.toAreaComumClientModel(item));
   }
 
+  async listOperationalLocations(user: AuthUser, tenantIdInput?: string) {
+    const tenantId = this.resolveAccessibleTenantId(user, tenantIdInput);
+    const dynamicAreaNames = await this.listDynamicAreaNames(tenantId, false);
+
+    return mergeCondominioLocations(LOCAIS_CONDOMINIO, dynamicAreaNames).map((nome) => ({
+      value: nome,
+      label: nome,
+    }));
+  }
+
   async createAreaComum(user: AuthUser, dto: CreateAreaComumLazerDto, tenantIdInput?: string) {
     const tenantId = this.resolveManagedTenantId(user, tenantIdInput);
     await this.ensureDefaultAreas(tenantId);
 
     const nome = sanitizePlainText(dto.nome);
-    const descricao = dto.descricao?.trim() ? sanitizePlainText(dto.descricao) : null;
+    const payload = this.normalizeAreaPayload(dto, nome);
 
     if (!nome) {
       throw new BadRequestException('Informe o nome da área comum.');
@@ -146,7 +169,13 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
         tenantId,
         slug,
         nome,
-        descricao,
+        tipo: payload.tipo,
+        descricao: payload.descricao,
+        localizacao: payload.localizacao,
+        horarioFuncionamento: payload.horarioFuncionamento,
+        orientacoesUso: payload.orientacoesUso,
+        capacidadeMaxima: payload.capacidadeMaxima,
+        permiteReserva: payload.permiteReserva,
         ordemExibicao: (highestOrder?.ordemExibicao || 0) + 10,
       },
     });
@@ -181,6 +210,39 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
 
     if (dto.descricao !== undefined) {
       data.descricao = dto.descricao?.trim() ? sanitizePlainText(dto.descricao) : null;
+    }
+
+    if (dto.localizacao !== undefined) {
+      data.localizacao = dto.localizacao?.trim() ? sanitizePlainText(dto.localizacao) : null;
+    }
+
+    if (dto.horarioFuncionamento !== undefined) {
+      data.horarioFuncionamento = dto.horarioFuncionamento?.trim()
+        ? sanitizePlainText(dto.horarioFuncionamento)
+        : null;
+    }
+
+    if (dto.orientacoesUso !== undefined) {
+      data.orientacoesUso = dto.orientacoesUso?.trim() ? sanitizePlainText(dto.orientacoesUso) : null;
+    }
+
+    if (dto.capacidadeMaxima !== undefined) {
+      data.capacidadeMaxima = dto.capacidadeMaxima ?? null;
+    }
+
+    const nextTipo = dto.tipo !== undefined
+      ? dto.tipo
+      : (data.tipo as TipoAreaComumLazer | undefined) || area.tipo;
+    const nextPermiteReserva = dto.permiteReserva !== undefined
+      ? dto.permiteReserva
+      : (data.permiteReserva as boolean | undefined) ?? area.permiteReserva;
+
+    if (dto.tipo !== undefined) {
+      data.tipo = dto.tipo;
+    }
+
+    if (dto.permiteReserva !== undefined || dto.tipo !== undefined) {
+      data.permiteReserva = this.resolvePermiteReserva(nextTipo, nextPermiteReserva);
     }
 
     if (dto.ativo !== undefined) {
@@ -266,6 +328,12 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
 
     if (!areaComum) {
       throw new NotFoundException('Área comum não encontrada ou indisponível para reserva.');
+    }
+
+    if (!areaComum.permiteReserva || areaComum.tipo === 'PISCINA') {
+      throw new BadRequestException(
+        'Esta área não está disponível para reserva. Consulte apenas as informações e orientações de uso.',
+      );
     }
 
     const inicioAt = this.parseDateOrFail(dto.inicioAt, 'Data/hora inicial inválida.');
@@ -366,10 +434,27 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
         tenantId,
         slug: item.slug,
         nome: item.nome,
+        tipo: item.tipo,
+        permiteReserva: item.permiteReserva,
         ordemExibicao: item.ordemExibicao,
       })),
       skipDuplicates: true,
     });
+  }
+
+  private async listDynamicAreaNames(tenantId: string, includeInactive: boolean) {
+    await this.ensureDefaultAreas(tenantId);
+
+    const items = await this.prisma.areaComumLazer.findMany({
+      where: {
+        tenantId,
+        ...(includeInactive ? {} : { ativo: true }),
+      },
+      orderBy: [{ ordemExibicao: 'asc' }, { nome: 'asc' }],
+      select: { nome: true },
+    });
+
+    return items.map((item) => item.nome);
   }
 
   private async assertAreaNameAvailable(tenantId: string, nome: string, excludeId?: string) {
@@ -415,6 +500,33 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
       candidate = `${base}-${suffix}`;
       suffix += 1;
     }
+  }
+
+  private normalizeAreaPayload(dto: CreateAreaComumLazerDto, nome: string) {
+    const fallbackTipo = isPiscinaAreaCandidate(nome) ? 'PISCINA' : 'OUTRA';
+    const tipo = (dto.tipo || fallbackTipo) as TipoAreaComumLazer;
+
+    return {
+      tipo,
+      descricao: dto.descricao?.trim() ? sanitizePlainText(dto.descricao) : null,
+      localizacao: dto.localizacao?.trim() ? sanitizePlainText(dto.localizacao) : null,
+      horarioFuncionamento: dto.horarioFuncionamento?.trim() ? sanitizePlainText(dto.horarioFuncionamento) : null,
+      orientacoesUso: dto.orientacoesUso?.trim() ? sanitizePlainText(dto.orientacoesUso) : null,
+      capacidadeMaxima: dto.capacidadeMaxima ?? null,
+      permiteReserva: this.resolvePermiteReserva(tipo, dto.permiteReserva),
+    };
+  }
+
+  private resolvePermiteReserva(tipo: TipoAreaComumLazer, requested?: boolean) {
+    if (tipo === 'PISCINA') {
+      return false;
+    }
+
+    if (typeof requested === 'boolean') {
+      return requested;
+    }
+
+    return tipo === 'RESERVAVEL';
   }
 
   private async assertNoReservationConflict(
@@ -541,7 +653,14 @@ export class LazerService implements OnModuleInit, OnModuleDestroy {
       tenantId: area.tenantId,
       slug: area.slug,
       nome: area.nome,
+      tipo: area.tipo,
+      tipoLabel: AREA_TYPE_LABEL[area.tipo as TipoAreaComumLazer],
       descricao: area.descricao,
+      localizacao: area.localizacao,
+      horarioFuncionamento: area.horarioFuncionamento,
+      orientacoesUso: area.orientacoesUso,
+      capacidadeMaxima: area.capacidadeMaxima,
+      permiteReserva: area.permiteReserva,
       ativo: area.ativo,
       ordemExibicao: area.ordemExibicao,
       createdAt: area.createdAt,

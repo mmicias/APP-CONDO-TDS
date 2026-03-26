@@ -1,6 +1,6 @@
 # Terraform - AWS Amplify Frontend
 
-Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no ECS (`api.techuser.com.br`).
+Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no ECS (por exemplo `api.tds.techuser.com.br`).
 
 ## O que este módulo cria
 
@@ -8,16 +8,15 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
 - Amplify Branch (default `main`)
 - Build spec para monorepo (`frontend/`)
 - Variáveis de build do frontend (`VITE_*`)
-- Associação opcional de domínio customizado (`app.techuser.com.br`)
+- Associação opcional de domínio customizado (`app.techuser.com.br` ou composto como `app.tds.techuser.com.br`)
 
 ## Pré-requisitos
 
 1. Terraform >= `1.6`
 2. AWS CLI autenticado na conta correta
 3. Domínio delegado no Route53 (se for usar domínio customizado)
-4. API já publicada (exemplo: `https://api.techuser.com.br`)
-5. Repositório atual na organização:
-   - `https://github.com/TECHUSER-TECHNOLOGY/APP-CONDO-DARLY`
+4. API já publicada (exemplo: `https://api.tds.techuser.com.br`)
+5. Repositório GitHub acessível pelo token informado
 6. Token GitHub com acesso ao repositório (PAT fine-grained ou classic), apenas se optar por Terraform para criar/recriar a app
 
 ## Deploy
@@ -33,6 +32,9 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
    - `vite_api_url`
    - `custom_domain_name`
    - `custom_domain_prefix`
+   - para `app.tds.techuser.com.br`, use:
+     - `custom_domain_name = "tds.techuser.com.br"`
+     - `custom_domain_prefix = "app"`
 5. Execute:
    - `terraform init`
    - `terraform plan`
@@ -49,6 +51,10 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
 ## Observações
 
 - O build roda dentro da pasta `frontend`.
+- O módulo expõe outputs úteis para o CI/CD:
+  - `amplify_app_id`
+  - `amplify_branch_name`
+  - `amplify_branch_web_url`
 - O template atual também injeta:
   - `vite_enable_theme_toggle`
   - `vite_enable_estoque_module`
@@ -62,4 +68,8 @@ Módulo para publicar o frontend React/Vite no AWS Amplify e manter o backend no
   - `vite_whatsapp_grupo_moradores`
   - `vite_whatsapp_casa_plan`
 - Se usar `custom_domain_name`, o Terraform aguarda verificação DNS do Amplify.
+- Para subdomínio composto como `app.tds.techuser.com.br`, prefira:
+  - `custom_domain_name = "tds.techuser.com.br"`
+  - `custom_domain_prefix = "app"`
+- O módulo atual já suporta essa estratégia sem precisar aceitar ponto em `custom_domain_prefix`.
 - Em produção, prefira o workflow oficial do GitHub Actions para deploy do frontend. O CloudShell deve ser usado apenas para diagnóstico ou contingência.

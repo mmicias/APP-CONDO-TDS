@@ -4,7 +4,7 @@
 
 - `main`
   - branch protegida
-  - representa a linha pronta para homologacao em `staging`
+  - representa a linha oficial de integracao, homologacao e promocao
   - sem push direto
 - `feature/*`
   - desenvolvimento de cada demanda
@@ -28,8 +28,26 @@
 5. Aguardar `Security Baseline`
 6. Revisar impacto funcional
 7. Fazer merge em `main`
-8. Rodar `AWS Deploy ECS` a partir de `main`
+8. Deixar o workflow de deploy em `main` executar ou disparar o deploy ECS quando aplicável
 9. Validar `staging`
+
+## Regras por trilha
+
+### Web
+
+- backend:
+  - `Staging | ECS App Deploy`
+- frontend:
+  - `Staging | ECS App Deploy`
+- full-stack:
+  1. deploy ECS do app completo
+
+### Mobile
+
+- gerar build oficial de homologacao com:
+  - `Staging | Android App Build`
+- nao tratar APK local como artefato oficial
+- usar build local apenas para iteracao e depuracao
 
 ## Regras recomendadas no GitHub
 
@@ -38,17 +56,21 @@ Configurar em `Settings > Branches > Branch protection rules` para a branch `mai
 - bloquear push direto
 - exigir Pull Request antes de merge
 - exigir status checks:
-  - `qa-full` (workflow `CI QA`)
-  - `Secret Scan (Gitleaks)`
-  - `Vulnerability Scan (Trivy)`
-  - `Dependency Review (PR)` quando disponivel
-  - `CodeQL (SAST)` quando habilitado
+  - `CI QA / frontend`
+  - `CI QA / smoke`
+  - `CI QA / backend`
+  - `CI QA / security`
+  - `CI QA / functional`
+  - `Security Baseline / Secret Scan (Gitleaks)`
+  - `Security Baseline / Vulnerability Scan (Trivy)`
+  - `Security Baseline / Dependency Review (PR)` quando disponivel
+  - `Security Baseline / CodeQL (SAST)` quando habilitado
 - exigir branch atualizada antes do merge
 - restringir quem pode aprovar bypass
 
 ## Regra de deploy
 
-O workflow `AWS Deploy ECS` foi ajustado para:
+Os workflows operacionais do projeto foram ajustados para:
 
 - executar `QA Gate` antes do deploy
 - permitir deploy apenas quando a branch da execucao for `main`
@@ -63,10 +85,10 @@ Isso reduz o risco de publicar em `staging` codigo vindo de branch temporaria.
   - `hotfix/*`
 - homologacao:
   - merge em `main`
-  - deploy manual para `staging`
+  - deploy ECS para `staging`
 - producao:
-  - futuro
-  - preferencialmente por tag/release aprovada
+  - deploy manual a partir de `main`
+  - com aprovacao explicita no environment `prod`
 
 ## O que nao fazer
 
@@ -74,3 +96,9 @@ Isso reduz o risco de publicar em `staging` codigo vindo de branch temporaria.
 - nao usar `staging` como branch paralela de codigo
 - nao disparar deploy de branch temporaria
 - nao subir mudancas sem `CI QA`
+
+## Referencia principal
+
+Para o fluxo completo de operacao, incluindo web, mobile, QA, homologacao e promocao, consultar:
+
+- `docs/devops-flow.md`

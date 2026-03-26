@@ -148,17 +148,17 @@ export const WeatherClockWidget = ({ className = '' }: { className?: string }) =
   );
 
   return (
-    <section className={`bg-white border border-slate-100 rounded-3xl p-4 md:p-5 shadow-sm ${className}`}>
-      <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 md:p-5">
+    <section className={`rounded-3xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
+      <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 sm:p-5">
         <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
           <div>
             <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">Agora no condomínio</p>
             <h3 className="text-lg md:text-xl font-black text-slate-800 mt-1">{todayLabel}</h3>
-            <p className="text-3xl md:text-4xl font-black text-slate-800 leading-tight mt-2 tabular-nums">{hourLabel}</p>
+            <p className="mt-2 text-2xl font-black leading-tight tabular-nums text-slate-800 sm:text-3xl md:text-4xl">{hourLabel}</p>
             <p className="text-xs text-slate-500 mt-2">Local: {WEATHER_LOCATION_LABEL}</p>
           </div>
 
-          <div className="w-full xl:w-auto xl:min-w-[240px] rounded-xl border border-slate-200 bg-white px-4 py-3">
+          <div className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 xl:min-w-[240px] xl:w-auto">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">Clima agora</p>
               {weather ? (
@@ -174,7 +174,7 @@ export const WeatherClockWidget = ({ className = '' }: { className?: string }) =
               <p className="text-sm text-slate-500 mt-2">{error}</p>
             ) : weather ? (
               <div className="mt-1">
-                <p className="text-3xl font-black text-slate-800 leading-tight">{Math.round(weather.temperature)}°C</p>
+                <p className="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">{Math.round(weather.temperature)}°C</p>
                 <p className="text-xs text-slate-500">{getWeatherLabel(weather.weatherCode)}</p>
               </div>
             ) : null}
@@ -189,7 +189,7 @@ export const WeatherClockWidget = ({ className = '' }: { className?: string }) =
               });
 
               return (
-                <div key={day.date} className="rounded-xl border border-slate-200 bg-white p-2 text-center">
+                <div key={day.date} className="rounded-xl border border-slate-200 bg-white p-2.5 text-center">
                   <p className="text-[10px] font-black uppercase text-slate-500">{dayLabel.replace('.', '')}</p>
                   <div className="flex justify-center mt-1">
                     <WeatherIcon code={day.weatherCode} className="text-blue-600" />

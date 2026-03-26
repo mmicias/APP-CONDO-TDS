@@ -45,6 +45,65 @@ body {
   line-height: 1.5;
 }
 
+@layer components {
+  .app-page-shell {
+    @apply min-h-screen bg-slate-50 p-4 sm:p-6 md:p-10;
+    padding-bottom: max(2.5rem, var(--safe-area-bottom));
+  }
+
+  .app-page-container {
+    @apply mx-auto max-w-6xl space-y-6;
+  }
+
+  .app-page-container-narrow {
+    @apply mx-auto max-w-4xl space-y-6;
+  }
+
+  .app-page-header-card {
+    @apply rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6;
+  }
+
+  .app-page-section {
+    @apply rounded-3xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .app-page-back-button {
+    @apply inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-100;
+  }
+
+  .app-page-primary-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70;
+  }
+
+  .app-page-secondary-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 transition-all hover:border-slate-300 hover:bg-slate-100;
+  }
+
+  .app-page-pill {
+    @apply rounded-full bg-slate-100 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-slate-500;
+  }
+
+  .app-page-empty-state {
+    @apply rounded-3xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center text-sm text-slate-500;
+  }
+
+  .app-field-control {
+    @apply w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100;
+  }
+
+  .app-field-control-soft {
+    @apply w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100;
+  }
+
+  .app-card-list-item {
+    @apply rounded-2xl border border-slate-200 bg-slate-50 p-4;
+  }
+
+  .app-modal-card {
+    @apply w-full rounded-[2rem] border border-slate-200 bg-white p-6 shadow-2xl;
+  }
+}
+
 .app-mobile-shell {
   padding-bottom: max(2.5rem, var(--safe-area-bottom));
 }
@@ -210,6 +269,23 @@ a:hover {
   color: var(--app-link-hover);
 }
 
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
 input,
 select,
 textarea {
@@ -258,6 +334,42 @@ textarea::placeholder {
 
 [data-theme='dark'] .auth-panel {
   background: linear-gradient(180deg, rgba(2, 6, 23, 0.92) 0%, rgba(15, 23, 42, 0.95) 100%);
+}
+
+[data-theme='dark'] .app-page-shell {
+  background: #0b1220;
+}
+
+[data-theme='dark'] .app-page-header-card,
+[data-theme='dark'] .app-page-section,
+[data-theme='dark'] .app-modal-card {
+  border-color: #334155;
+  background: #111827;
+}
+
+[data-theme='dark'] .app-page-back-button,
+[data-theme='dark'] .app-page-secondary-button,
+[data-theme='dark'] .app-field-control,
+[data-theme='dark'] .app-field-control-soft {
+  border-color: #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .app-page-primary-button {
+  box-shadow: none;
+}
+
+[data-theme='dark'] .app-page-empty-state,
+[data-theme='dark'] .app-card-list-item {
+  border-color: #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .app-page-pill {
+  background: #1e293b;
+  color: #cbd5e1;
 }
 
 [data-theme='dark'] .auth-select-card,
