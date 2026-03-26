@@ -47,16 +47,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  qa-full:
+  qa-core:
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-
-      - name: UI contract checks (login + tema)
-        run: ./scripts/qa-ui-login.sh
 
       - name: Prepare test env
         shell: bash
@@ -122,12 +119,12 @@ jobs:
       - name: Seed base user
         run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx ts-node prisma/seed.ts
 
-      - name: Run predeploy QA suite (functional + regression + security)
+      - name: Run core QA suite
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          make qa-predeploy 2>&1 | tee artifacts/qa-predeploy.log
+          make qa-core 2>&1 | tee artifacts/qa-core.log
 
       - name: Docker compose ps
         if: always()
@@ -156,12 +153,133 @@ jobs:
           path: artifacts/docker-compose.log
           if-no-files-found: ignore
 
-      - name: Upload QA predeploy log
+      - name: Upload QA core log
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: qa-predeploy-log
-          path: artifacts/qa-predeploy.log
+          name: qa-core-log
+          path: artifacts/qa-core.log
+          if-no-files-found: ignore
+
+      - name: Teardown
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml down -v
+          fi
+
+  qa-extended:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: qa-core
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Prepare test env
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test.example ]; then
+            cp .env.test.example .env.test
+          elif [ -f .env.example ]; then
+            cp .env.example .env.test
+          else
+            printf '%s\n' \
+              'NODE_ENV=test' \
+              'POSTGRES_USER=app_test' \
+              'POSTGRES_PASSWORD=app_test123' \
+              'POSTGRES_DB=appdb_test' \
+              'DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test' \
+              'JWT_SECRET=test_only_change_me' \
+              'BACKEND_PORT=3001' \
+              'CORS_ORIGIN=http://localhost:5173' \
+              'CORS_ALLOW_PRIVATE_NETWORK=true' \
+              'ENABLE_SWAGGER=true' \
+              'TRUST_PROXY=1' \
+              'FRONTEND_URL=http://localhost:5173' \
+              'SSE_TOKEN_TTL=10m' \
+              'MAIL_MODE=log' \
+              'MAIL_FROM=no-reply@localhost' \
+              'MAIL_SECURE=false' \
+              'OTP_PROVIDER=mock' \
+              'OTP_DEV_EXPOSE_CODE=true' \
+              'FRONTEND_PORT=5173' \
+              'VITE_API_URL=http://localhost:3001' \
+              'VITE_ENABLE_THEME_TOGGLE=true' \
+              > .env.test
+          fi
+          test -f .env.test
+          sed -n '1,5p' .env.test
+
+      - name: Start test stack
+        run: docker compose --env-file .env.test -f docker-compose.test.yml up -d --build
+
+      - name: Wait backend health
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..90}; do
+            if curl -fsS http://localhost:3001/health >/dev/null; then
+              echo "Backend pronto"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend nao respondeu no tempo esperado"
+          docker compose --env-file .env.test -f docker-compose.test.yml ps
+          docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color backend
+          exit 1
+
+      - name: Run migrations
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx prisma migrate deploy
+
+      - name: Seed base user
+        run: docker compose --env-file .env.test -f docker-compose.test.yml exec -T backend npx ts-node prisma/seed.ts
+
+      - name: Run extended QA suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          make qa-extended 2>&1 | tee artifacts/qa-extended.log
+
+      - name: Docker compose ps
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml ps
+          fi
+
+      - name: Collect logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -f docker-compose.test.yml logs --no-color > artifacts/docker-compose.log || true
+          fi
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: docker-compose-logs-extended
+          path: artifacts/docker-compose.log
+          if-no-files-found: ignore
+
+      - name: Upload QA extended log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qa-extended-log
+          path: artifacts/qa-extended.log
           if-no-files-found: ignore
 
       - name: Teardown
