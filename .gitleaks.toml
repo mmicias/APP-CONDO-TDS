@@ -1,0 +1,23 @@
+title = "Condo TDS Gitleaks Allowlist"
+
+[[allowlists]]
+description = "QA scripts use invalid auth/header fixtures that are not real credentials"
+regexTarget = "line"
+paths = [
+  '''scripts/qa-security\.sh''',
+]
+regexes = [
+  '''Authorization:\s*Bearer\s+token\.invalid\.signature''',
+]
+
+[[allowlists]]
+description = "QA OTP registration uses a fixed synthetic password for test payloads"
+regexTarget = "line"
+paths = [
+  '''scripts/qa-otp-login\.sh''',
+]
+regexes = [
+  '''"password":\s*"\$\{OTP_TEST_PASSWORD\}"''',
+  '''OTP_TEST_PASSWORD=''',
+  '''"password":\s*"SenhaForte123"''',
+]

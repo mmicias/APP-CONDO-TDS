@@ -64,6 +64,7 @@ jobs:
           gitleaks git . \
             --verbose \
             --redact \
+            --config .gitleaks.toml \
             --report-format sarif \
             --report-path artifacts/gitleaks.sarif \
             --exit-code 0
@@ -72,7 +73,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gitleaks git . --verbose --redact
+          gitleaks git . --verbose --redact --config .gitleaks.toml
 
       - name: Upload gitleaks SARIF
         if: always() && (github.event.repository.private == false || vars.ENABLE_GITHUB_CODEQL == 'true')
