@@ -67,29 +67,29 @@ jobs:
           elif [ -f .env.example ]; then
             cp .env.example .env.test
           else
-            cat > .env.test <<'ENV'
-            NODE_ENV=test
-            POSTGRES_USER=app_test
-            POSTGRES_PASSWORD=app_test123
-            POSTGRES_DB=appdb_test
-            DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test
-            JWT_SECRET=test_only_change_me
-            BACKEND_PORT=3001
-            CORS_ORIGIN=http://localhost:5173
-            CORS_ALLOW_PRIVATE_NETWORK=true
-            ENABLE_SWAGGER=true
-            TRUST_PROXY=1
-            FRONTEND_URL=http://localhost:5173
-            SSE_TOKEN_TTL=10m
-            MAIL_MODE=log
-            MAIL_FROM=no-reply@localhost
-            MAIL_SECURE=false
-            OTP_PROVIDER=mock
-            OTP_DEV_EXPOSE_CODE=true
-            FRONTEND_PORT=5173
-            VITE_API_URL=http://localhost:3001
-            VITE_ENABLE_THEME_TOGGLE=true
-            ENV
+            printf '%s\n' \
+              'NODE_ENV=test' \
+              'POSTGRES_USER=app_test' \
+              'POSTGRES_PASSWORD=app_test123' \
+              'POSTGRES_DB=appdb_test' \
+              'DATABASE_URL=postgresql://app_test:app_test123@postgres:5432/appdb_test' \
+              'JWT_SECRET=test_only_change_me' \
+              'BACKEND_PORT=3001' \
+              'CORS_ORIGIN=http://localhost:5173' \
+              'CORS_ALLOW_PRIVATE_NETWORK=true' \
+              'ENABLE_SWAGGER=true' \
+              'TRUST_PROXY=1' \
+              'FRONTEND_URL=http://localhost:5173' \
+              'SSE_TOKEN_TTL=10m' \
+              'MAIL_MODE=log' \
+              'MAIL_FROM=no-reply@localhost' \
+              'MAIL_SECURE=false' \
+              'OTP_PROVIDER=mock' \
+              'OTP_DEV_EXPOSE_CODE=true' \
+              'FRONTEND_PORT=5173' \
+              'VITE_API_URL=http://localhost:3001' \
+              'VITE_ENABLE_THEME_TOGGLE=true' \
+              > .env.test
           fi
           test -f .env.test
           sed -n '1,5p' .env.test
