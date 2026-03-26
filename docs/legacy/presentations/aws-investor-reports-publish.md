@@ -1,5 +1,7 @@
 # Publicação dos Relatórios do Investidor na AWS
 
+> Documento legado. O fluxo de publicacao de materiais de investidor foi retirado da trilha ativa do repositório.
+
 ## Objetivo
 
 Publicar os arquivos de `docs/relatorios` em nuvem com um ponto único de acesso:

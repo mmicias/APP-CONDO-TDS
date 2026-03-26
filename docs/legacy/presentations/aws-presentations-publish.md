@@ -1,5 +1,7 @@
 # Publicação de Apresentações na AWS
 
+> Documento legado. A trilha de publicacao de apresentacoes foi removida da area ativa do GitHub Actions e permanece apenas como referencia historica.
+
 ## Fluxo usado anteriormente para o investidor
 
 O material do investidor foi publicado por um fluxo manual:
@@ -16,7 +18,7 @@ Script original:
 Para evitar mistura com deploy do produto, as apresentações passam a ter um fluxo dedicado:
 
 - workflow:
-  - [publish-presentations.yml](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/.github/workflows/publish-presentations.yml)
+  - removido da area ativa do repositório
 - script:
   - [publish-presentations-to-s3.sh](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/scripts/aws/publish-presentations-to-s3.sh)
 
@@ -88,8 +90,8 @@ Essa central reúne os materiais de investidor, síndica e morador em uma mesma 
 
 ## Protecao por usuario e senha
 
-Para acesso corporativo as apresentacoes, o projeto agora inclui um workflow dedicado:
-- [presentations-basic-auth.yml](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/.github/workflows/presentations-basic-auth.yml)
+Para acesso corporativo as apresentacoes, o projeto chegou a incluir um workflow dedicado:
+- removido da area ativa do repositório
 - script:
   - [apply-presentations-basic-auth.sh](/home/mmicias/Techuser/Projetos/APP_Condomínio/app-condo-darly/scripts/aws/apply-presentations-basic-auth.sh)
 
@@ -104,7 +106,6 @@ Variaveis recomendadas no environment `staging`:
 Secret:
 - `PRESENTATIONS_BASIC_AUTH_PASSWORD`
 
-Uso:
-- workflow `Presentations | Configure Basic Auth`
+Uso historico:
 - `mode=enable` para habilitar
 - `mode=disable` para remover

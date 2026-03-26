@@ -39,7 +39,6 @@ Hoje a solução está em estágio de estabilização avançada para `staging`, 
 - ECS para API
 - ECS para frontend público da demo
 - Android staging build
-- S3 + CloudFront para apresentações
 - OIDC GitHub -> AWS
 
 ## O que está estabilizado

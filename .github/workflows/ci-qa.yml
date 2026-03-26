@@ -19,8 +19,6 @@ on:
       - 'scripts/generate_terra_do_sol_materials.py'
       - 'scripts/aws/publish-presentations-to-s3.sh'
       - 'scripts/aws/apply-presentations-basic-auth.sh'
-      - '.github/workflows/publish-presentations.yml'
-      - '.github/workflows/presentations-basic-auth.yml'
   pull_request:
     branches:
       - dev
@@ -38,8 +36,6 @@ on:
       - 'scripts/generate_terra_do_sol_materials.py'
       - 'scripts/aws/publish-presentations-to-s3.sh'
       - 'scripts/aws/apply-presentations-basic-auth.sh'
-      - '.github/workflows/publish-presentations.yml'
-      - '.github/workflows/presentations-basic-auth.yml'
   workflow_dispatch:
 
 concurrency:

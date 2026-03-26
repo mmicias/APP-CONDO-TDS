@@ -9,8 +9,6 @@ Freeze operacional atual para `staging` e demo:
 - frontend web:
   - ECS/Fargate
   - servido pelo mesmo ALB publico
-- apresentações e materiais comerciais:
-  - S3 + CloudFront
 
 Observação importante:
 
@@ -51,8 +49,6 @@ Recomendação já assumida:
 
 - `CI QA`
 - `Security Baseline`
-- `Presentations | Publish Static Materials`
-- `Presentations | Configure Basic Auth`
 - `Staging | Android App Build`
 
 Checklist operacional recomendada:
@@ -110,16 +106,6 @@ Não usar CloudShell como peça central para:
 - sync obrigatório do código
 - publicação principal de frontend
 - operação crítica de go-live
-
-## Presentations
-
-Subdomínio dedicado:
-
-- `https://presentations.techuser.com.br`
-
-Proteção:
-
-- CloudFront + basic auth
 
 ## Suspender staging fora do horário
 

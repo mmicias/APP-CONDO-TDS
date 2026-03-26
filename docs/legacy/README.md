@@ -9,3 +9,5 @@ No freeze atual:
 - a trilha `Amplify` permanece pausada e fora do caminho critico
 
 Use os documentos em `docs/legacy/migration/` apenas como referencia historica ou para uma retomada controlada da migracao.
+
+Tambem ficam em `docs/legacy/presentations/` os materiais e runbooks de uma trilha de publicacao de apresentacoes que foi retirada da area ativa do repositório.

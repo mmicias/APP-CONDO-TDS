@@ -165,14 +165,8 @@ O streaming real depende de gateway local e integração com DVR/NVR.
 
 ## Apresentações e materiais
 
-Subdomínio:
+Esse material saiu da trilha ativa do repositório e ficou como acervo legado.
 
-- `https://presentations.techuser.com.br`
+Referência:
 
-Publicação:
-
-- `Presentations | Publish Static Materials`
-
-Proteção:
-
-- `Presentations | Configure Basic Auth`
+- `docs/legacy/presentations/`
