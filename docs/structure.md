@@ -66,9 +66,7 @@ app-condo-darly/
 │       ├── ci-qa.yml
 │       ├── security-baseline.yml
 │       ├── aws-deploy-ecs.yml
-│       ├── aws-deploy-amplify-frontend.yml
 │       ├── aws-deploy-ecs-production.yml
-│       ├── aws-deploy-amplify-frontend-production.yml
 │       ├── mobile-build-android-staging.yml
 │       ├── publish-presentations.yml
 │       └── presentations-basic-auth.yml

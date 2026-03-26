@@ -14,8 +14,8 @@ Freeze operacional atual para `staging` e demo:
 
 Observação importante:
 
-- a trilha `Amplify` foi mantida apenas para investigação futura
-- o workflow do Amplify está congelado e não faz parte do caminho oficial da demo
+- a trilha `Amplify` não faz parte do caminho operacional atual
+- as workflows de Amplify foram removidas da trilha ativa após o impedimento técnico no bootstrap
 
 ## Estratégia por ambiente
 
@@ -42,12 +42,10 @@ Recomendação já assumida:
 ### Staging
 
 - `Staging | ECS App Deploy`
-- `Staging | Amplify Frontend Deploy (Paused)`
 
 ### Produção
 
 - `Production | ECS App Deploy`
-- `Production | Amplify Frontend Deploy (Paused)`
 
 ### Outros
 
@@ -87,7 +85,7 @@ Pacotes ativos:
 Observação de freeze:
 
 - `aws-ecs-alb` é o módulo operacional ativo da demo
-- `aws-amplify-frontend` permanece no repositório, mas fora da trilha crítica
+- `aws-amplify-frontend` permanece no repositório apenas como trilha futura de investigação
 
 Scripts de render:
 

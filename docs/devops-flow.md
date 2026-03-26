@@ -20,6 +20,7 @@ Hoje o repositorio ja possui a base necessaria:
 - `CI QA` automatico no GitHub Actions
 - `Security Baseline` para seguranca
 - deploy web operacional em ECS
+- sem pipeline ativa de Amplify no freeze atual
 - build Android de `staging` no GitHub Actions
 - deploy AWS com OIDC e `environment` separado
 
@@ -32,9 +33,7 @@ A branch canonica de integracao e entrega deve ser `main`.
 Isso e importante porque os workflows de deploy e build operacional do projeto ja exigem `main`:
 
 - `Staging | ECS App Deploy`
-- `Staging | Amplify Frontend Deploy (Paused)`
 - `Production | ECS App Deploy`
-- `Production | Amplify Frontend Deploy (Paused)`
 - `Staging | Android App Build`
 
 O fluxo recomendado do time passa a ser:

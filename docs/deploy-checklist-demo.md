@@ -96,7 +96,7 @@ Regra prática para demo atual:
 - `VITE_ENABLE_CAMERA_MODULE=false`, salvo quando houver gateway real disponível
 - OTP por telefone só deve ser ativado se fizer parte do roteiro da apresentação
 - frontend público congelado em ECS/ALB
-- trilha do Amplify congelada antes da demo
+- sem workflow ativo de Amplify antes da demo
 
 ## Sequência recomendada para a demo
 
@@ -148,7 +148,7 @@ Antes da demo, manter:
 
 - `app.tds.techuser.com.br` servido pelo ALB/ECS
 - `api.tds.techuser.com.br` servido pelo ALB/ECS
-- workflow do Amplify apenas como trilha pausada de investigação
+- Amplify fora da trilha operacional ativa
 
 ## Rollback curto
 

@@ -112,15 +112,11 @@ Estado de referência atual:
 
 - app completo:
   - `Staging | ECS App Deploy`
-- frontend em Amplify:
-  - `Staging | Amplify Frontend Deploy (Paused)`
 
 ### Produção
 
 - app completo:
   - `Production | ECS App Deploy`
-- frontend em Amplify:
-  - `Production | Amplify Frontend Deploy (Paused)`
 
 ## Android
 

@@ -57,7 +57,7 @@ Hoje a solução está em estágio de estabilização avançada para `staging`, 
 - ambiente AWS de `prod`
 - configuração operacional final de produção
 - gateway local real do módulo de câmeras
-- investigação dedicada da trilha Amplify, hoje fora do freeze
+- investigação dedicada da trilha Amplify, hoje fora da operação ativa
 
 ## Classificação do produto
 
