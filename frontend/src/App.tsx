@@ -138,8 +138,10 @@ export default function App() {
             <Route path="/operacional/login/" element={<OperationalLoginEntry />} />
             <Route path="/administrativo/login" element={<AdministrativeLoginEntry />} />
             <Route path="/administrativo/login/" element={<AdministrativeLoginEntry />} />
+            <Route path="/sysadmin/login" element={<PlatformLoginEntry />} />
+            <Route path="/sysadmin/login/" element={<PlatformLoginEntry />} />
             <Route path="/plataforma/login" element={<PlatformLoginEntry />} />
-            <Route path="/plataforma/login/" element={<PlatformLoginEntry />} />
+            <Route path="/plataforma/login/" element={<Navigate to="/sysadmin/login" replace />} />
             <Route path="/morador/login" element={<LoginEntry />} />
             <Route path="/morador/login/" element={<LoginEntry />} />
             <Route path="/register" element={<RegisterEntry />} />

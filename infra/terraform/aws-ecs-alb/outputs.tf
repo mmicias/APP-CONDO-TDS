@@ -45,7 +45,7 @@ output "backend_service_name" {
 
 output "frontend_service_name" {
   description = "Frontend ECS service name."
-  value       = aws_ecs_service.frontend.name
+  value       = var.enable_frontend_ecs ? aws_ecs_service.frontend[0].name : null
 }
 
 output "backend_ecr_repository_url" {

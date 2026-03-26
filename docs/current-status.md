@@ -37,7 +37,7 @@ Hoje a solução está em estágio de estabilização avançada para `staging`, 
 ### Infra e entrega
 
 - ECS para API
-- Amplify para frontend
+- ECS para frontend público da demo
 - Android staging build
 - S3 + CloudFront para apresentações
 - OIDC GitHub -> AWS
@@ -49,6 +49,7 @@ Hoje a solução está em estágio de estabilização avançada para `staging`, 
 - fluxos administrativos principais
 - QA pre-deploy completo
 - materiais institucionais e comerciais
+- `app.tds.techuser.com.br` e `api.tds.techuser.com.br` operando em ECS/ALB
 
 ## O que ainda depende de fechamento final
 
@@ -56,6 +57,7 @@ Hoje a solução está em estágio de estabilização avançada para `staging`, 
 - ambiente AWS de `prod`
 - configuração operacional final de produção
 - gateway local real do módulo de câmeras
+- investigação dedicada da trilha Amplify, hoje fora do freeze
 
 ## Classificação do produto
 

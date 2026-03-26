@@ -293,7 +293,7 @@ export const PlatformCondominios = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="app-page-shell">
       <nav className="sticky top-0 z-20 border-b bg-white px-6 py-4 shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">

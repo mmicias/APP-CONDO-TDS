@@ -10,6 +10,7 @@ O produto deixou de ser um MVP simples. Hoje ele já se comporta como uma plataf
 - multi-condomínio com isolamento por `tenantId`
 - operações web e mobile
 - deploy separado de API e frontend
+- deploy congelado em ECS/ALB para a demo
 - trilha de QA pré-deploy
 - base preparada para evolução em módulos
 
@@ -23,8 +24,12 @@ O produto deixou de ser um MVP simples. Hoje ele já se comporta como uma plataf
 - Realtime: SSE
 - Infra principal:
   - API: ECS/Fargate
-  - Frontend web: AWS Amplify
+  - Frontend web: ECS/Fargate
   - materiais estáticos: S3 + CloudFront
+
+Observação de freeze:
+
+- a trilha do Amplify permanece fora do caminho crítico até investigação dedicada
 
 ## Perfis de acesso
 
@@ -212,7 +217,7 @@ O desenho atual já está preparado para futura extração de serviços, se nece
 - `dev`
   - Docker Compose local
 - `staging`
-  - ECS API + Amplify frontend
+  - ECS API + ECS frontend via ALB
 - `prod`
   - previsto em conta AWS separada
 

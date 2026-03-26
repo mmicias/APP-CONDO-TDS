@@ -1,14 +1,10 @@
-name: Production | Amplify Frontend Deploy
+name: Production | Amplify Frontend Deploy (Paused)
 
 on:
   workflow_dispatch:
     inputs:
-      branch_name:
-        description: "Branch do Amplify (vazio = main ou vars.AMPLIFY_BRANCH)"
-        type: string
-        required: false
-      confirm_production:
-        description: "Digite PROD para confirmar o deploy"
+      confirm_pause_ack:
+        description: "Digite PAUSED para confirmar que este workflow esta congelado"
         type: string
         required: true
 
@@ -16,103 +12,35 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 permissions:
-  id-token: write
   contents: read
 
 concurrency:
-  group: aws-deploy-amplify-prod
+  group: aws-deploy-amplify-prod-paused
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Build and Deploy Frontend (prod)
+  paused:
+    name: Amplify path frozen
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     environment: prod
 
-    env:
-      AWS_REGION: ${{ vars.AWS_REGION }}
-      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
-      AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
-      AMPLIFY_BRANCH: ${{ github.event.inputs.branch_name || vars.AMPLIFY_BRANCH || 'main' }}
-      VITE_API_URL: ${{ vars.API_URL }}
-      VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
-      VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
-      VITE_ENABLE_CAMERA_MODULE: ${{ vars.VITE_ENABLE_CAMERA_MODULE }}
-      VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
-      VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
-      VITE_WEATHER_LAT: ${{ vars.VITE_WEATHER_LAT }}
-      VITE_WEATHER_LON: ${{ vars.VITE_WEATHER_LON }}
-      VITE_WEATHER_LOCATION_LABEL: ${{ vars.VITE_WEATHER_LOCATION_LABEL }}
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Validate production confirmation
+      - name: Confirm paused state
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ github.event.inputs.confirm_production }}" != "PROD" ]; then
-            echo "Confirmação inválida. Digite exatamente PROD para liberar o deploy."
+          if [ "${{ github.event.inputs.confirm_pause_ack }}" != "PAUSED" ]; then
+            echo "Digite exatamente PAUSED para reconhecer o congelamento do workflow."
             exit 1
           fi
-
-      - name: Validate branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_REF_NAME}" != "main" ]; then
-            echo "Deploy permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
-            exit 1
-          fi
-
-      - name: Validate required vars/secrets
-        shell: bash
-        run: |
-          set -euo pipefail
-          : "${AWS_REGION:?Defina vars.AWS_REGION no environment prod}"
-          : "${AMPLIFY_APP_ID:?Defina vars.AMPLIFY_APP_ID no environment prod}"
-          : "${VITE_API_URL:?Defina vars.API_URL no environment prod}"
-
-      - name: UI contract checks (login + tema)
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./scripts/qa-ui-login.sh
-
-      - name: Frontend production build validation
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd frontend
-          npm ci
-          npm run build
-
-      - name: Configure AWS Credentials (OIDC)
-        shell: bash
-        env:
-          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-        run: |
-          set -euo pipefail
-          bash scripts/aws/configure-aws-oidc.sh
-
-      - name: Deploy frontend in Amplify
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./scripts/aws/deploy-amplify-frontend.sh | tee /tmp/amplify-deploy.out
 
       - name: Summary
         shell: bash
         run: |
           {
-            echo "## Deploy frontend de produção concluido"
+            echo "## Workflow pausado"
             echo "- Ambiente: prod"
-            echo "- Amplify app id: ${AMPLIFY_APP_ID}"
-            echo "- Amplify branch: ${AMPLIFY_BRANCH}"
-            echo "- API URL: ${VITE_API_URL}"
-            echo "- VITE_ENABLE_THEME_TOGGLE: ${VITE_ENABLE_THEME_TOGGLE:-true}"
-            echo "- VITE_ENABLE_ESTOQUE_MODULE: ${VITE_ENABLE_ESTOQUE_MODULE:-true}"
-            echo "- VITE_ENABLE_CAMERA_MODULE: ${VITE_ENABLE_CAMERA_MODULE:-false}"
+            echo "- Estado do freeze: frontend oficial permanece na trilha ECS"
+            echo "- Amplify: investigacao adiada ate pos-demo"
           } >> "$GITHUB_STEP_SUMMARY"

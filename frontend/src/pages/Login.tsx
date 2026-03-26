@@ -50,8 +50,7 @@ const allPortalOptions: Array<{
           role: 'MORADOR' as AppRole,
           label: 'Módulo Morador',
           visibility: 'Perfil MORADOR',
-          helper:
-            'Acesso a mural de avisos, informações da cidade, contatos administrativos, publicidade, ouvidoria, sugestões e central de ocorrências.',
+          helper: 'Acesse os serviços do condomínio, comunicados e atendimentos da sua rotina.',
         },
       ]
     : []),
@@ -59,25 +58,25 @@ const allPortalOptions: Array<{
     role: 'ZELADOR',
     label: 'Módulo Zelador',
     visibility: 'Perfil ZELADOR',
-    helper: 'Acesse a execução diária da zeladoria, checklists e atendimento das solicitações.',
+    helper: 'Consulte tarefas, checklists e demandas operacionais do condomínio.',
   },
   {
     role: 'ADMIN',
     label: 'Módulo Síndico',
     visibility: 'Perfil SÍNDICO',
-    helper: 'Centralize ocorrências, comunicação, serviços e decisões do condomínio.',
+    helper: 'Gerencie comunicação, ocorrências, serviços e decisões do condomínio.',
   },
   {
     role: 'SINDICO_PROFISSIONAL',
     label: 'Módulo Administrativo',
     visibility: 'Perfil ADMINISTRATIVO',
-    helper: 'Acompanhe a carteira, comunicação interna e fluxos administrativos com visão consolidada.',
+    helper: 'Acompanhe carteira, operação administrativa e fluxos consolidados.',
   },
   {
     role: 'SUPER_ADMIN',
-    label: 'Módulo Plataforma',
-    visibility: 'Perfil PLATAFORMA',
-    helper: 'Gerencie condomínios, tenants e governança operacional da plataforma.',
+    label: 'Console SysAdmin',
+    visibility: 'Perfil SYSADMIN',
+    helper: 'Gerencie tenants, condomínios e governança global da plataforma.',
   },
 ];
 
@@ -733,6 +732,7 @@ type LoginPageLayoutProps = {
   heroDescription: string;
   selectionHint: string;
   crossLinks?: Array<{ to: string; label: string }>;
+  hideCondominioSelector?: boolean;
 };
 
 const LoginPageLayout = ({
@@ -745,6 +745,7 @@ const LoginPageLayout = ({
   heroDescription,
   selectionHint,
   crossLinks = [],
+  hideCondominioSelector = false,
 }: LoginPageLayoutProps) => {
   const navigate = useNavigate();
   const shouldAutoExpandSinglePortal = portalOptions.length === 1;
@@ -824,41 +825,43 @@ const LoginPageLayout = ({
               <p className="text-sm font-semibold leading-relaxed text-blue-950">{trustMessage}</p>
             </div>
 
-            <div className="auth-select-card mb-5 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Condomínio</label>
-                  <p className="mb-3 text-xs text-slate-500">{selectionHint}</p>
+            {!hideCondominioSelector && (
+              <div className="auth-select-card mb-5 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Condomínio</label>
+                    <p className="mb-3 text-xs text-slate-500">{selectionHint}</p>
+                  </div>
+                  {selectedCondominio && (
+                    <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-800">
+                      {selectedCondominio.nome}
+                    </span>
+                  )}
                 </div>
-                {selectedCondominio && (
-                  <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-800">
-                    {selectedCondominio.nome}
-                  </span>
-                )}
-              </div>
-              <select
-                value={selectedTenantId}
-                disabled={tenantLoading || condominios.length === 0}
-                onChange={(event) => {
-                  const nextTenantId = event.target.value;
-                  setSelectedTenantIdState(nextTenantId);
-                  setSelectedTenantId(nextTenantId);
-                }}
-                className="auth-condo-select w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
-              >
-                {condominios.length === 0 ? (
-                  <option value="">
-                    {tenantLoading ? 'Carregando condomínios...' : 'Nenhum condomínio disponível'}
-                  </option>
-                ) : (
-                  condominios.map((condominio) => (
-                    <option key={condominio.id} value={condominio.id}>
-                      {condominio.nome}
+                <select
+                  value={selectedTenantId}
+                  disabled={tenantLoading || condominios.length === 0}
+                  onChange={(event) => {
+                    const nextTenantId = event.target.value;
+                    setSelectedTenantIdState(nextTenantId);
+                    setSelectedTenantId(nextTenantId);
+                  }}
+                  className="auth-condo-select w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-70"
+                >
+                  {condominios.length === 0 ? (
+                    <option value="">
+                      {tenantLoading ? 'Carregando condomínios...' : 'Nenhum condomínio disponível'}
                     </option>
-                  ))
-                )}
-              </select>
-            </div>
+                  ) : (
+                    condominios.map((condominio) => (
+                      <option key={condominio.id} value={condominio.id}>
+                        {condominio.nome}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            )}
 
             <div className="space-y-4">
               {portalOptions.map((option) => (
@@ -933,7 +936,6 @@ export const AdministrativeLoginPage = () => (
     crossLinks={[
       { to: '/', label: 'Login morador' },
       { to: '/operacional/login', label: 'Login operacional' },
-      { to: '/plataforma/login', label: 'Login plataforma' },
     ]}
   />
 );
@@ -946,26 +948,26 @@ export const PlatformLoginPage = () => (
         <div className="absolute bottom-0 left-0 h-44 w-44 rounded-full bg-blue-500/15 blur-3xl" />
         <div className="relative">
           <span className="inline-flex items-center rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-blue-50">
-            Plataforma
+            SysAdmin
           </span>
 
           <div className="mt-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-300/20 bg-white/10 text-cyan-100">
             <Globe2 size={26} />
           </div>
 
-          <h1 className="mt-8 text-3xl font-black leading-tight sm:text-4xl">Condo TDS Platform</h1>
+          <h1 className="mt-8 text-3xl font-black leading-tight sm:text-4xl">Console SysAdmin</h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
-            Área exclusiva para governança da plataforma, operação centralizada de condomínios e gestão global dos tenants.
+            Área exclusiva do administrador do sistema para governança da plataforma, tenants e operação global.
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-4">
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-100/80">Escopo</p>
-              <p className="mt-2 text-sm font-semibold text-white">Acesso global, sem dependência do condomínio selecionado.</p>
+              <p className="mt-2 text-sm font-semibold text-white">Acesso global, sem dependência de condomínio.</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-4">
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-100/80">Controle</p>
-              <p className="mt-2 text-sm font-semibold text-white">Visão central de tenants, governança e operação da solução.</p>
+              <p className="mt-2 text-sm font-semibold text-white">Uso restrito à administração central do sistema.</p>
             </div>
           </div>
         </div>
@@ -976,23 +978,23 @@ export const PlatformLoginPage = () => (
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-slate-50 shadow-lg shadow-slate-300/30">
             <ShieldCheck size={22} />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">Acesso exclusivo da plataforma</h2>
+          <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">Acesso exclusivo do sysadmin</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-500 sm:text-base">
-            Entre com sua conta interna para administrar a operação central do Condo TDS.
+            Entre com a conta interna do administrador do sistema.
           </p>
         </div>
 
         <div className="auth-trust-card mb-5 rounded-2xl border border-blue-100 bg-blue-50/90 px-4 py-3 text-center sm:text-left">
           <p className="text-sm font-semibold leading-relaxed text-blue-950">
-            Gerencie a plataforma com visão centralizada, acesso confiável e operação consistente.
+            Este acesso é separado dos portais do condomínio e deve ser usado apenas pela administração central da plataforma.
           </p>
         </div>
 
         <PortalLoginCard
           role="SUPER_ADMIN"
-          label="Módulo Plataforma"
-          visibility="Perfil PLATAFORMA"
-          helper="Gerencie condomínios, tenants e governança operacional da plataforma."
+          label="Console SysAdmin"
+          visibility="Perfil SYSADMIN"
+          helper="Administre tenants, condomínios e governança global do sistema."
           tenantId=""
           active
           isCollapsible={false}
@@ -1003,27 +1005,9 @@ export const PlatformLoginPage = () => (
         />
 
         <div className="auth-switch-links mt-6 border-t border-slate-100 pt-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Outros acessos</p>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/"
-              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
-            >
-              Login morador
-            </Link>
-            <Link
-              to="/operacional/login"
-              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
-            >
-              Login operacional
-            </Link>
-            <Link
-              to="/administrativo/login"
-              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-800"
-            >
-              Login administrativo
-            </Link>
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            Acesso separado dos demais portais do condomínio.
+          </p>
         </div>
       </section>
     </div>

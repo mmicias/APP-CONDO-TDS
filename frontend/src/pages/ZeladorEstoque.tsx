@@ -102,7 +102,7 @@ export const ZeladorEstoque = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
+    <div className="app-page-shell">
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex items-center gap-3">
           <button

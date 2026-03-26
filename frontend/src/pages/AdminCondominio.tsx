@@ -334,17 +334,18 @@ export const AdminCondominio = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
+    <div className="app-page-shell">
       <div className="mx-auto max-w-5xl space-y-6">
-        <header className="flex items-center gap-3">
+        <header className="app-page-header-card flex items-center gap-3">
           <button
             type="button"
             onClick={goBack}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-100"
+            className="app-page-back-button"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
+            <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Síndico e Administração</p>
             <h1 className="text-2xl font-black tracking-tight text-slate-800">Configurações do Condomínio</h1>
             <p className="text-sm text-slate-500">
               Edite os dados básicos do condomínio e gerencie as áreas comuns, seus tipos e as informações exibidas para os moradores.
@@ -352,7 +353,7 @@ export const AdminCondominio = () => {
           </div>
         </header>
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="app-page-section p-6">
           {loading ? (
             <div className="py-10 text-center text-sm text-slate-500">Carregando dados do condomínio...</div>
           ) : (
@@ -392,7 +393,7 @@ export const AdminCondominio = () => {
                           ALLOWED_MESSAGES.nome,
                         )
                       }
-                      className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="app-field-control py-3 pl-11 pr-4"
                       placeholder="Ex: Condomínio Terra do Sol"
                     />
                   </div>
@@ -409,7 +410,7 @@ export const AdminCondominio = () => {
                       onChange={(event) =>
                         updateField('slug', event.target.value, sanitizeSlug, FIELD_LIMITS.slug, ALLOWED_MESSAGES.slug)
                       }
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="app-field-control"
                       placeholder="terra-do-sol"
                     />
                     {fieldErrors.slug && <p className="mt-1 text-xs text-red-600">{fieldErrors.slug}</p>}
@@ -436,7 +437,7 @@ export const AdminCondominio = () => {
                             ALLOWED_MESSAGES.dominio,
                           )
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className="app-field-control py-3 pl-11 pr-4"
                         placeholder="terra-do-sol.techuser.com.br"
                       />
                     </div>
@@ -450,7 +451,7 @@ export const AdminCondominio = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 disabled:opacity-70"
+                  className="app-page-primary-button"
                 >
                   <Save size={16} />
                   {saving ? 'Salvando...' : 'Salvar configurações'}
@@ -460,7 +461,7 @@ export const AdminCondominio = () => {
           )}
         </section>
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="app-page-section p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div>
               <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wide text-slate-400">
@@ -474,8 +475,8 @@ export const AdminCondominio = () => {
             <button
               type="button"
               onClick={resetAreaForm}
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100"
-            >
+            className="app-page-secondary-button px-4 py-2"
+          >
               <Plus size={16} /> Nova área comum
             </button>
           </div>

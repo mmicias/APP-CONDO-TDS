@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Deploy completo para staging:
-# 1) build/push backend+frontend no ECR
+# 1) build/push backend (+frontend opcional) no ECR
 # 2) sync das imagens no terraform.tfvars
 # 3) terraform apply
 # 4) prisma migrate deploy
@@ -17,6 +17,8 @@ TFVARS_FILE="${TFVARS_FILE:-${TF_DIR}/terraform.tfvars}"
 ECS_CLUSTER="${ECS_CLUSTER:-${PROJECT_NAME}-${ENVIRONMENT}-cluster}"
 ECS_SERVICE_BACKEND="${ECS_SERVICE_BACKEND:-${PROJECT_NAME}-${ENVIRONMENT}-backend-svc}"
 ECS_SERVICE_FRONTEND="${ECS_SERVICE_FRONTEND:-${PROJECT_NAME}-${ENVIRONMENT}-frontend-svc}"
+DEPLOY_FRONTEND_ECS="${DEPLOY_FRONTEND_ECS:-true}"
+BUILD_FRONTEND_IMAGE="${BUILD_FRONTEND_IMAGE:-$DEPLOY_FRONTEND_ECS}"
 
 IMAGE_TAG="${IMAGE_TAG:-staging-$(date +%Y%m%d%H%M%S)}"
 ENABLE_MORADOR_MODULE="${ENABLE_MORADOR_MODULE:-true}"
@@ -89,6 +91,7 @@ build_out="$(
   VITE_WEATHER_LAT="$VITE_WEATHER_LAT" \
   VITE_WEATHER_LON="$VITE_WEATHER_LON" \
   VITE_WEATHER_LOCATION_LABEL="$VITE_WEATHER_LOCATION_LABEL" \
+  BUILD_FRONTEND_IMAGE="$BUILD_FRONTEND_IMAGE" \
   ./scripts/aws/build-and-push-ecr.sh
 )"
 echo "$build_out"
@@ -96,8 +99,12 @@ echo "$build_out"
 BACKEND_IMAGE="$(awk -F= '/^BACKEND_IMAGE=/{print $2}' <<<"$build_out")"
 FRONTEND_IMAGE="$(awk -F= '/^FRONTEND_IMAGE=/{print $2}' <<<"$build_out")"
 
-if [ -z "$BACKEND_IMAGE" ] || [ -z "$FRONTEND_IMAGE" ]; then
-  echo "Erro: falha ao capturar BACKEND_IMAGE/FRONTEND_IMAGE do build." >&2
+if [ -z "$BACKEND_IMAGE" ]; then
+  echo "Erro: falha ao capturar BACKEND_IMAGE do build." >&2
+  exit 1
+fi
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ] && [ -z "$FRONTEND_IMAGE" ]; then
+  echo "Erro: falha ao capturar FRONTEND_IMAGE do build com DEPLOY_FRONTEND_ECS=true." >&2
   exit 1
 fi
 
@@ -105,6 +112,7 @@ echo "== 2) sync terraform.tfvars =="
 AWS_REGION="$AWS_REGION" \
 PROJECT_NAME="$PROJECT_NAME" \
 TFVARS_FILE="$TFVARS_FILE" \
+SYNC_FRONTEND_IMAGE="$DEPLOY_FRONTEND_ECS" \
 ./scripts/aws/sync-ecs-image-tfvars.sh
 
 echo "== 3) terraform apply =="
@@ -127,6 +135,7 @@ ECS_SERVICE_FRONTEND="$ECS_SERVICE_FRONTEND" \
 BACKEND_IMAGE="$BACKEND_IMAGE" \
 FRONTEND_IMAGE="$FRONTEND_IMAGE" \
 ENABLE_MORADOR_MODULE="$ENABLE_MORADOR_MODULE" \
+DEPLOY_FRONTEND_ECS="$DEPLOY_FRONTEND_ECS" \
 ./scripts/aws/deploy-ecs-services.sh
 
 echo "== 5) migrations backend =="
@@ -182,4 +191,6 @@ fi
 echo
 echo "[OK] deploy staging concluido com sucesso."
 echo "BACKEND_IMAGE=$BACKEND_IMAGE"
-echo "FRONTEND_IMAGE=$FRONTEND_IMAGE"
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ]; then
+  echo "FRONTEND_IMAGE=$FRONTEND_IMAGE"
+fi

@@ -161,9 +161,9 @@ export const MoradorPortalHome = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 p-3 sm:p-6 md:p-10">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="rounded-[2rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <div className="app-page-shell">
+      <div className="app-page-container">
+        <header className="app-page-header-card p-4 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Portal do Morador</p>
@@ -175,12 +175,12 @@ export const MoradorPortalHome = () => {
               </p>
               <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">
                 {user?.bloco && user?.apto ? (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 font-bold">
-                    Bloco {user.bloco} • Unidade {user.apto}
-                  </span>
-                ) : null}
+                    <span className="app-page-pill bg-slate-100 px-3 py-1 font-bold normal-case tracking-normal text-xs">
+                      Bloco {user.bloco} • Unidade {user.apto}
+                    </span>
+                  ) : null}
                 {condominio?.slug ? (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 font-bold">
+                  <span className="app-page-pill bg-slate-100 px-3 py-1 font-bold normal-case tracking-normal text-xs">
                     {condominio.slug}
                   </span>
                 ) : null}
@@ -190,7 +190,7 @@ export const MoradorPortalHome = () => {
             <button
               type="button"
               onClick={logout}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-700 transition hover:bg-red-100"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-700 transition hover:border-red-300 hover:bg-red-100"
             >
               <LogOut size={16} />
               Sair
@@ -198,7 +198,7 @@ export const MoradorPortalHome = () => {
           </div>
         </header>
 
-        <section className="rounded-[2rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <section className="app-page-section rounded-[2rem] p-4 sm:p-6">
           <h2 className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Acessos do Condomínio</h2>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {portalButtons.map((button) => {
@@ -220,18 +220,18 @@ export const MoradorPortalHome = () => {
           </div>
         </section>
 
-        <section className="rounded-[2rem] border border-cyan-100 bg-white p-4 shadow-sm sm:p-6">
+        <section className="app-page-section rounded-[2rem] border-cyan-100 p-4 sm:p-6">
           <div className="flex items-center gap-2">
             <Shapes size={18} className="text-cyan-700" />
             <h2 className="text-[11px] font-black uppercase tracking-[0.18em] text-cyan-700">Áreas Cadastradas pelo Síndico</h2>
           </div>
 
           {loadingAreas ? (
-            <div className="mt-4 rounded-3xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
+            <div className="app-page-empty-state mt-4 px-4 py-8">
               Carregando áreas comuns...
             </div>
           ) : areasComuns.length === 0 ? (
-            <div className="mt-4 rounded-3xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
+            <div className="app-page-empty-state mt-4 px-4 py-8">
               Nenhuma área comum ativa foi cadastrada pelo síndico até o momento.
             </div>
           ) : (

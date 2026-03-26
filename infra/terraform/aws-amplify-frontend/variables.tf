@@ -134,13 +134,13 @@ variable "vite_weather_location_label" {
 }
 
 variable "custom_domain_name" {
-  description = "Root domain to associate in Amplify (example: techuser.com.br). Leave empty to skip domain association."
+  description = "Domain associated in Amplify (example: techuser.com.br or a delegated subzone like tds.techuser.com.br). Leave empty to skip domain association."
   type        = string
   default     = ""
 }
 
 variable "custom_domain_prefix" {
-  description = "Subdomain prefix mapped to the branch (example: app). Use empty string for apex domain."
+  description = "Subdomain prefix mapped to the branch inside custom_domain_name (example: app). Use empty string for apex domain."
   type        = string
   default     = "app"
 

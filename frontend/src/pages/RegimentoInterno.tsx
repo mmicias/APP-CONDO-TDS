@@ -10,15 +10,15 @@ export const RegimentoInterno = () => {
   const goBack = useBackOrFallback(getHomeRouteForRole(user?.role));
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 md:p-10">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <div className="app-page-shell">
+      <div className="app-page-container">
+        <header className="app-page-header-card">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
               <button
                 type="button"
                 onClick={goBack}
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-slate-700 transition hover:bg-slate-100"
+                className="app-page-back-button bg-slate-50 p-3"
               >
                 <ArrowLeft size={18} />
               </button>
@@ -36,7 +36,7 @@ export const RegimentoInterno = () => {
 
             <a
               href={REGIMENTO_INTERNO_EMBED_PATH}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-100"
+              className="app-page-secondary-button"
             >
               <ExternalLink size={16} />
               Abrir arquivo original
@@ -44,7 +44,7 @@ export const RegimentoInterno = () => {
           </div>
         </header>
 
-        <section className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+        <section className="app-page-section overflow-hidden rounded-[2rem]">
           <iframe
             title="Regimento interno do condomínio"
             src={REGIMENTO_INTERNO_EMBED_PATH}

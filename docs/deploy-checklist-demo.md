@@ -45,7 +45,7 @@ make qa-predeploy-docker
 Executar:
 
 1. `CI QA`
-2. `Staging | ECS API Deploy`
+2. `Staging | ECS App Deploy`
 3. homologação curta em `staging`
 
 ### Frontend web apenas
@@ -53,7 +53,7 @@ Executar:
 Executar:
 
 1. `CI QA`
-2. `Staging | Amplify Frontend Deploy`
+2. `Staging | ECS App Deploy`
 3. homologação curta em `staging`
 
 ### Full-stack web
@@ -61,9 +61,8 @@ Executar:
 Executar nesta ordem:
 
 1. `CI QA`
-2. `Staging | ECS API Deploy`
-3. `Staging | Amplify Frontend Deploy`
-4. homologação curta em `staging`
+2. `Staging | ECS App Deploy`
+3. homologação curta em `staging`
 
 ### Mobile Android
 
@@ -81,8 +80,8 @@ Conferir no environment do GitHub antes do deploy:
 - `AWS_REGION`
 - `AWS_ACCOUNT_ID`
 - `PROJECT_NAME`
-- `VITE_ENABLE_MORADOR_PORTAL`
 - `VITE_ENABLE_MORADOR_MODULE`
+- `VITE_ENABLE_MORADOR_PORTAL`
 - `VITE_ENABLE_THEME_TOGGLE`
 - `VITE_ENABLE_ESTOQUE_MODULE`
 - `VITE_ENABLE_CAMERA_MODULE`
@@ -96,6 +95,8 @@ Regra prática para demo atual:
 
 - `VITE_ENABLE_CAMERA_MODULE=false`, salvo quando houver gateway real disponível
 - OTP por telefone só deve ser ativado se fizer parte do roteiro da apresentação
+- frontend público congelado em ECS/ALB
+- trilha do Amplify congelada antes da demo
 
 ## Sequência recomendada para a demo
 
@@ -119,8 +120,7 @@ Pré-condições:
 
 Executar:
 
-1. `Production | ECS API Deploy`
-2. `Production | Amplify Frontend Deploy`
+1. `Production | ECS App Deploy`
 3. smoke test rápido
 
 ## Smoke test pós-deploy
@@ -140,12 +140,22 @@ Referências de apoio:
 - `docs/homologacao-funcional.md`
 - `docs/homologacao-manual-dev.md`
 - `docs/demo.md`
+- `docs/github-actions-new-repo-bootstrap.md`
+
+## Freeze atual
+
+Antes da demo, manter:
+
+- `app.tds.techuser.com.br` servido pelo ALB/ECS
+- `api.tds.techuser.com.br` servido pelo ALB/ECS
+- workflow do Amplify apenas como trilha pausada de investigação
 
 ## Rollback curto
 
 Se o problema for apenas frontend:
 
-1. reexecutar `Staging | Amplify Frontend Deploy` ou `Production | Amplify Frontend Deploy` apontando para a revisão anterior aprovada
+1. reexecutar `Staging | ECS App Deploy` com a última imagem aprovada
+2. confirmar que `app.tds.techuser.com.br` continua apontando para o ALB
 
 Se o problema for backend ou full-stack:
 

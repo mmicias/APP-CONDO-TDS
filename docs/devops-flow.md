@@ -19,7 +19,7 @@ Hoje o repositorio ja possui a base necessaria:
 - desenvolvimento local com Docker, migrate e seed
 - `CI QA` automatico no GitHub Actions
 - `Security Baseline` para seguranca
-- deploy web separado entre API e frontend
+- deploy web operacional em ECS
 - build Android de `staging` no GitHub Actions
 - deploy AWS com OIDC e `environment` separado
 
@@ -31,10 +31,10 @@ A branch canonica de integracao e entrega deve ser `main`.
 
 Isso e importante porque os workflows de deploy e build operacional do projeto ja exigem `main`:
 
-- `Staging | ECS API Deploy`
-- `Staging | Amplify Frontend Deploy`
-- `Production | ECS API Deploy`
-- `Production | Amplify Frontend Deploy`
+- `Staging | ECS App Deploy`
+- `Staging | Amplify Frontend Deploy (Paused)`
+- `Production | ECS App Deploy`
+- `Production | Amplify Frontend Deploy (Paused)`
 - `Staging | Android App Build`
 
 O fluxo recomendado do time passa a ser:
@@ -120,16 +120,16 @@ O PR deve ser considerado pronto apenas quando:
 Depois do merge do PR em `main`, o deploy de `staging` deve ser disparado pelo próprio workflow do PR mergeado:
 
 - mudanca de backend:
-  - `Staging | ECS API Deploy`
+  - `Staging | ECS App Deploy`
 - mudanca de frontend:
-  - `Staging | Amplify Frontend Deploy`
+  - `Staging | ECS App Deploy`
 - mudanca full-stack:
-  1. `Staging | ECS API Deploy`
-  2. `Staging | Amplify Frontend Deploy`
+  1. `Staging | ECS App Deploy`
 
 Checklist operacional curta:
 
 - `docs/deploy-checklist-demo.md`
+- `docs/github-actions-new-repo-bootstrap.md`
 
 ### 5. Homologacao em staging
 
@@ -253,7 +253,8 @@ Configurar no GitHub para `main`:
 
 - ambiente oficial de homologacao
 - deve refletir o que esta em `main`
-- deploy manual e controlado
+- frontend e backend servidos em ECS/ALB durante o freeze da demo
+- trilha do Amplify pausada ate investigacao dedicada
 
 ### Producao
 

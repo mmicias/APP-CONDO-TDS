@@ -1,4 +1,4 @@
-name: Staging | ECS API Deploy
+name: Staging | ECS App Deploy
 
 on:
   pull_request:
@@ -7,11 +7,13 @@ on:
     types:
       - closed
     paths:
+      - 'frontend/**'
       - 'backend/**'
       - 'scripts/aws/**'
       - 'infra/terraform/aws-ecs-alb/**'
       - '.github/workflows/aws-deploy-ecs.yml'
       - '.github/workflows/aws-deploy-ecs-production.yml'
+      - 'frontend/Dockerfile'
       - 'backend/Dockerfile'
 
 env:
@@ -38,7 +40,8 @@ jobs:
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       PROJECT_NAME: ${{ vars.PROJECT_NAME }}
       VITE_API_URL: ${{ vars.API_URL }}
-      VITE_ENABLE_MORADOR_MODULE: ${{ vars.VITE_ENABLE_MORADOR_MODULE }}
+      VITE_ENABLE_MORADOR_PORTAL: ${{ vars.VITE_ENABLE_MORADOR_PORTAL }}
+      ENABLE_MORADOR_MODULE: ${{ vars.VITE_ENABLE_MORADOR_MODULE }}
       VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
       VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
       VITE_ENABLE_CAMERA_MODULE: ${{ vars.VITE_ENABLE_CAMERA_MODULE }}
@@ -105,6 +108,7 @@ jobs:
           PROJECT="${PROJECT_NAME:-app-condo-darly}"
           TARGET_ENV="staging"
           BACKEND_REPO_NAME="${PROJECT}/backend"
+          FRONTEND_REPO_NAME="${PROJECT}/frontend"
           IMAGE_TAG="${TARGET_ENV}-${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
 
           if aws ecr describe-images \
@@ -117,13 +121,15 @@ jobs:
           ECS_CLUSTER="${PROJECT}-${TARGET_ENV}-cluster"
           ECS_SERVICE_BACKEND="${PROJECT}-${TARGET_ENV}-backend-svc"
           ECS_SERVICE_FRONTEND="${PROJECT}-${TARGET_ENV}-frontend-svc"
-          ENABLE_MORADOR="${VITE_ENABLE_MORADOR_MODULE:-true}"
+          ENABLE_MORADOR="${ENABLE_MORADOR_MODULE:-true}"
+          ENABLE_MORADOR_PORTAL_VALUE="${VITE_ENABLE_MORADOR_PORTAL:-$ENABLE_MORADOR}"
 
           echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
           echo "ecs_cluster=${ECS_CLUSTER}" >> "$GITHUB_OUTPUT"
           echo "ecs_service_backend=${ECS_SERVICE_BACKEND}" >> "$GITHUB_OUTPUT"
           echo "ecs_service_frontend=${ECS_SERVICE_FRONTEND}" >> "$GITHUB_OUTPUT"
           echo "enable_morador=${ENABLE_MORADOR}" >> "$GITHUB_OUTPUT"
+          echo "enable_morador_portal=${ENABLE_MORADOR_PORTAL_VALUE}" >> "$GITHUB_OUTPUT"
           echo "project_name=${PROJECT}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push images to ECR
@@ -131,7 +137,8 @@ jobs:
         env:
           PROJECT_NAME: ${{ steps.prep.outputs.project_name }}
           IMAGE_TAG: ${{ steps.prep.outputs.image_tag }}
-          VITE_ENABLE_MORADOR_PORTAL: ${{ steps.prep.outputs.enable_morador }}
+          VITE_API_URL: ${{ env.VITE_API_URL }}
+          VITE_ENABLE_MORADOR_PORTAL: ${{ steps.prep.outputs.enable_morador_portal }}
           VITE_ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}
           VITE_ENABLE_THEME_TOGGLE: ${{ env.VITE_ENABLE_THEME_TOGGLE }}
           VITE_ENABLE_ESTOQUE_MODULE: ${{ env.VITE_ENABLE_ESTOQUE_MODULE }}
@@ -193,10 +200,5 @@ jobs:
             echo "- Backend service: ${{ steps.prep.outputs.ecs_service_backend }}"
             echo "- Frontend service: ${{ steps.prep.outputs.ecs_service_frontend }}"
             echo "- ENABLE_MORADOR_MODULE: ${{ steps.prep.outputs.enable_morador }}"
-            echo "- VITE_ENABLE_THEME_TOGGLE: ${VITE_ENABLE_THEME_TOGGLE:-true}"
-            echo "- VITE_ENABLE_ESTOQUE_MODULE: ${VITE_ENABLE_ESTOQUE_MODULE:-true}"
-            echo "- VITE_ENABLE_CAMERA_MODULE: ${VITE_ENABLE_CAMERA_MODULE:-false}"
-            echo "- VITE_WEATHER_LAT: ${VITE_WEATHER_LAT:--23.5425}"
-            echo "- VITE_WEATHER_LON: ${VITE_WEATHER_LON:--46.3108}"
-            echo "- VITE_WEATHER_LOCATION_LABEL: ${VITE_WEATHER_LOCATION_LABEL:-Suzano/SP}"
+            echo "- VITE_ENABLE_MORADOR_PORTAL: ${{ steps.prep.outputs.enable_morador_portal }}"
           } >> "$GITHUB_STEP_SUMMARY"

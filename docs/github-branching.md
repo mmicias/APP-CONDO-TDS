@@ -28,7 +28,7 @@
 5. Aguardar `Security Baseline`
 6. Revisar impacto funcional
 7. Fazer merge em `main`
-8. Executar deploy manual a partir de `main`
+8. Deixar o workflow de deploy em `main` executar ou disparar o deploy ECS quando aplicável
 9. Validar `staging`
 
 ## Regras por trilha
@@ -36,12 +36,11 @@
 ### Web
 
 - backend:
-  - `Staging | ECS API Deploy`
+  - `Staging | ECS App Deploy`
 - frontend:
-  - `Staging | Amplify Frontend Deploy`
+  - `Staging | ECS App Deploy`
 - full-stack:
-  1. deploy API
-  2. deploy frontend
+  1. deploy ECS do app completo
 
 ### Mobile
 
@@ -82,7 +81,7 @@ Isso reduz o risco de publicar em `staging` codigo vindo de branch temporaria.
   - `hotfix/*`
 - homologacao:
   - merge em `main`
-  - deploy manual para `staging`
+  - deploy ECS para `staging`
 - producao:
   - deploy manual a partir de `main`
   - com aprovacao explicita no environment `prod`

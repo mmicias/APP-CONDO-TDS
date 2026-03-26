@@ -268,14 +268,17 @@ export const Ocorrencias = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="app-page-shell">
+      <div className="app-page-container">
         
-        <header className="mb-8 flex items-center gap-4">
-          <button onClick={goBack} className="p-2 bg-white rounded-xl shadow-sm hover:text-blue-600 transition-all">
+        <header className="app-page-header-card mb-8 flex items-center gap-4">
+          <button onClick={goBack} className="app-page-back-button">
             <ArrowLeft size={20} />
           </button>
-          <h1 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Ocorrências</h1>
+          <div className="min-w-0">
+            <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Atendimento do Condomínio</p>
+            <h1 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Ocorrências</h1>
+          </div>
           <span
             className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${
               realtimeConnected ? 'bg-green-100 text-green-700' : 'bg-slate-200 text-slate-600'
@@ -323,7 +326,7 @@ export const Ocorrencias = () => {
         </section>
 
         {user?.role === 'MORADOR' && (
-          <section className="bg-white rounded-[2rem] p-6 shadow-sm mb-10 border border-slate-100">
+          <section className="app-page-section mb-10 rounded-[2rem] border-slate-100 p-6">
             <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div>
@@ -333,7 +336,7 @@ export const Ocorrencias = () => {
                     type="text"
                     maxLength={FIELD_LIMITS.titulo}
                     placeholder="Título"
-                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500"
+                    className="app-field-control-soft rounded-xl p-4"
                     value={form.titulo}
                     onChange={e => updateField('titulo', e.target.value, FIELD_LIMITS.titulo, sanitizeText, ALLOWED_MESSAGES.texto)}
                   />
@@ -346,7 +349,7 @@ export const Ocorrencias = () => {
                     type="text"
                     maxLength={FIELD_LIMITS.local}
                     placeholder="Local"
-                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500"
+                    className="app-field-control-soft rounded-xl p-4"
                     value={form.local}
                     onChange={e => updateField('local', e.target.value, FIELD_LIMITS.local, sanitizeLocation, ALLOWED_MESSAGES.apto)}
                   />
@@ -358,7 +361,7 @@ export const Ocorrencias = () => {
                     required
                     maxLength={FIELD_LIMITS.descricaoMedia}
                     placeholder="Descrição..."
-                    className="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 h-28"
+                    className="app-field-control-soft h-28 rounded-xl p-4"
                     value={form.descricao}
                     onChange={e => updateField('descricao', e.target.value, FIELD_LIMITS.descricaoMedia, sanitizeText, ALLOWED_MESSAGES.texto)}
                   />
@@ -372,11 +375,11 @@ export const Ocorrencias = () => {
                   {preview ? (
                     <div className="w-full h-full relative">
                       {renderMedia(preview, true)}
-                      <button type="button" onClick={() => {setPreview(null); setArquivo(null)}} className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full shadow-lg z-10"><X size={16}/></button>
+                      <button type="button" onClick={() => {setPreview(null); setArquivo(null)}} className="absolute top-2 right-2 z-10 rounded-full bg-red-500 p-1.5 text-white shadow-lg"><X size={16}/></button>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 gap-2 p-4 w-full">
-                      <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-slate-100 hover:bg-blue-50 transition-all">
+                      <button type="button" onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center justify-center rounded-xl border border-slate-100 bg-white p-3 transition-all hover:bg-blue-50">
                         <Camera size={24} className="text-slate-400" />
                         <span className="text-[9px] font-bold mt-2 uppercase">Capturar evidência</span>
                         <span className="text-[10px] font-medium mt-1 text-slate-500 text-center">
@@ -387,7 +390,7 @@ export const Ocorrencias = () => {
                   )}
                   <input ref={fileInputRef} type="file" className="hidden" accept="image/*,video/*,audio/*" capture="environment" onChange={handleFileChange} />
                 </div>
-                <button type="submit" className="w-full bg-blue-600 text-white py-4 rounded-xl font-black uppercase tracking-widest hover:bg-blue-700 shadow-lg shadow-blue-100 transition-all">Publicar</button>
+                <button type="submit" className="app-page-primary-button w-full rounded-xl py-4 uppercase tracking-widest">Publicar</button>
               </div>
             </form>
           </section>
@@ -395,13 +398,13 @@ export const Ocorrencias = () => {
 
         <div className="space-y-6">
           {ocorrenciasFiltradas.length === 0 && (
-            <div className="rounded-[2rem] border border-dashed border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-400 shadow-sm">
+            <div className="app-page-empty-state rounded-[2rem] bg-white text-slate-400">
               Nenhuma ocorrência encontrada para o filtro selecionado.
             </div>
           )}
 
           {ocorrenciasFiltradas.map((item: any) => (
-            <div key={item.id} className="bg-white rounded-[2rem] overflow-hidden shadow-sm border border-slate-100 flex flex-col md:flex-row h-auto md:h-64">
+            <div key={item.id} className="app-page-section flex h-auto flex-col overflow-hidden rounded-[2rem] border-slate-100 md:h-64 md:flex-row">
               
               {/* ÁREA DA MÍDIA (CARD ANTIGO E NOVO) */}
               <div className="w-full md:w-80 h-56 md:h-full bg-slate-900 shrink-0 flex items-center justify-center overflow-hidden border-r border-slate-50">

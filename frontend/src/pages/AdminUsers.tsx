@@ -327,7 +327,7 @@ export const AdminUsers = () => {
   const isZeladorForm = formData.role === 'ZELADOR';
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="app-page-shell">
       <div className="max-w-6xl mx-auto">
         <button
           onClick={goBack}

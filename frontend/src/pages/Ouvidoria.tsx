@@ -164,13 +164,14 @@ const handleSubmit = async (e: React.FormEvent) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="max-w-4xl mx-auto">
-        <header className="flex items-center gap-4 mb-10">
-          <button onClick={goBack} className="p-3 bg-white rounded-full shadow-sm hover:bg-slate-50 border border-slate-100 transition-all">
+    <div className="app-page-shell">
+      <div className="app-page-container-narrow">
+        <header className="app-page-header-card mb-10 flex items-center gap-4">
+          <button onClick={goBack} className="app-page-back-button rounded-full">
             <ArrowLeft size={20} className="text-slate-600" />
           </button>
           <div>
+            <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Canal Institucional</p>
             <h1 className="text-2xl font-black text-slate-800 tracking-tight">Ouvidoria & Sugestões</h1>
             <p className="text-slate-500 text-sm font-medium">Canal direto com a administração</p>
           </div>
@@ -178,7 +179,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 
         {/* Formulário de Envio (Só Morador) */}
         {user?.role === 'MORADOR' && (
-          <form onSubmit={handleSubmit} className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100 mb-12">
+          <form onSubmit={handleSubmit} className="app-page-section mb-12 rounded-[2.5rem] border-slate-100 p-8">
             <div className="flex items-center gap-3 mb-6">
               <div className="bg-blue-600 p-2 rounded-xl text-white shadow-lg shadow-blue-100">
                 <LifeBuoy size={20} />
@@ -194,7 +195,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                   type="text"
                   maxLength={FIELD_LIMITS.assunto}
                   placeholder="Assunto (ex: Sugestão para a piscina)"
-                  className="w-full p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                  className="app-field-control-soft p-4"
                   value={form.assunto}
                   onChange={e => updateField('assunto', e.target.value, FIELD_LIMITS.assunto)}
                 />
@@ -202,7 +203,7 @@ const handleSubmit = async (e: React.FormEvent) => {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-bold text-slate-700">Tipo</label>
-                <select className="w-full p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 appearance-none font-bold text-slate-600" value={form.tipo} onChange={e => setForm({...form, tipo: e.target.value as any})}>
+                <select className="app-field-control-soft appearance-none p-4 font-bold text-slate-600" value={form.tipo} onChange={e => setForm({...form, tipo: e.target.value as any})}>
                 <option value="SUGESTAO">💡 Sugestão</option>
                 <option value="RECLAMACAO">⚠️ Reclamação</option>
               </select>
@@ -214,13 +215,13 @@ const handleSubmit = async (e: React.FormEvent) => {
               required
               maxLength={FIELD_LIMITS.descricaoMedia}
               placeholder="Escreva sua mensagem detalhadamente..."
-              className="w-full p-4 bg-slate-50 rounded-2xl h-32 mb-4 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="app-field-control-soft mb-4 h-32 resize-none p-4"
               value={form.mensagem}
               onChange={e => updateField('mensagem', e.target.value, FIELD_LIMITS.descricaoMedia)}
             />
             {fieldErrors.mensagem && <p className="-mt-2 mb-4 text-xs text-red-600">{fieldErrors.mensagem}</p>}
             
-            <button type="submit" className="w-full md:w-auto bg-blue-600 text-white px-10 py-4 rounded-2xl font-black hover:bg-blue-700 shadow-lg shadow-blue-100 transition-all flex items-center justify-center gap-2">
+            <button type="submit" className="app-page-primary-button w-full px-10 py-4 md:w-auto">
               <Send size={18} /> ENVIAR MENSAGEM
             </button>
           </form>
@@ -229,7 +230,7 @@ const handleSubmit = async (e: React.FormEvent) => {
         {/* Listagem de Mensagens */}
         <div className="space-y-6">
           {mensagens.map((item) => (
-            <div key={item.id} className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">
+            <div key={item.id} className="app-page-section overflow-hidden rounded-[2rem] border-slate-100">
               <div className="p-6 md:p-8">
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -272,15 +273,15 @@ const handleSubmit = async (e: React.FormEvent) => {
                 ) : isAdminScope ? (
                   <div className="mt-4 pt-4 border-t border-slate-50">
                     <div className="flex gap-2">
-                      <input 
-                        className="flex-1 bg-slate-100 p-4 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" 
+                        <input 
+                        className="app-field-control-soft flex-1 p-4 text-sm" 
                         placeholder="Escreva uma resposta oficial..."
                         value={respostaTxt[item.id] || ''}
                         onChange={e => setRespostaTxt({ ...respostaTxt, [item.id]: e.target.value })}
                       />
                       <button 
                         onClick={() => handleResponder(item.id)}
-                        className="bg-slate-900 text-white px-6 rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center gap-2"
+                        className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 font-bold text-white transition-all hover:bg-slate-800"
                       >
                         <Send size={16} /> Responder
                       </button>
@@ -296,7 +297,7 @@ const handleSubmit = async (e: React.FormEvent) => {
           ))}
 
           {mensagens.length === 0 && (
-            <div className="text-center py-20 bg-white rounded-[2rem] border border-dashed border-slate-200">
+            <div className="app-page-empty-state py-20">
               <MessageSquare className="mx-auto text-slate-200 mb-4" size={48} />
               <p className="text-slate-400 font-medium italic">Nenhuma interação encontrada.</p>
             </div>

@@ -1,4 +1,4 @@
-name: Production | ECS API Deploy
+name: Production | ECS App Deploy
 
 on:
   workflow_dispatch:

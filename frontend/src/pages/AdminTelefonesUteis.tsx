@@ -236,18 +236,19 @@ export const AdminTelefonesUteis = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div className="app-page-shell">
+      <div className="app-page-container">
+        <header className="app-page-header-card flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={goBack}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-100"
+              className="app-page-back-button"
             >
               <ArrowLeft size={18} />
             </button>
             <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Portal do Morador</p>
               <h1 className="text-2xl font-black tracking-tight text-slate-800">Contatos e Links do Portal</h1>
               <p className="text-sm text-slate-500">
                 Gerencie os dados públicos exibidos para moradores sem editar código ou variáveis de ambiente.
@@ -258,7 +259,7 @@ export const AdminTelefonesUteis = () => {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700"
+            className="app-page-primary-button"
           >
             <Plus size={18} />
             Novo item
@@ -269,7 +270,7 @@ export const AdminTelefonesUteis = () => {
           {CATEGORY_OPTIONS.map((category) => {
             const total = items.filter((item) => getCanonicalCategory(item.categoria) === category.value).length;
             return (
-              <article key={category.value} className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+              <article key={category.value} className="app-page-section p-4">
                 <p className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">{category.label}</p>
                 <p className="mt-2 text-3xl font-black text-slate-800">{total}</p>
                 <p className="mt-2 text-xs leading-relaxed text-slate-500">{category.description}</p>
@@ -278,7 +279,7 @@ export const AdminTelefonesUteis = () => {
           })}
         </section>
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="app-page-section p-6">
           <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-lg font-black text-slate-800">Itens configurados</h2>
@@ -286,7 +287,7 @@ export const AdminTelefonesUteis = () => {
                 Esses registros abastecem o dashboard do morador e prevalecem sobre o fallback do ambiente.
               </p>
             </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-black uppercase tracking-[0.2em] text-slate-500">
+            <span className="app-page-pill">
               {items.length} itens
             </span>
           </div>
@@ -294,7 +295,7 @@ export const AdminTelefonesUteis = () => {
           {loading ? (
             <div className="py-10 text-center text-sm text-slate-500">Carregando contatos e links...</div>
           ) : items.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center">
+            <div className="app-page-empty-state py-12">
               <p className="text-sm font-bold text-slate-700">Nenhum item cadastrado neste condomínio.</p>
               <p className="mt-2 text-sm text-slate-500">
                 Cadastre canais de WhatsApp, emergências, links úteis e cobrança para profissionalizar o portal.
@@ -310,7 +311,7 @@ export const AdminTelefonesUteis = () => {
                 return (
                   <article
                     key={item.id}
-                    className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-slate-50 p-4 lg:flex-row lg:items-center lg:justify-between"
+                    className="app-card-list-item flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <div
@@ -323,7 +324,7 @@ export const AdminTelefonesUteis = () => {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-black text-slate-800">{item.nome}</h3>
-                          <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
+                          <span className="app-page-pill bg-white px-2.5 py-1 text-[10px]">
                             {category.label}
                           </span>
                         </div>
@@ -368,7 +369,7 @@ export const AdminTelefonesUteis = () => {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-[2rem] border border-slate-200 bg-white p-6 shadow-2xl">
+          <div className="app-modal-card max-w-2xl">
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-xl font-black text-slate-800">{editingId ? 'Editar item' : 'Novo item do portal'}</h2>
@@ -377,7 +378,7 @@ export const AdminTelefonesUteis = () => {
               <button
                 type="button"
                 onClick={closeModal}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 text-slate-500 hover:bg-slate-100"
+                className="app-page-secondary-button h-10 w-10 px-0 text-slate-500"
               >
                 <X size={16} />
               </button>
@@ -390,7 +391,7 @@ export const AdminTelefonesUteis = () => {
                   <select
                     value={formData.categoria}
                     onChange={(event) => setFormData((current) => ({ ...current, categoria: event.target.value }))}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="app-field-control"
                   >
                     {CATEGORY_OPTIONS.map((category) => (
                       <option key={category.value} value={category.value}>
@@ -407,7 +408,7 @@ export const AdminTelefonesUteis = () => {
                     maxLength={FIELD_LIMITS.nome}
                     value={formData.nome}
                     onChange={(event) => updateTextField('nome', event.target.value, FIELD_LIMITS.nome)}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="app-field-control"
                     placeholder="Ex: Administração"
                   />
                   {fieldErrors.nome && <p className="mt-1 text-xs text-red-600">{fieldErrors.nome}</p>}
@@ -422,7 +423,7 @@ export const AdminTelefonesUteis = () => {
                     maxLength={FIELD_LIMITS.assunto}
                     value={formData.profissao}
                     onChange={(event) => updateTextField('profissao', event.target.value, FIELD_LIMITS.assunto)}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="app-field-control"
                     placeholder="Ex: Atendimento 24h"
                   />
                   {fieldErrors.profissao && <p className="mt-1 text-xs text-red-600">{fieldErrors.profissao}</p>}
@@ -435,7 +436,7 @@ export const AdminTelefonesUteis = () => {
                     maxLength={FIELD_LIMITS.descricaoCurta}
                     value={formData.contato}
                     onChange={(event) => updateTextField('contato', event.target.value, FIELD_LIMITS.descricaoCurta)}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="app-field-control"
                     placeholder={selectedCategory.placeholder}
                   />
                   {fieldErrors.contato && <p className="mt-1 text-xs text-red-600">{fieldErrors.contato}</p>}
@@ -448,17 +449,13 @@ export const AdminTelefonesUteis = () => {
               </div>
 
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
-                >
+                <button type="button" onClick={closeModal} className="app-page-secondary-button">
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 disabled:opacity-70"
+                  className="app-page-primary-button"
                 >
                   <Save size={16} />
                   {saving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Cadastrar item'}

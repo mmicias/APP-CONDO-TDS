@@ -3,7 +3,7 @@
 Pacote de infraestrutura para provisionar o ambiente base da solução SaaS em AWS:
 - VPC do zero (subnets public/private app/private db)
 - ALB único com HTTPS (host-based routing para app e api)
-- ECS Fargate (services `frontend` e `backend`)
+- ECS Fargate para o `backend` e, opcionalmente, para o `frontend`
 - RDS PostgreSQL privado (Multi-AZ configurável)
 - ECR para imagens
 - S3 de mídias com lifecycle de 30 dias
@@ -26,15 +26,17 @@ Pacote de infraestrutura para provisionar o ambiente base da solução SaaS em A
 3. Ajuste os campos obrigatórios no `terraform.tfvars`:
    - `certificate_arn`
    - `backend_container_image`
-   - `frontend_container_image`
+   - `frontend_container_image` apenas se `enable_frontend_ecs = true`
    - `backend_secret_arns`
    - `db_password`
    - `media_bucket_name`
-   - DNS recomendado quando frontend está no Amplify:
+   - staging enxuto recomendado quando frontend está no Amplify:
+     - `enable_frontend_ecs = false`
      - `create_route53_records = false`
      - `create_app_route53_record = false`
      - `create_api_route53_record = true`
-   - As imagens devem ter tag valida (nao pode `:`, `:None` ou vazio)
+     - `frontend_desired_count = 0`
+   - As imagens devem ter tag valida (nao pode `:`, `:None` ou vazio) quando o respectivo servico ECS estiver habilitado
    - Opcional (na raiz do repo): `AWS_REGION=us-east-1 PROJECT_NAME=app-condo-darly TFVARS_FILE=infra/terraform/aws-ecs-alb/terraform.tfvars ./scripts/aws/sync-ecs-image-tfvars.sh`
 4. Inicialize:
    - `terraform init`
@@ -55,6 +57,13 @@ Pacote de infraestrutura para provisionar o ambiente base da solução SaaS em A
 - Onda 2 (ativar Morador):
   - `enable_morador_module = true`
   - novo build frontend com flags `true`
+
+## Topologia recomendada
+
+- `backend` em ECS + ALB
+- `frontend` em Amplify
+- `enable_frontend_ecs = false` no Terraform quando o frontend nao precisar mais do ALB
+- nesse modo, o listener HTTPS do ALB continua atendendo a API e responde `404` no host default em vez de manter um frontend ECS ocioso
 
 ## Segurança aplicada neste pacote
 
@@ -82,13 +91,15 @@ Pacote de infraestrutura para provisionar o ambiente base da solução SaaS em A
 
 - `staging`
   - `backend_desired_count = 1`
-  - `frontend_desired_count = 1`
+  - `enable_frontend_ecs = false`
+  - `frontend_desired_count = 0`
   - `single_nat_gateway = true`
   - `db_instance_class = "db.t4g.micro"`
   - `db_multi_az = false`
 - `produção`
   - `backend_desired_count = 2`
-  - `frontend_desired_count = 2`
+  - `enable_frontend_ecs = false`
+  - `frontend_desired_count = 0`
   - `single_nat_gateway = false`
   - `db_instance_class = "db.t4g.medium"`
   - `db_multi_az = true`

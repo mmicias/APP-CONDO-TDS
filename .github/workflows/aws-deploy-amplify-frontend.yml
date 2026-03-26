@@ -1,120 +1,47 @@
-name: Staging | Amplify Frontend Deploy
+name: Staging | Amplify Frontend Deploy (Paused)
 
 on:
-  pull_request:
-    branches:
-      - main
-    types:
-      - closed
-    paths:
-      - 'frontend/**'
-      - 'scripts/aws/deploy-amplify-frontend.sh'
-      - 'scripts/aws/render-techuser-amplify-tfvars.sh'
-      - 'scripts/aws/render-techuser-production-amplify-tfvars.sh'
-      - 'infra/terraform/aws-amplify-frontend/**'
-      - '.github/workflows/aws-deploy-amplify-frontend.yml'
-      - '.github/workflows/aws-deploy-amplify-frontend-production.yml'
+  workflow_dispatch:
+    inputs:
+      confirm_pause_ack:
+        description: "Digite PAUSED para confirmar que este workflow esta congelado"
+        type: string
+        required: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 permissions:
-  id-token: write
   contents: read
 
 concurrency:
-  group: aws-deploy-amplify-staging
+  group: aws-deploy-amplify-staging-paused
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Build and Deploy Frontend (staging)
-    if: github.event.pull_request.merged == true
+  paused:
+    name: Amplify path frozen
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     environment: staging
 
-    env:
-      AWS_REGION: ${{ vars.AWS_REGION }}
-      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
-      AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
-      AMPLIFY_BRANCH: ${{ vars.AMPLIFY_BRANCH || 'main' }}
-      VITE_API_URL: ${{ vars.API_URL }}
-      VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
-      VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
-      VITE_ENABLE_CAMERA_MODULE: ${{ vars.VITE_ENABLE_CAMERA_MODULE }}
-      VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
-      VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
-      VITE_WEATHER_LAT: ${{ vars.VITE_WEATHER_LAT }}
-      VITE_WEATHER_LON: ${{ vars.VITE_WEATHER_LON }}
-      VITE_WEATHER_LOCATION_LABEL: ${{ vars.VITE_WEATHER_LOCATION_LABEL }}
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
-
-      - name: Validate merged PR to main
+      - name: Confirm paused state
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ github.event.pull_request.merged }}" != "true" ]; then
-            echo "Deploy de staging permitido apenas para PR mergeado em main."
+          if [ "${{ github.event.inputs.confirm_pause_ack }}" != "PAUSED" ]; then
+            echo "Digite exatamente PAUSED para reconhecer o congelamento do workflow."
             exit 1
           fi
-          if [ "${{ github.event.pull_request.base.ref }}" != "main" ]; then
-            echo "Deploy de staging permitido apenas para PR com base em main."
-            exit 1
-          fi
-
-      - name: Validate required vars/secrets
-        shell: bash
-        run: |
-          set -euo pipefail
-          : "${AWS_REGION:?Defina vars.AWS_REGION no ambiente do GitHub}"
-          : "${AMPLIFY_APP_ID:?Defina vars.AMPLIFY_APP_ID no environment do GitHub}"
-          : "${VITE_API_URL:?Defina vars.API_URL no ambiente do GitHub}"
-
-      - name: UI contract checks (login + tema)
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./scripts/qa-ui-login.sh
-
-      - name: Frontend production build validation
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd frontend
-          npm ci
-          npm run build
-
-      - name: Configure AWS Credentials (OIDC)
-        shell: bash
-        env:
-          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-        run: |
-          set -euo pipefail
-          bash scripts/aws/configure-aws-oidc.sh
-
-      - name: Deploy frontend in Amplify
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./scripts/aws/deploy-amplify-frontend.sh | tee /tmp/amplify-deploy.out
 
       - name: Summary
         shell: bash
         run: |
           {
-            echo "## Deploy frontend concluido"
+            echo "## Workflow pausado"
             echo "- Ambiente: staging"
-            echo "- PR mergeado: #${{ github.event.pull_request.number }}"
-            echo "- Amplify app id: ${AMPLIFY_APP_ID}"
-            echo "- Amplify branch: ${AMPLIFY_BRANCH}"
-            echo "- API URL: ${VITE_API_URL}"
-            echo "- VITE_ENABLE_THEME_TOGGLE: ${VITE_ENABLE_THEME_TOGGLE:-true}"
-            echo "- VITE_ENABLE_ESTOQUE_MODULE: ${VITE_ENABLE_ESTOQUE_MODULE:-true}"
-            echo "- VITE_ENABLE_CAMERA_MODULE: ${VITE_ENABLE_CAMERA_MODULE:-false}"
+            echo "- Estado do freeze: frontend publico permanece em ECS/ALB"
+            echo "- Amplify: trilha congelada ate investigacao dedicada"
+            echo "- Proximo caminho operacional: usar o workflow 'Staging | ECS App Deploy'"
           } >> "$GITHUB_STEP_SUMMARY"

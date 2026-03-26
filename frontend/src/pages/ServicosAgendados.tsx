@@ -110,17 +110,18 @@ export const ServicosAgendados = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <header className="flex items-center gap-3">
+    <div className="app-page-shell">
+      <div className="app-page-container">
+        <header className="app-page-header-card flex items-center gap-3">
           <button
             type="button"
             onClick={goBack}
-            className="p-2 bg-white rounded-xl border border-slate-200 hover:bg-slate-100"
+            className="app-page-back-button"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
+            <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Operação do Condomínio</p>
             <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
               <CalendarClock size={22} className="text-blue-600" />
               Serviços Agendados
@@ -131,13 +132,13 @@ export const ServicosAgendados = () => {
 
         <form
           onSubmit={handleCreate}
-          className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-4"
+          className="app-page-section space-y-4 p-6"
         >
           <h2 className="text-sm font-black uppercase tracking-wide text-slate-500">Novo registro</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <select
-              className="p-3 rounded-xl border border-slate-200 bg-slate-50"
+              className="app-field-control-soft rounded-xl"
               value={form.tipo}
               onChange={(e) => setForm((prev) => ({ ...prev, tipo: e.target.value as any }))}
             >
@@ -150,13 +151,13 @@ export const ServicosAgendados = () => {
             <input
               required
               type="datetime-local"
-              className="p-3 rounded-xl border border-slate-200 bg-slate-50"
+              className="app-field-control-soft rounded-xl"
               value={form.agendadoPara}
               onChange={(e) => setForm((prev) => ({ ...prev, agendadoPara: e.target.value }))}
             />
             <input
               placeholder="Fornecedor/empresa (opcional)"
-              className="p-3 rounded-xl border border-slate-200 bg-slate-50"
+              className="app-field-control-soft rounded-xl"
               value={form.fornecedorNome}
               onChange={(e) => setForm((prev) => ({ ...prev, fornecedorNome: e.target.value }))}
             />
@@ -164,7 +165,7 @@ export const ServicosAgendados = () => {
 
           <textarea
             placeholder="Descrição do serviço (opcional)"
-            className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 min-h-24"
+            className="app-field-control-soft min-h-24"
             value={form.descricao}
             onChange={(e) => setForm((prev) => ({ ...prev, descricao: e.target.value }))}
           />
@@ -197,17 +198,17 @@ export const ServicosAgendados = () => {
 
           <button
             disabled={saving}
-            className="bg-blue-600 text-white px-5 py-3 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-60"
+            className="app-page-primary-button rounded-xl"
           >
             {saving ? 'Salvando...' : 'Registrar serviço agendado'}
           </button>
         </form>
 
-        <section className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
+        <section className="app-page-section p-5">
           <div className="flex flex-col md:flex-row md:items-center gap-3 md:justify-between mb-4">
             <h2 className="text-sm font-black uppercase tracking-wide text-slate-500">Registros</h2>
             <select
-              className="p-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+              className="app-field-control-soft rounded-xl px-3 py-2 text-sm"
               value={statusFilter}
               onChange={async (e) => {
                 const next = (e.target.value || '') as StatusServicoAgendado | '';
@@ -224,11 +225,11 @@ export const ServicosAgendados = () => {
           {loading ? (
             <div className="text-center py-10 text-slate-400">Carregando registros...</div>
           ) : servicos.length === 0 ? (
-            <div className="text-center py-10 text-slate-400">Nenhum serviço agendado encontrado.</div>
+            <div className="app-page-empty-state">Nenhum serviço agendado encontrado.</div>
           ) : (
             <div className="space-y-3">
               {servicos.map((servico) => (
-                <article key={servico.id} className="border border-slate-100 rounded-2xl p-4 bg-slate-50">
+                <article key={servico.id} className="app-card-list-item">
                   <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2">
                     <div>
                       <h3 className="text-base font-black text-slate-800 flex items-center gap-2">

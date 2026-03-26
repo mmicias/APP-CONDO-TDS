@@ -9,8 +9,10 @@ frontend/dist/
 frontend/android/.gradle/
 frontend/android/.idea/
 frontend/android/local.properties
+frontend/android/
 frontend/ios/App/Pods/
 frontend/ios/App/App.xcworkspace/
+.idea/
 
 # Logs and temp files
 *.log
@@ -49,3 +51,10 @@ backend/src/**/*.d.ts
 # Local artifacts
 __pycache__/
 *.Zone.Identifier
+
+# Terraform local environment files (keep only templates in git)
+*.tfplan
+infra/terraform/**/backend-*.hcl
+infra/terraform/**/terraform*.tfvars
+!infra/terraform/**/terraform.tfvars.example
+!infra/terraform/**/terraform.*.tfvars.example

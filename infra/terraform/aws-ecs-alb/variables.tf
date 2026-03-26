@@ -109,11 +109,12 @@ variable "frontend_container_image" {
 
   validation {
     condition = (
+      var.enable_frontend_ecs == false ||
       length(trimspace(var.frontend_container_image)) > 0 &&
       !endswith(trimspace(var.frontend_container_image), ":") &&
       !endswith(trimspace(var.frontend_container_image), ":None")
     )
-    error_message = "frontend_container_image must be a valid image URI with non-empty tag (cannot be empty, end with ':' or ':None')."
+    error_message = "frontend_container_image must be a valid image URI with non-empty tag when enable_frontend_ecs is true."
   }
 }
 
@@ -124,9 +125,15 @@ variable "backend_desired_count" {
 }
 
 variable "frontend_desired_count" {
-  description = "Desired task count for frontend ECS service."
+  description = "Desired task count for frontend ECS service. Ignored when enable_frontend_ecs is false."
   type        = number
   default     = 2
+}
+
+variable "enable_frontend_ecs" {
+  description = "Keep frontend running in ECS behind the ALB. Set false when frontend is served by Amplify and ALB should expose only the API."
+  type        = bool
+  default     = true
 }
 
 variable "backend_cpu" {

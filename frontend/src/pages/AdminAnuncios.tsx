@@ -58,7 +58,7 @@ export const AdminAnuncios = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="app-page-shell">
       <div className="max-w-2xl mx-auto">
         <button
           onClick={goBack}

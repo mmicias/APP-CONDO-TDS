@@ -4,11 +4,15 @@ set -euo pipefail
 : "${AWS_REGION:?AWS_REGION is required}"
 : "${ECS_CLUSTER:?ECS_CLUSTER is required}"
 : "${ECS_SERVICE_BACKEND:?ECS_SERVICE_BACKEND is required}"
-: "${ECS_SERVICE_FRONTEND:?ECS_SERVICE_FRONTEND is required}"
 : "${BACKEND_IMAGE:?BACKEND_IMAGE is required}"
-: "${FRONTEND_IMAGE:?FRONTEND_IMAGE is required}"
 
 ENABLE_MORADOR_MODULE="${ENABLE_MORADOR_MODULE:-true}"
+DEPLOY_FRONTEND_ECS="${DEPLOY_FRONTEND_ECS:-true}"
+
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ]; then
+  : "${ECS_SERVICE_FRONTEND:?ECS_SERVICE_FRONTEND is required when DEPLOY_FRONTEND_ECS=true}"
+  : "${FRONTEND_IMAGE:?FRONTEND_IMAGE is required when DEPLOY_FRONTEND_ECS=true}"
+fi
 
 ensure_cmd() {
   local cmd="$1"
@@ -77,11 +81,18 @@ register_from_service() {
 ensure_cmd aws
 ensure_cmd jq
 validate_image_ref "$BACKEND_IMAGE" "BACKEND_IMAGE"
-validate_image_ref "$FRONTEND_IMAGE" "FRONTEND_IMAGE"
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ]; then
+  validate_image_ref "$FRONTEND_IMAGE" "FRONTEND_IMAGE"
+fi
 
 tmp_backend="$(mktemp)"
-tmp_frontend="$(mktemp)"
-trap 'rm -f "$tmp_backend" "$tmp_frontend"' EXIT
+tmp_frontend=""
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ]; then
+  tmp_frontend="$(mktemp)"
+  trap 'rm -f "$tmp_backend" "$tmp_frontend"' EXIT
+else
+  trap 'rm -f "$tmp_backend"' EXIT
+fi
 
 echo "[ecs] gerando nova task definition do backend"
 register_from_service "$ECS_SERVICE_BACKEND" "backend" "$BACKEND_IMAGE" "$tmp_backend"
@@ -106,14 +117,17 @@ BACKEND_TASK_DEF_ARN=$(aws ecs register-task-definition \
   --output text \
   --region "$AWS_REGION")
 
-echo "[ecs] gerando nova task definition do frontend"
-register_from_service "$ECS_SERVICE_FRONTEND" "frontend" "$FRONTEND_IMAGE" "$tmp_frontend"
+FRONTEND_TASK_DEF_ARN=""
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ]; then
+  echo "[ecs] gerando nova task definition do frontend"
+  register_from_service "$ECS_SERVICE_FRONTEND" "frontend" "$FRONTEND_IMAGE" "$tmp_frontend"
 
-FRONTEND_TASK_DEF_ARN=$(aws ecs register-task-definition \
-  --cli-input-json "file://${tmp_frontend}" \
-  --query 'taskDefinition.taskDefinitionArn' \
-  --output text \
-  --region "$AWS_REGION")
+  FRONTEND_TASK_DEF_ARN=$(aws ecs register-task-definition \
+    --cli-input-json "file://${tmp_frontend}" \
+    --query 'taskDefinition.taskDefinitionArn' \
+    --output text \
+    --region "$AWS_REGION")
+fi
 
 echo "[ecs] atualizando services"
 aws ecs update-service \
@@ -123,18 +137,29 @@ aws ecs update-service \
   --force-new-deployment \
   --region "$AWS_REGION" >/dev/null
 
-aws ecs update-service \
-  --cluster "$ECS_CLUSTER" \
-  --service "$ECS_SERVICE_FRONTEND" \
-  --task-definition "$FRONTEND_TASK_DEF_ARN" \
-  --force-new-deployment \
-  --region "$AWS_REGION" >/dev/null
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ]; then
+  aws ecs update-service \
+    --cluster "$ECS_CLUSTER" \
+    --service "$ECS_SERVICE_FRONTEND" \
+    --task-definition "$FRONTEND_TASK_DEF_ARN" \
+    --force-new-deployment \
+    --region "$AWS_REGION" >/dev/null
+fi
 
 echo "[ecs] aguardando estabilizacao"
-aws ecs wait services-stable \
-  --cluster "$ECS_CLUSTER" \
-  --services "$ECS_SERVICE_BACKEND" "$ECS_SERVICE_FRONTEND" \
-  --region "$AWS_REGION"
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ]; then
+  aws ecs wait services-stable \
+    --cluster "$ECS_CLUSTER" \
+    --services "$ECS_SERVICE_BACKEND" "$ECS_SERVICE_FRONTEND" \
+    --region "$AWS_REGION"
+else
+  aws ecs wait services-stable \
+    --cluster "$ECS_CLUSTER" \
+    --services "$ECS_SERVICE_BACKEND" \
+    --region "$AWS_REGION"
+fi
 
 echo "BACKEND_TASK_DEF_ARN=${BACKEND_TASK_DEF_ARN}"
-echo "FRONTEND_TASK_DEF_ARN=${FRONTEND_TASK_DEF_ARN}"
+if [ "$DEPLOY_FRONTEND_ECS" = "true" ]; then
+  echo "FRONTEND_TASK_DEF_ARN=${FRONTEND_TASK_DEF_ARN}"
+fi

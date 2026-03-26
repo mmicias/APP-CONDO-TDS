@@ -29,6 +29,7 @@ SSM_PREFIX="${SSM_PREFIX:-/app-condo-darly/staging/backend}"
 BACKEND_IMAGE_TAG="${BACKEND_IMAGE_TAG:-bootstrap}"
 FRONTEND_IMAGE_TAG="${FRONTEND_IMAGE_TAG:-bootstrap}"
 ENABLE_MORADOR_MODULE="${ENABLE_MORADOR_MODULE:-true}"
+ENABLE_FRONTEND_ECS="${ENABLE_FRONTEND_ECS:-false}"
 ENABLE_CAMERA_MODULE="${ENABLE_CAMERA_MODULE:-false}"
 CAMERA_GATEWAY_BASE_URL="${CAMERA_GATEWAY_BASE_URL:-}"
 CAMERA_STREAM_MODE="${CAMERA_STREAM_MODE:-hls}"
@@ -48,9 +49,14 @@ if [ "$BACKEND_IMAGE_TAG" = "None" ] || [ -z "${BACKEND_IMAGE_TAG// }" ]; then
   exit 1
 fi
 
-if [ "$FRONTEND_IMAGE_TAG" = "None" ] || [ -z "${FRONTEND_IMAGE_TAG// }" ]; then
+if [ "$ENABLE_FRONTEND_ECS" = "true" ] && { [ "$FRONTEND_IMAGE_TAG" = "None" ] || [ -z "${FRONTEND_IMAGE_TAG// }" ]; }; then
   echo "Erro: FRONTEND_IMAGE_TAG invalido (None/vazio)." >&2
   exit 1
+fi
+
+FRONTEND_DESIRED_COUNT=0
+if [ "$ENABLE_FRONTEND_ECS" = "true" ]; then
+  FRONTEND_DESIRED_COUNT=1
 fi
 
 AWS_OPTS=()
@@ -109,9 +115,10 @@ route53_zone_id        = "${ROUTE53_ZONE_ID}"
 backend_container_image  = "${BACKEND_IMAGE}"
 frontend_container_image = "${FRONTEND_IMAGE}"
 
+enable_frontend_ecs  = ${ENABLE_FRONTEND_ECS}
 # Bootstrap seguro: sobe infraestrutura sem iniciar tasks de app.
 backend_desired_count  = 1
-frontend_desired_count = 1
+frontend_desired_count = ${FRONTEND_DESIRED_COUNT}
 
 enable_morador_module = ${ENABLE_MORADOR_MODULE}
 

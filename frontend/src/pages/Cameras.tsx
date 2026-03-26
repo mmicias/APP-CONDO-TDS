@@ -289,7 +289,7 @@ export const Cameras = () => {
         : 'bg-slate-200 text-slate-700';
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
+    <div className="app-page-shell">
       <div className="mx-auto max-w-7xl space-y-6">
         <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
