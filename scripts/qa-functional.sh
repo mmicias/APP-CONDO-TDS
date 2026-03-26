@@ -35,7 +35,7 @@ wait_for_api() {
   local elapsed=0
   while [ "$elapsed" -lt "$WAIT_TIMEOUT_SEC" ]; do
     local code
-    code=$(curl -s -o /tmp/qa_extended_health.json -w "%{http_code}" "$API/health" || true)
+    code=$(curl -s -o /tmp/qa_functional_health.json -w "%{http_code}" "$API/health" || true)
     if [ "$code" = "200" ]; then
       return 0
     fi
@@ -47,20 +47,18 @@ wait_for_api() {
   return 1
 }
 
-echo "== QA EXTENDED =="
+echo "== QA Functional =="
 echo "API_URL=$API"
-echo "WAIT_TIMEOUT_SEC=$WAIT_TIMEOUT_SEC"
 
 run_step "Aguardar API /health" wait_for_api
 run_step "Criar/validar usuario sistemico" ./scripts/create-system-test-user.sh
-run_step "QA CRUD expandido" ./scripts/qa-crud-expandido.sh
-run_step "QA OTP (telefone)" env API_BASE="$API" ./scripts/qa-otp-login.sh
+run_step "QA funcional base" ./scripts/qa-local.sh
 run_step "QA Onda1 (portais + servicos + whatsapp)" ./scripts/qa-onda1.sh
 run_step "QA Lazer Module" ./scripts/qa-lazer-module.sh
 run_step "QA Camera Module" ./scripts/qa-camera-module.sh
 
 echo ""
-echo "Resumo QA extended: PASS=$PASS FAIL=$FAIL"
+echo "Resumo QA functional: PASS=$PASS FAIL=$FAIL"
 
 if [ "$FAIL" -gt 0 ]; then
   exit 1

@@ -31,25 +31,11 @@ run_step() {
   fi
 }
 
-run_frontend_build() {
-  (
-    cd frontend &&
-    npm run build
-  )
-}
-
-run_backend_typecheck() {
-  (
-    cd backend &&
-    npx tsc -p tsconfig.json --noEmit --incremental false
-  )
-}
-
 wait_for_api() {
   local elapsed=0
   while [ "$elapsed" -lt "$WAIT_TIMEOUT_SEC" ]; do
     local code
-    code=$(curl -s -o /tmp/qa_core_health.json -w "%{http_code}" "$API/health" || true)
+    code=$(curl -s -o /tmp/qa_backend_health.json -w "%{http_code}" "$API/health" || true)
     if [ "$code" = "200" ]; then
       return 0
     fi
@@ -61,22 +47,17 @@ wait_for_api() {
   return 1
 }
 
-echo "== QA CORE =="
+echo "== QA Backend =="
 echo "API_URL=$API"
-echo "WAIT_TIMEOUT_SEC=$WAIT_TIMEOUT_SEC"
 
 run_step "Aguardar API /health" wait_for_api
-run_step "Build frontend" run_frontend_build
-run_step "Typecheck backend" run_backend_typecheck
 run_step "Criar/validar usuario sistemico" ./scripts/create-system-test-user.sh
-run_step "QA funcional base" ./scripts/qa-local.sh
+run_step "QA CRUD expandido" ./scripts/qa-crud-expandido.sh
 run_step "QA regressao" ./scripts/qa-regression.sh
-run_step "QA seguranca" ./scripts/qa-security.sh
-run_step "QA UI Dashboard Admin" ./scripts/qa-ui-admin-dashboard.sh
-run_step "QA UI Login + Tema" ./scripts/qa-ui-login.sh
+run_step "QA OTP (telefone)" env API_BASE="$API" ./scripts/qa-otp-login.sh
 
 echo ""
-echo "Resumo QA core: PASS=$PASS FAIL=$FAIL"
+echo "Resumo QA backend: PASS=$PASS FAIL=$FAIL"
 
 if [ "$FAIL" -gt 0 ]; then
   exit 1

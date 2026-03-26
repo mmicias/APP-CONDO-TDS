@@ -66,10 +66,11 @@ echo "API_URL=$API"
 echo "WAIT_TIMEOUT_SEC=$WAIT_TIMEOUT_SEC"
 
 run_step "Aguardar API /health" wait_for_api
-run_step "Build frontend" run_frontend_build
-run_step "Typecheck backend" run_backend_typecheck
-run_step "QA core" ./scripts/qa-core.sh
-run_step "QA extended" ./scripts/qa-extended.sh
+run_step "QA smoke" ./scripts/qa-smoke.sh
+run_step "QA frontend" ./scripts/qa-frontend.sh
+run_step "QA backend" ./scripts/qa-backend.sh
+run_step "QA seguranca" ./scripts/qa-security.sh
+run_step "QA functional" ./scripts/qa-functional.sh
 
 echo ""
 echo "Resumo QA pre-deploy: PASS=$PASS FAIL=$FAIL"
