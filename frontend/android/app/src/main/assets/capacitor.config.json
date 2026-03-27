@@ -1,0 +1,11 @@
+{
+	"appId": "br.com.condotds.app",
+	"appName": "Condo TDS",
+	"webDir": "dist",
+	"bundledWebRuntime": false,
+	"server": {
+		"androidScheme": "https",
+		"iosScheme": "https",
+		"cleartext": true
+	}
+}
