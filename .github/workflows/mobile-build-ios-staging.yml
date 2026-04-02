@@ -141,7 +141,7 @@ jobs:
           PBXPROJ="frontend/ios/App/App.xcodeproj/project.pbxproj"
           plutil -replace CFBundleDisplayName -string "$CAPACITOR_APP_NAME" frontend/ios/App/App/Info.plist
           plutil -replace CFBundleName -string "$CAPACITOR_APP_NAME" frontend/ios/App/App/Info.plist
-          perl -0pi -e "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $ENV{IOS_VERSION_NAME};/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $ENV{IOS_VERSION_CODE};/g; s/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = $ENV{CAPACITOR_APP_ID};/g" "$PBXPROJ"
+          perl -0pi -e 's/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $ENV{IOS_VERSION_NAME};/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $ENV{IOS_VERSION_CODE};/g; s/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = $ENV{CAPACITOR_APP_ID};/g' "$PBXPROJ"
 
       - name: Build iOS simulator app
         shell: bash
