@@ -1,14 +1,32 @@
 apply plugin: 'com.android.application'
 
+def resolveStringConfig = { String propertyName, String envName, String defaultValue ->
+    def value = project.findProperty(propertyName) ?: System.getenv(envName)
+    return (value ?: defaultValue).toString()
+}
+
+def resolveIntConfig = { String propertyName, String envName, int defaultValue ->
+    def value = project.findProperty(propertyName) ?: System.getenv(envName)
+    if (value == null) {
+        return defaultValue
+    }
+
+    try {
+        return Integer.parseInt(value.toString())
+    } catch (NumberFormatException ignored) {
+        return defaultValue
+    }
+}
+
 android {
     namespace = "br.com.condotds.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "br.com.condotds.app"
+        applicationId resolveStringConfig("appApplicationId", "ANDROID_APPLICATION_ID", "br.com.condotds.app")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode resolveIntConfig("appVersionCode", "ANDROID_VERSION_CODE", 1)
+        versionName resolveStringConfig("appVersionName", "ANDROID_VERSION_NAME", "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

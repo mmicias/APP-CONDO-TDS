@@ -118,7 +118,7 @@ jobs:
           mkdir -p artifacts
           trivy fs . \
             --scanners vuln \
-            --vuln-type os,library \
+            --pkg-types os,library \
             --severity HIGH,CRITICAL \
             --ignore-unfixed \
             --format sarif \
@@ -131,7 +131,7 @@ jobs:
           set -euo pipefail
           trivy fs . \
             --scanners vuln \
-            --vuln-type os,library \
+            --pkg-types os,library \
             --severity HIGH,CRITICAL \
             --ignore-unfixed \
             --format table \
