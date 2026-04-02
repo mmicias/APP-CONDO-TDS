@@ -156,6 +156,10 @@ function formatTimer(seconds: number): string {
   return `${minutes}:${restSeconds.toString().padStart(2, '0')}`;
 }
 
+function formatTenantBadgeLabel(tenantName: string): string {
+  return tenantName.replace(/^condom[ií]nio\s+/i, '').trim();
+}
+
 const PortalLoginCard = ({
   role,
   label,
@@ -833,8 +837,8 @@ const LoginPageLayout = ({
                     <p className="mb-3 text-xs text-slate-500">{selectionHint}</p>
                   </div>
                   {selectedCondominio && (
-                    <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-800">
-                      {selectedCondominio.nome}
+                    <span className="inline-flex max-w-full items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-blue-800 sm:max-w-[16rem]">
+                      {formatTenantBadgeLabel(selectedCondominio.nome)}
                     </span>
                   )}
                 </div>
