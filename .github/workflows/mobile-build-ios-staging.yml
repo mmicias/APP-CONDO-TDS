@@ -1,0 +1,197 @@
+name: Staging | iOS App Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+concurrency:
+  group: mobile-build-ios-staging
+  cancel-in-progress: false
+
+jobs:
+  build-ios:
+    name: Build iOS app (staging)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    environment: staging
+
+    env:
+      NODE_VERSION: "22"
+      CAPACITOR_APP_ID: ${{ vars.MOBILE_STAGING_APP_ID || 'br.com.condotds.app.staging' }}
+      CAPACITOR_APP_NAME: ${{ vars.MOBILE_STAGING_APP_NAME || 'Condo TDS' }}
+      VITE_API_URL: ${{ vars.API_URL }}
+      VITE_ENABLE_MORADOR_PORTAL: ${{ vars.VITE_ENABLE_MORADOR_PORTAL }}
+      VITE_ENABLE_MORADOR_MODULE: ${{ vars.VITE_ENABLE_MORADOR_MODULE }}
+      VITE_ENABLE_THEME_TOGGLE: ${{ vars.VITE_ENABLE_THEME_TOGGLE }}
+      VITE_ENABLE_ESTOQUE_MODULE: ${{ vars.VITE_ENABLE_ESTOQUE_MODULE }}
+      VITE_ENABLE_CAMERA_MODULE: ${{ vars.VITE_ENABLE_CAMERA_MODULE }}
+      VITE_ENABLE_LOGIN_PHONE_OTP: ${{ vars.VITE_ENABLE_LOGIN_PHONE_OTP }}
+      VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP: ${{ vars.VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP }}
+      VITE_ENABLE_LOGIN_PHONE_OTP_SMS: ${{ vars.VITE_ENABLE_LOGIN_PHONE_OTP_SMS }}
+      VITE_WHATSAPP_GRUPO_MORADORES: ${{ vars.VITE_WHATSAPP_GRUPO_MORADORES }}
+      VITE_WHATSAPP_CASA_PLAN: ${{ vars.VITE_WHATSAPP_CASA_PLAN }}
+      VITE_WEATHER_LAT: ${{ vars.VITE_WEATHER_LAT }}
+      VITE_WEATHER_LON: ${{ vars.VITE_WEATHER_LON }}
+      VITE_WEATHER_LOCATION_LABEL: ${{ vars.VITE_WEATHER_LOCATION_LABEL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Validate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "Build mobile de staging permitido apenas a partir da branch main. Branch atual: ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
+      - name: Validate required vars
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${VITE_API_URL:?Defina vars.API_URL no environment staging do GitHub}"
+          : "${CAPACITOR_APP_ID:?Defina vars.MOBILE_STAGING_APP_ID ou use o fallback padrao}"
+          : "${CAPACITOR_APP_NAME:?Defina vars.MOBILE_STAGING_APP_NAME ou use o fallback padrao}"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: UI contract checks (login + tema)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/qa-ui-login.sh
+
+      - name: Install frontend dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd frontend
+          npm ci
+
+      - name: Write staging env file
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > frontend/.env.production.local <<EOF
+          VITE_API_URL=${VITE_API_URL}
+          VITE_ENABLE_MORADOR_PORTAL=${VITE_ENABLE_MORADOR_PORTAL:-true}
+          VITE_ENABLE_MORADOR_MODULE=${VITE_ENABLE_MORADOR_MODULE:-true}
+          VITE_ENABLE_THEME_TOGGLE=${VITE_ENABLE_THEME_TOGGLE:-true}
+          VITE_ENABLE_ESTOQUE_MODULE=${VITE_ENABLE_ESTOQUE_MODULE:-true}
+          VITE_ENABLE_CAMERA_MODULE=${VITE_ENABLE_CAMERA_MODULE:-false}
+          VITE_ENABLE_LOGIN_PHONE_OTP=${VITE_ENABLE_LOGIN_PHONE_OTP:-false}
+          VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP=${VITE_ENABLE_LOGIN_PHONE_OTP_WHATSAPP:-true}
+          VITE_ENABLE_LOGIN_PHONE_OTP_SMS=${VITE_ENABLE_LOGIN_PHONE_OTP_SMS:-true}
+          VITE_WHATSAPP_GRUPO_MORADORES=${VITE_WHATSAPP_GRUPO_MORADORES}
+          VITE_WHATSAPP_CASA_PLAN=${VITE_WHATSAPP_CASA_PLAN}
+          VITE_WEATHER_LAT=${VITE_WEATHER_LAT:--23.5425}
+          VITE_WEATHER_LON=${VITE_WEATHER_LON:--46.3108}
+          VITE_WEATHER_LOCATION_LABEL=${VITE_WEATHER_LOCATION_LABEL:-Suzano/SP}
+          EOF
+
+      - name: Set artifact metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BASE_VERSION="$(node -p "require('./frontend/package.json').version")"
+          IOS_BASENAME="condo-tds-ios-staging-${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
+          IOS_VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          IOS_VERSION_NAME="${BASE_VERSION}-staging.${GITHUB_RUN_NUMBER}"
+
+          echo "IOS_BASENAME=${IOS_BASENAME}" >> "$GITHUB_ENV"
+          echo "IOS_VERSION_CODE=${IOS_VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "IOS_VERSION_NAME=${IOS_VERSION_NAME}" >> "$GITHUB_ENV"
+
+      - name: Override Capacitor app metadata for staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'frontend/capacitor.config.json';
+          const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+          data.appId = process.env.CAPACITOR_APP_ID;
+          data.appName = process.env.CAPACITOR_APP_NAME;
+          fs.writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
+          NODE
+
+      - name: Build web and sync iOS project
+        shell: bash
+        run: |
+          set -euo pipefail
+          INSTALL_DEPS=false MOBILE_TARGETS=ios ./scripts/mobile/prepare-capacitor.sh
+
+      - name: Apply iOS staging metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          PBXPROJ="frontend/ios/App/App.xcodeproj/project.pbxproj"
+          plutil -replace CFBundleDisplayName -string "$CAPACITOR_APP_NAME" frontend/ios/App/App/Info.plist
+          plutil -replace CFBundleName -string "$CAPACITOR_APP_NAME" frontend/ios/App/App/Info.plist
+          perl -0pi -e "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $ENV{IOS_VERSION_NAME};/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $ENV{IOS_VERSION_CODE};/g; s/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = $ENV{CAPACITOR_APP_ID};/g" "$PBXPROJ"
+
+      - name: Build iOS simulator app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project frontend/ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath frontend/ios/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Collect iOS artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/ios
+
+          APP_PATH="$(find frontend/ios/DerivedData/Build/Products -type d -name 'App.app' | head -n 1)"
+          if [ -z "$APP_PATH" ]; then
+            echo "App.app nao encontrado nos outputs do Xcode"
+            exit 1
+          fi
+
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "artifacts/ios/${IOS_BASENAME}-simulator.app.zip"
+          shasum -a 256 artifacts/ios/* > artifacts/ios/SHA256SUMS.txt
+
+      - name: Upload iOS artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: condo-tds-ios-staging-${{ github.run_number }}
+          path: artifacts/ios
+          if-no-files-found: error
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "## Build mobile iOS concluido"
+            echo "- Ambiente: staging"
+            echo "- Artifact GitHub: condo-tds-ios-staging-${GITHUB_RUN_NUMBER}"
+            echo "- Artefato principal: ${IOS_BASENAME}-simulator.app.zip"
+            echo "- App ID: ${CAPACITOR_APP_ID}"
+            echo "- App name: ${CAPACITOR_APP_NAME}"
+            echo "- API URL: ${VITE_API_URL}"
+            echo "- Version code: ${IOS_VERSION_CODE}"
+            echo "- Version name: ${IOS_VERSION_NAME}"
+            echo "- Observacao: este workflow valida o build iOS e publica um app de simulador."
+            echo "- Para gerar .ipa instalavel, ainda faltam signing identity, provisioning profile e etapa de export no macOS."
+          } >> "$GITHUB_STEP_SUMMARY"
